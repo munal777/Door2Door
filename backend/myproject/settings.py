@@ -25,7 +25,7 @@ DJANGO_APPS = [
 ]
 
 LOCAL_APPS = [
-    'users',
+    'accounts',
     'orders',
 ]
 
