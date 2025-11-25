@@ -32,4 +32,5 @@ class User(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
 
-    
+    def __str__(self):
+        return f"{self.email} ({self.get_user_type_display()})"
