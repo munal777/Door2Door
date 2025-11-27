@@ -28,14 +28,14 @@ class Rider(models.Model):
     
     # KYC Documents
     license_number = models.CharField(max_length=50)
-    license_document = models.URLField(blank=True, null=True)
-    id_proof_document = models.URLField(blank=True, null=True)
-    photo = models.URLField(blank=True, null=True)
+    license_document = models.FileField(blank=True, null=True)
+    id_proof_document = models.FileField(blank=True, null=True)
+    photo = models.ImageField(blank=True, null=True)
     
     # Vehicle Info
     vehicle_type = models.CharField(max_length=20, choices=VEHICLE_TYPES.choices)
     vehicle_number = models.CharField(max_length=50)
-    vehicle_document = models.URLField(blank=True, null=True)
+    vehicle_document = models.FileField(blank=True, null=True)
     
     # Status & Location
     status = models.CharField(max_length=20, choices=STATUS_CHOICES.choices, default=STATUS_CHOICES.PENDING)
