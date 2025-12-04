@@ -6,16 +6,10 @@ from .user import User
 
 class Address(models.Model):
     """
-    Saved Addresses for Users (primarily Consumers).
+    Saved Addresses for Users.
     
     Stores delivery addresses for users. Consumers can save multiple addresses
     (home, work, etc.) for quick selection when placing orders.
-    
-    Features:
-    - Multiple address types (home, work, other)
-    - GPS coordinates for precise location
-    - Default address marking
-    - Custom labels for personalization
     """
     
     class AddressType(models.TextChoices):
