@@ -50,7 +50,6 @@ class Address(models.Model):
     )
     city = models.CharField(max_length=100)
     state = models.CharField(max_length=100)
-    postal_code = models.CharField(max_length=10)
     
     # GPS Coordinates
     latitude = models.DecimalField(
@@ -108,6 +107,5 @@ class Address(models.Model):
             self.landmark,
             self.city,
             self.state,
-            self.postal_code
         ]
         return ", ".join(filter(None, parts))
