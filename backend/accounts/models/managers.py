@@ -46,7 +46,7 @@ class UserManager(BaseUserManager):
         Returns:
             User instance with admin privileges
         """
-        extra_fields.setdefault('user_type', 'system_admin')
+        extra_fields.setdefault('user_type', 'superadmin')
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_verified', True)

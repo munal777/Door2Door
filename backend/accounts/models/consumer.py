@@ -6,16 +6,10 @@ from .user import User
 
 class Address(models.Model):
     """
-    Saved Addresses for Users (primarily Consumers).
+    Saved Addresses for Users.
     
     Stores delivery addresses for users. Consumers can save multiple addresses
     (home, work, etc.) for quick selection when placing orders.
-    
-    Features:
-    - Multiple address types (home, work, other)
-    - GPS coordinates for precise location
-    - Default address marking
-    - Custom labels for personalization
     """
     
     class AddressType(models.TextChoices):
@@ -56,7 +50,6 @@ class Address(models.Model):
     )
     city = models.CharField(max_length=100)
     state = models.CharField(max_length=100)
-    postal_code = models.CharField(max_length=10)
     
     # GPS Coordinates
     latitude = models.DecimalField(
@@ -114,6 +107,5 @@ class Address(models.Model):
             self.landmark,
             self.city,
             self.state,
-            self.postal_code
         ]
         return ", ".join(filter(None, parts))

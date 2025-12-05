@@ -8,17 +8,8 @@ from .managers import UserManager
 class User(AbstractBaseUser, PermissionsMixin):
     """
     Custom User model for Door2Door platform.
-    
+
     This is the base authentication model for all user types in the system.
-    Actual profiles (Consumer, Rider, CourierStaff) are stored in separate models
-    linked via OneToOneField for better data organization and query optimization.
-    
-    User Types:
-    - CONSUMER: Regular app users who request parcel delivery services
-    - COURIER_COMPANY_ADMIN: Primary admin account for a courier company (SaaS client)
-    - COURIER_OPERATIONS: Operations staff with limited role-based permissions
-    - RIDER: Delivery personnel registered under a courier company
-    - SYSTEM_ADMIN: Platform administrator who manages approvals and system settings
     """
 
     class UserType(models.TextChoices):
@@ -27,21 +18,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         COURIER_COMPANY_ADMIN = "courier_company_admin", _("Courier Company Admin")
         COURIER_OPERATIONS = "courier_operations", _("Courier Operations Staff")
         RIDER = "rider", _("Rider")
-        SYSTEM_ADMIN = "system_admin", _("System Admin")
+        SYSTEM_ADMIN = "admin", _("System Admin")
+        SYSTEM_SUPER_ADMIN = "superadmin", _("System SuperAdmin")
 
     # Authentication & Identity
-    email = models.EmailField(
-        unique=True,
-        verbose_name=_("Email Address"),
-        help_text=_("Primary email for authentication")
-    )
+    email = models.EmailField(unique=True)
     first_name = models.CharField(max_length=50, blank=True)
     last_name = models.CharField(max_length=50, blank=True)
-    phone_number = models.CharField(
-        max_length=15,
-        blank=True,
-        help_text=_("Contact phone number with country code")
-    )
+    phone_number = models.CharField(max_length=15,blank=True)
 
     # Role & Type
     user_type = models.CharField(
