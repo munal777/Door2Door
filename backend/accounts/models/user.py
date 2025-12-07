@@ -8,7 +8,6 @@ from .managers import UserManager
 class User(AbstractBaseUser, PermissionsMixin):
     """
     Custom User model for Door2Door platform.
-
     This is the base authentication model for all user types in the system.
     """
 
