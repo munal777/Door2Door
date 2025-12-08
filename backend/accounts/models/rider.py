@@ -1,10 +1,11 @@
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 from .user import User
 from .provider import CourierProvider
-
+from .document import DocumentVerification
 
 class Rider(models.Model):
     """
@@ -240,7 +241,6 @@ class Rider(models.Model):
             latitude: GPS latitude coordinate
             longitude: GPS longitude coordinate
         """
-        from django.utils import timezone
         
         self.current_latitude = latitude
         self.current_longitude = longitude
@@ -272,7 +272,6 @@ class Rider(models.Model):
 
     def get_documents(self):
         """Get all documents submitted by this rider"""
-        from .document import DocumentVerification
         return DocumentVerification.objects.filter(
             entity_type='rider',
             entity_id=self.id
