@@ -2,6 +2,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from .user import User
+from .rider import Rider
 
 
 class CourierProvider(models.Model):
@@ -100,13 +101,6 @@ class CourierProvider(models.Model):
         help_text=_("Whether company can perform operations")
     )
     
-    # Business Configuration
-    commission_rate = models.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        default=0.00,
-        help_text=_("Platform commission percentage (e.g., 5.00 for 5%)")
-    )
     max_riders = models.PositiveIntegerField(
         default=50,
         help_text=_("Maximum number of riders allowed (subscription tier limit)")
@@ -155,7 +149,7 @@ class CourierProvider(models.Model):
 
     def get_active_riders_count(self):
         """Get count of active riders under this company"""
-        return self.riders.filter(status='approved', user__is_active=True).count()
+        return self.riders.filter(status=Rider.VerificationStatus.APPROVED, user__is_active=True).count()
 
     def can_add_rider(self):
         """Check if company can add more riders based on subscription limit"""
