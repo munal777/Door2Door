@@ -100,13 +100,6 @@ class CourierProvider(models.Model):
         help_text=_("Whether company can perform operations")
     )
     
-    # Business Configuration
-    commission_rate = models.DecimalField(
-        max_digits=5,
-        decimal_places=2,
-        default=0.00,
-        help_text=_("Platform commission percentage (e.g., 5.00 for 5%)")
-    )
     max_riders = models.PositiveIntegerField(
         default=50,
         help_text=_("Maximum number of riders allowed (subscription tier limit)")
