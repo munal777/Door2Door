@@ -26,12 +26,13 @@ class Rider(models.Model):
     4. Once approved, rider can accept and deliver orders
     """
 
-    class VerificationStatus(models.TextChoices):
-        """Rider verification status"""
-        PENDING = "pending", _("Pending Verification")
-        APPROVED = "approved", _("Approved")
-        REJECTED = "rejected", _("Rejected")
+    class OperationalStatus(models.TextChoices):
+        """Rider operational status"""
+        PENDING_DOCUMENTS = "pending_documents", _("Pending Document Submission")
+        UNDER_REVIEW = "under_review", _("Under Review")
+        ACTIVE = "active", _("Active")
         SUSPENDED = "suspended", _("Suspended")
+        INACTIVE = "inactive", _("Inactive")
 
     class VehicleType(models.TextChoices):
         """Types of vehicles used for delivery"""
@@ -117,31 +118,14 @@ class Rider(models.Model):
         help_text=_("Vehicle color for identification")
     )
     
-    # Verification & Status
-    status = models.CharField(
-        max_length=20,
-        choices=VerificationStatus.choices,
-        default=VerificationStatus.PENDING,
+    # Verification Status (derived from submitted documents)
+    # Note: Actual document verification is handled via DocumentVerification model
+    operational_status = models.CharField(
+        max_length=30,
+        choices=OperationalStatus.choices,
+        default=OperationalStatus.PENDING_DOCUMENTS,
         db_index=True,
-        help_text=_("Current verification status")
-    )
-    verified_at = models.DateTimeField(
-        blank=True,
-        null=True,
-        help_text=_("Timestamp when rider was approved")
-    )
-    verified_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='verified_riders',
-        limit_choices_to={'user_type': User.UserType.SYSTEM_ADMIN},
-        help_text=_("System Admin who verified this rider")
-    )
-    rejection_reason = models.TextField(
-        blank=True,
-        help_text=_("Reason for rejection (if applicable)")
+        help_text=_("Current operational status based on document verification")
     )
     
     # Real-time Location & Availability
@@ -206,7 +190,7 @@ class Rider(models.Model):
         verbose_name_plural = _("Riders")
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['company', 'status']),
+            models.Index(fields=['company', 'operational_status']),
             models.Index(fields=['availability_status']),
             models.Index(fields=['vehicle_number']),
         ]
@@ -216,8 +200,23 @@ class Rider(models.Model):
 
     @property
     def is_verified(self):
-        """Check if rider is approved and verified"""
-        return self.status == self.VerificationStatus.APPROVED
+        """Check if rider is approved and verified based on required documents"""
+        from .document import DocumentVerification
+        
+        # Check if all required documents are approved
+        required_docs = [
+            DocumentVerification.DocumentType.DRIVING_LICENSE,
+            DocumentVerification.DocumentType.CITIZENSHIP,
+        ]
+        
+        for doc_type in required_docs:
+            if not self.documents.filter(
+                document_type=doc_type,
+                status=DocumentVerification.VerificationStatus.APPROVED
+            ).exists():
+                return False
+        
+        return True
 
     @property
     def is_available(self):
@@ -230,8 +229,14 @@ class Rider(models.Model):
 
     @property
     def can_accept_orders(self):
-        """Check if rider can accept new orders"""
-        return self.is_available and self.company.can_operate
+        """Check if rider can accept delivery orders"""
+        return (
+            self.user.is_active and
+            self.operational_status == self.OperationalStatus.ACTIVE and
+            self.is_verified and
+            self.is_available and
+            self.company.can_operate
+        )
 
     def update_location(self, latitude, longitude):
         """

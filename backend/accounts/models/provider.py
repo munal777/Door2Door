@@ -21,11 +21,11 @@ class CourierProvider(models.Model):
     3. Once approved, company can start operations (add staff, riders, etc.)
     """
 
-    class VerificationStatus(models.TextChoices):
-        """Company verification status"""
-        PENDING = "pending", _("Pending Verification")
-        APPROVED = "approved", _("Approved")
-        REJECTED = "rejected", _("Rejected")
+    class OperationalStatus(models.TextChoices):
+        """Company operational status"""
+        PENDING_DOCUMENTS = "pending_documents", _("Pending Document Submission")
+        UNDER_REVIEW = "under_review", _("Under Review")
+        ACTIVE = "active", _("Active")
         SUSPENDED = "suspended", _("Suspended")
 
     # Company Identity
@@ -68,31 +68,15 @@ class CourierProvider(models.Model):
         help_text=_("Country of operation")
     )
     
-    # Verification & Approval Status
-    status = models.CharField(
-        max_length=20,
-        choices=VerificationStatus.choices,
-        default=VerificationStatus.PENDING,
+    # Verification Status (derived from submitted documents)
+    # Note: Actual document verification is handled via DocumentVerification model
+    # This field represents the overall company operational status
+    operational_status = models.CharField(
+        max_length=30,
+        choices=OperationalStatus.choices,
+        default=OperationalStatus.PENDING_DOCUMENTS,
         db_index=True,
-        help_text=_("Current verification/operational status")
-    )
-    verified_at = models.DateTimeField(
-        blank=True,
-        null=True,
-        help_text=_("Timestamp when company was approved")
-    )
-    verified_by = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='verified_companies',
-        limit_choices_to={'user_type': User.UserType.SYSTEM_ADMIN},
-        help_text=_("System Admin who verified this company")
-    )
-    rejection_reason = models.TextField(
-        blank=True,
-        help_text=_("Reason for rejection (if applicable)")
+        help_text=_("Current operational status based on document verification")
     )
     
     # Operational Settings
@@ -131,7 +115,7 @@ class CourierProvider(models.Model):
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['registration_number']),
-            models.Index(fields=['status']),
+            models.Index(fields=['operational_status']),
         ]
 
     def __str__(self):
@@ -139,17 +123,36 @@ class CourierProvider(models.Model):
 
     @property
     def is_verified(self):
-        """Check if company is approved and verified"""
-        return self.status == self.VerificationStatus.APPROVED
+        """Check if company is approved and verified based on required documents"""
+        from .document import DocumentVerification
+        
+        # Check if all required documents are approved
+        required_docs = [
+            DocumentVerification.DocumentType.COMPANY_REGISTRATION,
+            DocumentVerification.DocumentType.PAN_VAT_CERTIFICATE,
+        ]
+        
+        for doc_type in required_docs:
+            if not self.documents.filter(
+                document_type=doc_type,
+                status=DocumentVerification.VerificationStatus.APPROVED
+            ).exists():
+                return False
+        
+        return True
 
     @property
     def can_operate(self):
         """Check if company can perform business operations"""
-        return self.is_active and self.is_verified
+        return (
+            self.is_active and 
+            self.operational_status == self.OperationalStatus.ACTIVE and 
+            self.is_verified
+        )
 
     def get_active_riders_count(self):
         """Get count of active riders under this company"""
-        return self.riders.filter(status=Rider.VerificationStatus.APPROVED, user__is_active=True).count()
+        return self.riders.filter(operational_status=Rider.OperationalStatus.ACTIVE, user__is_active=True).count()
 
     def can_add_rider(self):
         """Check if company can add more riders based on subscription limit"""
