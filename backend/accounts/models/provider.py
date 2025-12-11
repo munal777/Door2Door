@@ -1,9 +1,10 @@
 from django.db import models
+from django.contrib.contenttypes.fields import GenericRelation
 from django.utils.translation import gettext_lazy as _
 
 from .user import User
 from .rider import Rider
-
+from .document import DocumentVerification
 
 class CourierProvider(models.Model):
     """
@@ -79,6 +80,12 @@ class CourierProvider(models.Model):
         help_text=_("Current operational status based on document verification")
     )
     
+    # Document Verification (Generic Relation)
+    documents = GenericRelation(
+        'DocumentVerification',
+        related_query_name='company'
+    )
+    
     # Operational Settings
     is_active = models.BooleanField(
         default=True,
@@ -124,12 +131,11 @@ class CourierProvider(models.Model):
     @property
     def is_verified(self):
         """Check if company is approved and verified based on required documents"""
-        from .document import DocumentVerification
         
         # Check if all required documents are approved
         required_docs = [
             DocumentVerification.DocumentType.COMPANY_REGISTRATION,
-            DocumentVerification.DocumentType.PAN_VAT_CERTIFICATE,
+            DocumentVerification.DocumentType.COMPANY_PAN_VAT,
         ]
         
         for doc_type in required_docs:
