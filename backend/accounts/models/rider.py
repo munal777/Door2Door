@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.contenttypes.fields import GenericRelation
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -128,6 +129,12 @@ class Rider(models.Model):
         help_text=_("Current operational status based on document verification")
     )
     
+    # Document Verification (Generic Relation)
+    documents = GenericRelation(
+        'DocumentVerification',
+        related_query_name='rider'
+    )
+    
     # Real-time Location & Availability
     availability_status = models.CharField(
         max_length=20,
@@ -201,12 +208,11 @@ class Rider(models.Model):
     @property
     def is_verified(self):
         """Check if rider is approved and verified based on required documents"""
-        from .document import DocumentVerification
         
         # Check if all required documents are approved
         required_docs = [
-            DocumentVerification.DocumentType.DRIVING_LICENSE,
-            DocumentVerification.DocumentType.CITIZENSHIP,
+            DocumentVerification.DocumentType.RIDER_DRIVING_LICENSE,
+            DocumentVerification.DocumentType.RIDER_ID_PROOF,
         ]
         
         for doc_type in required_docs:

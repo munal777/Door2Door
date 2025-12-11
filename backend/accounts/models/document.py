@@ -1,4 +1,6 @@
 from django.db import models
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 
@@ -59,16 +61,18 @@ class DocumentVerification(models.Model):
         help_text=_("Uploaded document file (PDF, JPG, PNG)")
     )
     
-    # Associated Entity (Generic relationship)
-    # Note: We store the content type to allow linking to different models
-    # (CourierProvider or Rider) without duplicate tables
-    entity_type = models.CharField(
-        max_length=50,
-        help_text=_("Type of entity (courier_provider or rider)")
+    # Generic Foreign Key (Proper way to link to different models)
+    # This uses Django's ContentTypes framework to avoid ID conflicts
+    content_type = models.ForeignKey(
+        ContentType,
+        on_delete=models.CASCADE,
+        limit_choices_to={'model__in': ('courierprovider', 'rider')},
+        help_text=_("Type of entity (CourierProvider or Rider)")
     )
-    entity_id = models.PositiveIntegerField(
+    object_id = models.PositiveIntegerField(
         help_text=_("ID of the associated entity")
     )
+    content_object = GenericForeignKey('content_type', 'object_id')
     
     # Verification Workflow
     status = models.CharField(
@@ -124,7 +128,7 @@ class DocumentVerification(models.Model):
         verbose_name_plural = _("Document Verifications")
         ordering = ['-uploaded_at']
         indexes = [
-            models.Index(fields=['entity_type', 'entity_id']),
+            models.Index(fields=['content_type', 'object_id']),
             models.Index(fields=['status']),
             models.Index(fields=['document_type']),
         ]
