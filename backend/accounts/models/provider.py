@@ -98,20 +98,20 @@ class CourierProvider(models.Model):
     )
     
     # Metadata
-    logo = models.ImageField(
-        upload_to='company_logos/',
-        blank=True,
-        null=True,
-        help_text=_("Company logo")
-    )
-    website = models.URLField(
-        blank=True,
-        help_text=_("Company website URL")
-    )
-    description = models.TextField(
-        blank=True,
-        help_text=_("Company description")
-    )
+    # logo = models.ImageField(
+    #     upload_to='company_logos/',
+    #     blank=True,
+    #     null=True,
+    #     help_text=_("Company logo")
+    # )
+    # website = models.URLField(
+    #     blank=True,
+    #     help_text=_("Company website URL")
+    # )
+    # description = models.TextField(
+    #     blank=True,
+    #     help_text=_("Company description")
+    # )
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
