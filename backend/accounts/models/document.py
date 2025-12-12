@@ -33,9 +33,6 @@ class DocumentVerification(models.Model):
         RIDER_VEHICLE_REGISTRATION = "rider_vehicle_registration", _("Vehicle Registration")
         RIDER_VEHICLE_INSURANCE = "rider_vehicle_insurance", _("Vehicle Insurance")
         RIDER_PHOTO = "rider_photo", _("Profile Photo")
-        
-        # Generic
-        OTHER = "other", _("Other Document")
 
     class VerificationStatus(models.TextChoices):
         """Document verification status"""
