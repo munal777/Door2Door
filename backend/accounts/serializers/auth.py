@@ -71,8 +71,9 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
 
     def validate_phone_number(self, value):
         """
-        Validate phone number format (international format preferred).
-        Accepts formats like: +1234567890, +12 345 678 9012, etc.
+        Validate phone number format for Nepal.
+        Accepts formats like: +9779812345678, +977-9812345678, +977 9812345678
+        Nepal numbers: +977 followed by 10 digits (mobile numbers typically start with 97, 98, 99, 96, etc.)
         """
         if not value:
             return value
@@ -80,10 +81,11 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
         # Remove spaces, hyphens, and parentheses for validation
         cleaned_number = re.sub(r'[\s\-\(\)]', '', value)
         
-        # Check if it starts with + and contains only digits after that
-        if not re.match(r'^\+?[1-9]\d{1,14}$', cleaned_number):
+        # Check for Nepal phone number format: +977 followed by 10 digits
+        # Mobile numbers in Nepal typically start with 97, 98, 99, 96
+        if not re.match(r'^\+977[96-9]\d{9}$', cleaned_number):
             raise serializers.ValidationError(
-                "Enter a valid phone number. Use international format (e.g., +1234567890)."
+                "Enter a valid Nepal phone number. Use international format (e.g., +9779812345678)."
             )
         
         # Check if phone number already exists
