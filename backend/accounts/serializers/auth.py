@@ -1,5 +1,6 @@
 import re
 from rest_framework import serializers
+
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 
@@ -72,8 +73,6 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
     def validate_phone_number(self, value):
         """
         Validate phone number format for Nepal.
-        Accepts formats like: +9779812345678, +977-9812345678, +977 9812345678
-        Nepal numbers: +977 followed by 10 digits (mobile numbers typically start with 97, 98, 99, 96, etc.)
         """
         if not value:
             return value
