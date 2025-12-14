@@ -36,7 +36,6 @@ This system implements a complete workflow for courier provider registration wit
 ### 5. **Email Notifications**
 - Approval email with login credentials
 - Rejection email with feedback
-- Console backend for development, SMTP for production
 
 ---
 
@@ -441,12 +440,3 @@ In development, the email with credentials will be printed to the console.
     }
 }
 ```
-
----
-
-## Support
-
-For issues or questions:
-- Email: support@door2door.com
-- Documentation: https://docs.door2door.com
-- GitHub: https://github.com/door2door/backend
