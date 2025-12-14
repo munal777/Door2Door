@@ -85,14 +85,14 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
         # Mobile numbers in Nepal typically start with 97, 98, 99, 96
         if not re.match(r'^\+977[96-9]\d{9}$', cleaned_number):
             raise serializers.ValidationError(
-                "Enter a valid Nepal phone number. Use international format (e.g., +9779812345678)."
+                "Enter a valid Nepal phone number."
             )
         
         # Check if phone number already exists
         if User.objects.filter(phone_number=cleaned_number).exists():
             raise serializers.ValidationError("A user with this phone number already exists.")
         
-        return cleaned_number  # Return cleaned format
+        return cleaned_number
 
     def validate_password(self, value):
         """
@@ -104,15 +104,6 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(list(e.messages))
         
         # Additional custom validation
-        if len(value) < 8:
-            raise serializers.ValidationError("Password must be at least 8 characters long.")
-        
-        if not re.search(r'[A-Z]', value):
-            raise serializers.ValidationError("Password must contain at least one uppercase letter.")
-        
-        if not re.search(r'[a-z]', value):
-            raise serializers.ValidationError("Password must contain at least one lowercase letter.")
-        
         if not re.search(r'\d', value):
             raise serializers.ValidationError("Password must contain at least one digit.")
         
