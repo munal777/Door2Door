@@ -30,7 +30,6 @@ class DocumentUploadSerializer(serializers.Serializer):
         if value not in company_doc_types:
             raise serializers.ValidationError(
                 "Invalid document type for courier provider registration. "
-                "Only company documents are allowed."
             )
         return value
 
@@ -53,7 +52,7 @@ class DocumentUploadSerializer(serializers.Serializer):
 
 class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
     """
-    Comprehensive serializer for courier provider registration with documents.
+    Serializer for courier provider registration with documents.
     
     Features:
     - Validates company information
