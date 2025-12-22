@@ -122,11 +122,6 @@ class ApproveCourierProviderView(generics.CreateAPIView):
 class CourierProviderListView(generics.ListAPIView):
     """
     API endpoint to list all courier providers (Admin only)
-    
-    GET /api/providers/
-    
-    Query Parameters:
-    - status: Filter by operational status (pending_documents, under_review, active, suspended)
     """
     serializer_class = CourierProviderDetailSerializer
     permission_classes = [IsSystemAdmin]
@@ -140,6 +135,16 @@ class CourierProviderListView(generics.ListAPIView):
             queryset = queryset.filter(operational_status=status_filter)
         
         return queryset.order_by('-created_at')
+    
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        
+        return api_response(
+            result=serializer.data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
 
 
 class CourierProviderDetailView(generics.RetrieveAPIView):
