@@ -150,12 +150,29 @@ class CourierProviderListView(generics.ListAPIView):
 class CourierProviderDetailView(generics.RetrieveAPIView):
     """
     API endpoint to get courier provider details
-    
-    GET /api/providers/<id>/
     """
     serializer_class = CourierProviderDetailSerializer
     permission_classes = [IsSystemAdmin]
     queryset = CourierProvider.objects.all()
+
+    def get_object(self):
+        queryset = self.get_queryset()
+        provider_id = self.kwargs.get("id")
+        obj = get_object_or_404(queryset, id=provider_id)
+        self.check_object_permissions(self.request, obj)
+        return obj
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        
+        return api_response(
+            result=serializer.data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
+
+
 
 
 @api_view(['GET'])
