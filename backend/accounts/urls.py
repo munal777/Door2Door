@@ -1,6 +1,6 @@
 from django.urls import path
 
-from accounts.views.auth import UserRegistrationView
+from accounts.views.auth import UserRegistrationView, UserLoginView
 from accounts.views.provider import (
     CourierProviderRegistrationView,
     ApproveCourierProviderView,
@@ -11,6 +11,7 @@ from accounts.views.provider import (
 
 urlpatterns = [
     path('auth/register/', UserRegistrationView.as_view(), name='user-register'),
+    path('auth/login/', UserLoginView.as_view(), name='login'),
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),

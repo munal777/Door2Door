@@ -1,7 +1,8 @@
 from rest_framework import status, generics, permissions
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from myproject.utils import api_response
-from accounts.serializers.auth import UserRegisrationSerializer
+from accounts.serializers.auth import UserRegisrationSerializer, LoginUserSerializer
 
 
 class UserRegistrationView(generics.CreateAPIView):
@@ -30,4 +31,25 @@ class UserRegistrationView(generics.CreateAPIView):
             error_message=serializer.errors,
             is_success=False,
             status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+
+class UserLoginView(TokenObtainPairView):
+    serializer_class = LoginUserSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        if not serializer.is_valid():
+            return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+        return api_response(
+            result=serializer.validated_data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
         )
