@@ -1,9 +1,9 @@
 from rest_framework import status, generics, permissions
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from django.shortcuts import get_object_or_404
 
+from permissions import IsSystemAdmin
 from accounts.models.provider import CourierProvider
 from accounts.models.user import User
 from accounts.serializers.provider import (
@@ -15,25 +15,10 @@ from accounts.serializers.provider import (
 class CourierProviderRegistrationView(generics.CreateAPIView):
     """
     API endpoint for courier provider registration.
-    
-    POST /api/providers/register/
-    
-    Accepts:
-    - Company information
-    - Multiple document uploads
-    
-    Process:
-    1. Validates company details and documents
-    2. Creates CourierProvider record with status UNDER_REVIEW
-    3. Creates DocumentVerification records for each document
-    4. Returns success response
-    
-    No authentication required (public registration endpoint)
     """
     serializer_class = CourierProviderRegistrationSerializer
     permission_classes = [permissions.AllowAny]
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
-    
+
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         
