@@ -11,20 +11,7 @@ from .document import DocumentVerification
 class Rider(models.Model):
     """
     Courier Rider/Driver Model.
-    
     Represents delivery personnel who work for a courier company.
-    
-    Key Requirements:
-    - MUST be linked to a specific courier company (cannot exist independently)
-    - Must submit required documents (driving license, ID proof, vehicle docs)
-    - Documents must be approved by System Admin before rider can start deliveries
-    - Can be tracked in real-time during deliveries
-    
-    Registration Flow:
-    1. Rider registers under a specific courier company
-    2. Submits required documents (handled via DocumentVerification model)
-    3. System Admin reviews and approves documents
-    4. Once approved, rider can accept and deliver orders
     """
 
     class OperationalStatus(models.TextChoices):
@@ -164,21 +151,21 @@ class Rider(models.Model):
     )
     
     # Performance Metrics
-    average_rating = models.DecimalField(
-        max_digits=3,
-        decimal_places=2,
-        default=0.00,
-        validators=[MinValueValidator(0.00), MaxValueValidator(5.00)],
-        help_text=_("Average customer rating (0-5)")
-    )
-    total_ratings = models.PositiveIntegerField(
-        default=0,
-        help_text=_("Total number of ratings received")
-    )
-    completed_deliveries = models.PositiveIntegerField(
-        default=0,
-        help_text=_("Total successful deliveries completed")
-    )
+    # average_rating = models.DecimalField(
+    #     max_digits=3,
+    #     decimal_places=2,
+    #     default=0.00,
+    #     validators=[MinValueValidator(0.00), MaxValueValidator(5.00)],
+    #     help_text=_("Average customer rating (0-5)")
+    # )
+    # total_ratings = models.PositiveIntegerField(
+    #     default=0,
+    #     help_text=_("Total number of ratings received")
+    # )
+    # completed_deliveries = models.PositiveIntegerField(
+    #     default=0,
+    #     help_text=_("Total successful deliveries completed")
+    # )
     
     # Profile
     profile_photo = models.ImageField(

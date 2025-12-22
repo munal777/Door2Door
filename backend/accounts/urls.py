@@ -21,5 +21,4 @@ urlpatterns = [
     path('provider/<int:provider_id>/approve/', ApproveCourierProviderView.as_view(), name='provider-approve'),
 ]
 
-
     
