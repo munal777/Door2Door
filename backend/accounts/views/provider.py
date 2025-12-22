@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
 from permissions import IsSystemAdmin
+from myproject.utils import api_response
 from accounts.models.provider import CourierProvider
 from accounts.models.user import User
 from accounts.serializers.provider import (
@@ -25,25 +26,26 @@ class CourierProviderRegistrationView(generics.CreateAPIView):
         if serializer.is_valid():
             courier_provider = serializer.save()
             
-            return Response({
-                'success': True,
-                'message': 'Courier provider registration submitted successfully. '
-                          'Your application is under review. You will receive an email '
-                          'with login credentials once approved.',
-                'data': {
+            return api_response(
+                result={
                     'id': courier_provider.id,
                     'name': courier_provider.name,
                     'company_email': courier_provider.company_email,
                     'operational_status': courier_provider.operational_status,
                     'created_at': courier_provider.created_at,
-                }
-            }, status=status.HTTP_201_CREATED)
+                    'message': 'Courier provider registration submitted successfully. '
+                              'Your application is under review. You will receive an email '
+                              'with login credentials once approved.'
+                },
+                is_success=True,
+                status_code=status.HTTP_201_CREATED
+            )
         
-        return Response({
-            'success': False,
-            'message': 'Registration failed. Please check the errors below.',
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
 
 
 @api_view(['POST'])
@@ -82,54 +84,58 @@ def approve_courier_provider(request, provider_id):
         CourierProvider.OperationalStatus.UNDER_REVIEW,
         CourierProvider.OperationalStatus.PENDING_DOCUMENTS
     ]:
-        return Response({
-            'success': False,
-            'message': f'Cannot process provider with status: {courier_provider.operational_status}'
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return api_response(
+            error_message=f'Cannot process provider with status: {courier_provider.operational_status}',
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
     
     serializer = CourierProviderApprovalSerializer(data=request.data)
     
     if not serializer.is_valid():
-        return Response({
-            'success': False,
-            'message': 'Invalid request data.',
-            'errors': serializer.errors
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
     
     action = serializer.validated_data['action']
     
     try:
         if action == 'approve':
             result = serializer.approve_provider(courier_provider, request.user)
-            return Response({
-                'success': True,
-                'message': result['message'],
-                'data': {
+            return api_response(
+                result={
                     'provider_id': result['courier_provider'].id,
                     'provider_name': result['courier_provider'].name,
                     'admin_email': result['admin_user'].email,
                     'operational_status': result['courier_provider'].operational_status,
-                }
-            }, status=status.HTTP_200_OK)
+                    'message': result['message']
+                },
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
         
         elif action == 'reject':
             rejection_reason = serializer.validated_data.get('rejection_reason', '')
             result = serializer.reject_provider(courier_provider, request.user, rejection_reason)
-            return Response({
-                'success': True,
-                'message': result['message'],
-                'data': {
+            return api_response(
+                result={
                     'provider_id': result['courier_provider'].id,
                     'provider_name': result['courier_provider'].name,
                     'operational_status': result['courier_provider'].operational_status,
-                }
-            }, status=status.HTTP_200_OK)
+                    'message': result['message']
+                },
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
     
     except Exception as e:
-        return Response({
-            'success': False,
-            'message': f'An error occurred: {str(e)}'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return api_response(
+            error_message=f'An error occurred: {str(e)}',
+            is_success=False,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 
 class CourierProviderListView(generics.ListAPIView):
@@ -179,10 +185,11 @@ def check_registration_status(request):
     registration_number = request.query_params.get('registration_number')
     
     if not email and not registration_number:
-        return Response({
-            'success': False,
-            'message': 'Please provide either email or registration_number'
-        }, status=status.HTTP_400_BAD_REQUEST)
+        return api_response(
+            error_message='Please provide either email or registration_number',
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
     
     try:
         if email:
@@ -190,21 +197,23 @@ def check_registration_status(request):
         else:
             provider = CourierProvider.objects.get(registration_number=registration_number)
         
-        return Response({
-            'success': True,
-            'data': {
+        return api_response(
+            result={
                 'name': provider.name,
                 'operational_status': provider.operational_status,
                 'created_at': provider.created_at,
                 'message': get_status_message(provider.operational_status)
-            }
-        }, status=status.HTTP_200_OK)
+            },
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
     
     except CourierProvider.DoesNotExist:
-        return Response({
-            'success': False,
-            'message': 'No registration found with the provided information.'
-        }, status=status.HTTP_404_NOT_FOUND)
+        return api_response(
+            error_message='No registration found with the provided information.',
+            is_success=False,
+            status_code=status.HTTP_404_NOT_FOUND
+        )
 
 
 def get_status_message(operational_status):
