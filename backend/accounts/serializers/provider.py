@@ -4,6 +4,8 @@ from django.contrib.auth import get_user_model
 from django.utils.crypto import get_random_string
 from django.core.mail import send_mail
 from django.conf import settings
+from django.utils import timezone
+from datetime import timezone
 from django.contrib.contenttypes.models import ContentType
 
 from accounts.models.provider import CourierProvider
