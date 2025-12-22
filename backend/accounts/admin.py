@@ -66,13 +66,6 @@ class DocumentVerificationAdmin(admin.ModelAdmin):
     )
 
 
-@admin.register(Consumer)
-class ConsumerAdmin(admin.ModelAdmin):
-    list_display = ['user', 'delivery_address', 'created_at']
-    search_fields = ['user__email', 'delivery_address']
-    ordering = ['-created_at']
-
-
 @admin.register(Rider)
 class RiderAdmin(admin.ModelAdmin):
     list_display = ['user', 'courier_provider', 'vehicle_type', 'is_available', 'created_at']
