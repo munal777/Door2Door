@@ -3,20 +3,13 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.utils.translation import gettext_lazy as _
 from django.conf import settings
+from django.utils import timezone
 
 
 class DocumentVerification(models.Model):
     """
     Generic document verification model for storing and tracking documents 
     submitted by courier companies and riders.
-    
-    This model handles the approval workflow for all government-mandated documents
-    required during registration. Documents are reviewed and approved/rejected by
-    System Admins.
-    
-    Use Cases:
-    - Courier company registration documents (PAN/VAT, business license, etc.)
-    - Rider documents (driving license, ID proof, vehicle registration, etc.)
     """
 
     class DocumentType(models.TextChoices):
@@ -112,11 +105,6 @@ class DocumentVerification(models.Model):
         help_text=_("Document expiry date (if applicable)")
     )
     
-    # Metadata
-    notes = models.TextField(
-        blank=True,
-        help_text=_("Internal notes about this document")
-    )
     uploaded_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -133,32 +121,6 @@ class DocumentVerification(models.Model):
     def __str__(self):
         return f"{self.get_document_type_display()} - {self.get_status_display()}"
 
-    def approve(self, admin_user):
-        """
-        Approve the document.
-        
-        Args:
-            admin_user: The System Admin user approving the document
-        """
-        self.status = self.VerificationStatus.APPROVED
-        self.verified_by = admin_user
-        self.verified_at = models.functions.Now()
-        self.save(update_fields=['status', 'verified_by', 'verified_at', 'updated_at'])
-
-    def reject(self, admin_user, reason):
-        """
-        Reject the document with a reason.
-        
-        Args:
-            admin_user: The System Admin user rejecting the document
-            reason: Explanation for rejection
-        """
-        self.status = self.VerificationStatus.REJECTED
-        self.verified_by = admin_user
-        self.verified_at = models.functions.Now()
-        self.rejection_reason = reason
-        self.save(update_fields=['status', 'verified_by', 'verified_at', 'rejection_reason', 'updated_at'])
-
     @property
     def is_approved(self):
         """Check if document is approved"""
@@ -172,7 +134,6 @@ class DocumentVerification(models.Model):
     @property
     def is_expired(self):
         """Check if document has expired"""
-        from django.utils import timezone
         if self.expiry_date:
             return timezone.now().date() > self.expiry_date
         return False
