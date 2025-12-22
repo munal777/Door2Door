@@ -1,10 +1,41 @@
 import re
 from rest_framework import serializers
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework.exceptions import AuthenticationFailed
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 
 from models import *
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    """
+    Serializer for user profile information.
+    Used for displaying user data in responses.
+    """
+    full_name = serializers.ReadOnlyField()
+    
+    class Meta:
+        model = User
+        fields = [
+            'id',
+            'email',
+            'first_name',
+            'last_name',
+            'full_name',
+            'phone_number',
+            'user_type',
+            'is_active',
+            'is_verified',
+        ]
+        read_only_fields = [
+            'id',
+            'email',
+            'user_type',
+            'is_active',
+            'is_verified',
+        ]
 
 
 class UserRegisrationSerializer(serializers.ModelSerializer):
@@ -127,3 +158,24 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
         instance.save()
         return instance
+    
+
+class LoginUserSerializer(TokenObtainPairSerializer):
+    username_field = 'email'
+
+    def validate(self, attrs):
+        try:
+            data = super().validate(attrs)    
+        except AuthenticationFailed:
+            raise serializers.ValidationError(
+                {"detail": "Invalid email or password"}
+            )
+        
+        user_data = UserProfileSerializer(self.user).data
+
+        data.update({
+            "user": user_data
+        })
+
+        return data
+    
