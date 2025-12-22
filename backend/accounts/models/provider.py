@@ -60,7 +60,6 @@ class CourierProvider(models.Model):
     )
     
     # Verification Status (derived from submitted documents)
-    # Note: Actual document verification is handled via DocumentVerification model
     # This field represents the overall company operational status
     operational_status = models.CharField(
         max_length=30,
