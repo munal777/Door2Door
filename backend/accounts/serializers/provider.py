@@ -1,12 +1,12 @@
-from rest_framework import serializers
 from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.utils.crypto import get_random_string
 from django.core.mail import send_mail
 from django.conf import settings
 from django.utils import timezone
-from datetime import timezone
 from django.contrib.contenttypes.models import ContentType
+
+from rest_framework import serializers
 
 from accounts.models.provider import CourierProvider
 from accounts.models.document import DocumentVerification
