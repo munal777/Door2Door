@@ -48,95 +48,75 @@ class CourierProviderRegistrationView(generics.CreateAPIView):
             status_code=status.HTTP_400_BAD_REQUEST
         )
 
-
-@api_view(['POST'])
-@permission_classes([IsSystemAdmin])
-def approve_courier_provider(request, provider_id):
+class ApproveCourierProviderView(generics.CreateAPIView):
     """
     API endpoint for admin to approve/reject courier provider registration.
-    
-    POST /api/providers/<id>/approve/
-    
-    Permissions: System Admin only
-    
-    Request Body:
-    {
-        "action": "approve" or "reject",
-        "rejection_reason": "reason text" (required if action is reject)
-    }
-    
-    Process for APPROVE:
-    1. Validates admin permissions
-    2. Updates all documents to APPROVED
-    3. Sets operational status to ACTIVE
-    4. Creates admin user account for courier
-    5. Generates secure password
-    6. Sends credentials via email
-    
-    Process for REJECT:
-    1. Updates documents to REJECTED
-    2. Sets operational status to SUSPENDED
-    3. Sends rejection notification email
     """
-    courier_provider = get_object_or_404(CourierProvider, id=provider_id)
-    
-    # Check if provider is in correct status
-    if courier_provider.operational_status not in [
-        CourierProvider.OperationalStatus.UNDER_REVIEW,
-        CourierProvider.OperationalStatus.PENDING_DOCUMENTS
-    ]:
-        return api_response(
-            error_message=f'Cannot process provider with status: {courier_provider.operational_status}',
-            is_success=False,
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
-    
-    serializer = CourierProviderApprovalSerializer(data=request.data)
-    
-    if not serializer.is_valid():
-        return api_response(
-            error_message=serializer.errors,
-            is_success=False,
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
-    
-    action = serializer.validated_data['action']
-    
-    try:
-        if action == 'approve':
-            result = serializer.approve_provider(courier_provider, request.user)
+    permission_classes = [IsSystemAdmin]
+    serializer_class = CourierProviderApprovalSerializer
+
+    def create(self, request, *args, **kwargs):
+        provider_id = self.kwargs.get('pk')
+        courier_provider = get_object_or_404(CourierProvider, id=provider_id)
+        
+        # Check if provider is in correct status
+        if courier_provider.operational_status not in [
+            CourierProvider.OperationalStatus.UNDER_REVIEW,
+            CourierProvider.OperationalStatus.PENDING_DOCUMENTS
+        ]:
             return api_response(
-                result={
-                    'provider_id': result['courier_provider'].id,
-                    'provider_name': result['courier_provider'].name,
-                    'admin_email': result['admin_user'].email,
-                    'operational_status': result['courier_provider'].operational_status,
-                    'message': result['message']
-                },
-                is_success=True,
-                status_code=status.HTTP_200_OK
+                error_message=f'Cannot process provider with status: {courier_provider.operational_status}',
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST
             )
         
-        elif action == 'reject':
-            rejection_reason = serializer.validated_data.get('rejection_reason', '')
-            result = serializer.reject_provider(courier_provider, request.user, rejection_reason)
+        serializer = self.get_serializer(data=request.data)
+        
+        if not serializer.is_valid():
             return api_response(
-                result={
-                    'provider_id': result['courier_provider'].id,
-                    'provider_name': result['courier_provider'].name,
-                    'operational_status': result['courier_provider'].operational_status,
-                    'message': result['message']
-                },
-                is_success=True,
-                status_code=status.HTTP_200_OK
+                error_message=serializer.errors,
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        action = serializer.validated_data['action']
+        
+        try:
+            if action == 'approve':
+                result = serializer.approve_provider(courier_provider, request.user)
+                return api_response(
+                    result={
+                        'provider_id': result['courier_provider'].id,
+                        'provider_name': result['courier_provider'].name,
+                        'admin_email': result['admin_user'].email,
+                        'operational_status': result['courier_provider'].operational_status,
+                        'message': result['message']
+                    },
+                    is_success=True,
+                    status_code=status.HTTP_200_OK
+                )
+            
+            elif action == 'reject':
+                rejection_reason = serializer.validated_data.get('rejection_reason', '')
+                result = serializer.reject_provider(courier_provider, request.user, rejection_reason)
+                return api_response(
+                    result={
+                        'provider_id': result['courier_provider'].id,
+                        'provider_name': result['courier_provider'].name,
+                        'operational_status': result['courier_provider'].operational_status,
+                        'message': result['message']
+                    },
+                    is_success=True,
+                    status_code=status.HTTP_200_OK
+                )
+        
+        except Exception as e:
+            return api_response(
+                error_message=f'An error occurred: {str(e)}',
+                is_success=False,
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
     
-    except Exception as e:
-        return api_response(
-            error_message=f'An error occurred: {str(e)}',
-            is_success=False,
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
 
 
 class CourierProviderListView(generics.ListAPIView):
