@@ -11,20 +11,6 @@ class UserManager(BaseUserManager):
     """
 
     def create_user(self, email, password=None, **extra_fields):
-        """
-        Create and save a regular user with the given email and password.
-        
-        Args:
-            email: User's email address (required)
-            password: User's password
-            **extra_fields: Additional fields for user model
-            
-        Returns:
-            User instance
-            
-        Raises:
-            ValueError: If email is not provided
-        """
         if not email:
             raise ValueError(_("Email address is required"))
         
@@ -35,17 +21,6 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra_fields):
-        """
-        Create and save a superuser (System Admin) with elevated privileges.
-        
-        Args:
-            email: Admin's email address
-            password: Admin's password
-            **extra_fields: Additional fields for user model
-            
-        Returns:
-            User instance with admin privileges
-        """
         extra_fields.setdefault('user_type', 'superadmin')
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)

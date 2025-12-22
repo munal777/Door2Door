@@ -9,17 +9,7 @@ from .document import DocumentVerification
 class CourierProvider(models.Model):
     """
     Courier Company (SaaS Client) Model.
-    
     Represents a courier/logistics company that uses our platform as a SaaS solution.
-    Each courier company is a separate tenant in our multi-tenant system with:
-    - Their own staff members (admins and operations)
-    - Their own fleet of riders
-    - Their own orders and business operations
-    
-    Registration Flow:
-    1. Company registers and submits required government documents
-    2. Documents go through verification by System Admin
-    3. Once approved, company can start operations (add staff, riders, etc.)
     """
 
     class OperationalStatus(models.TextChoices):
