@@ -3,7 +3,6 @@ from django.contrib.contenttypes.fields import GenericRelation
 from django.utils.translation import gettext_lazy as _
 
 from .user import User
-from .rider import Rider
 from .document import DocumentVerification
 
 class CourierProvider(models.Model):
@@ -129,13 +128,13 @@ class CourierProvider(models.Model):
             self.is_verified
         )
 
-    def get_active_riders_count(self):
-        """Get count of active riders under this company"""
-        return self.riders.filter(operational_status=Rider.OperationalStatus.ACTIVE, user__is_active=True).count()
+    # def get_active_riders_count(self):
+    #     """Get count of active riders under this company"""
+    #     return self.riders.filter(operational_status=Rider.OperationalStatus.ACTIVE, user__is_active=True).count()
 
-    def can_add_rider(self):
-        """Check if company can add more riders based on subscription limit"""
-        return self.get_active_riders_count() < self.max_riders
+    # def can_add_rider(self):
+    #     """Check if company can add more riders based on subscription limit"""
+    #     return self.get_active_riders_count() < self.max_riders
 
 
 class CourierStaff(models.Model):

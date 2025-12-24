@@ -1,7 +1,6 @@
 from django.contrib import admin
 from accounts.models.user import User
 from accounts.models.provider import CourierProvider
-from accounts.models.consumer import Consumer
 from accounts.models.rider import Rider
 from accounts.models.document import DocumentVerification
 
