@@ -7,7 +7,6 @@ from myproject.permissions import IsSystemAdmin
 from myproject.utils import api_response
 
 from accounts.models.provider import CourierProvider
-from accounts.models.user import User
 from accounts.serializers.provider import (
     CourierProviderRegistrationSerializer,
     CourierProviderApprovalSerializer,

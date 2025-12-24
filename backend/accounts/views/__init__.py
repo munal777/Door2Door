@@ -1,6 +1,6 @@
 from .provider import (
     CourierProviderRegistrationView,
-    approve_courier_provider,
+    ApproveCourierProviderView,
     CourierProviderListView,
     CourierProviderDetailView,
     check_registration_status,

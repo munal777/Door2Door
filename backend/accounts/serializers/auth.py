@@ -6,7 +6,7 @@ from rest_framework.exceptions import AuthenticationFailed
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 
-from models import *
+from accounts.models import *
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
