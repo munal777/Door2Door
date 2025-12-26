@@ -8,10 +8,18 @@ from .provider import (
     CourierProviderApprovalSerializer,
     CourierProviderDetailSerializer,
 )
+from .rider import (
+    RiderDocumentUploadSerializer,
+    RiderRegistrationSerializer,
+    RiderDetailSerializer,
+)
 
 __all__ = [
     'DocumentUploadSerializer',
     'CourierProviderRegistrationSerializer',
     'CourierProviderApprovalSerializer',
     'CourierProviderDetailSerializer',
+    'RiderDocumentUploadSerializer',
+    'RiderRegistrationSerializer',
+    'RiderDetailSerializer',
 ]
