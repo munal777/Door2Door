@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.contenttypes.fields import GenericRelation
 from django.utils.translation import gettext_lazy as _
+from django.utils.crypto import get_random_string
 
 from .user import User
 from .document import DocumentVerification
@@ -85,6 +86,16 @@ class CourierProvider(models.Model):
         help_text=_("Maximum number of riders allowed (subscription tier limit)")
     )
     
+    # Rider Registration Key
+    rider_registration_key = models.CharField(
+        max_length=20,
+        unique=True,
+        blank=True,
+        null=True,
+        db_index=True,
+        help_text=_("Unique key for riders to register under this courier company")
+    )
+    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -127,6 +138,21 @@ class CourierProvider(models.Model):
             self.operational_status == self.OperationalStatus.ACTIVE and 
             self.is_verified
         )
+    
+    def generate_rider_registration_key(self):
+        """Generate a unique registration key for riders"""
+        while True:
+            # Generate a 12-character alphanumeric key
+            key = get_random_string(12, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
+            # Check if key is unique
+            if not CourierProvider.objects.filter(rider_registration_key=key).exists():
+                self.rider_registration_key = key
+                self.save(update_fields=['rider_registration_key', 'updated_at'])
+                return key
+    
+    def regenerate_rider_registration_key(self):
+        """Regenerate a new registration key (useful for security)"""
+        return self.generate_rider_registration_key()
 
     # def get_active_riders_count(self):
     #     """Get count of active riders under this company"""
