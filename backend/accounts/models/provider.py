@@ -34,17 +34,17 @@ class CourierProvider(models.Model):
     )
     
     # Legal & Registration Information
-    registration_number = models.CharField(
-        max_length=100,
-        unique=True,
-        db_index=True,
-        help_text=_("Government company registration number")
-    )
-    pan_vat_number = models.CharField(
-        max_length=50,
-        blank=True,
-        help_text=_("PAN/VAT tax identification number")
-    )
+    # registration_number = models.CharField(
+    #     max_length=100,
+    #     unique=True,
+    #     db_index=True,
+    #     help_text=_("Government company registration number")
+    # )
+    # pan_vat_number = models.CharField(
+    #     max_length=50,
+    #     blank=True,
+    #     help_text=_("PAN/VAT tax identification number")
+    # )
     
     # Company Address
     address_line = models.TextField(

@@ -1,6 +1,5 @@
 from django.db import transaction
 from django.contrib.auth import get_user_model
-from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 
 from rest_framework import serializers
@@ -8,6 +7,7 @@ from rest_framework import serializers
 from accounts.models.rider import Rider
 from accounts.models.provider import CourierProvider
 from accounts.models.document import DocumentVerification
+from .auth import UserRegisrationSerializer
 
 User = get_user_model()
 
@@ -61,22 +61,10 @@ class RiderRegistrationSerializer(serializers.Serializer):
         help_text="Registration key provided by your courier company"
     )
     
-    # User Account Information
-    email = serializers.EmailField()
-    password = serializers.CharField(
-        write_only=True,
-        min_length=8,
-        style={'input_type': 'password'}
-    )
-    password_confirm = serializers.CharField(
-        write_only=True,
-        min_length=8,
-        style={'input_type': 'password'}
-    )
-    phone_number = serializers.CharField(max_length=15)
+    user = UserRegisrationSerializer(write_only=True)
+    documents = RiderDocumentUploadSerializer(many=True, write_only=True)
     
     # Rider Personal Information
-    full_name = serializers.CharField(max_length=255)
     date_of_birth = serializers.DateField(required=False, allow_null=True)
     emergency_contact_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
     emergency_contact_phone = serializers.CharField(max_length=15, required=False, allow_blank=True)
@@ -90,9 +78,6 @@ class RiderRegistrationSerializer(serializers.Serializer):
     vehicle_number = serializers.CharField(max_length=50)
     vehicle_model = serializers.CharField(max_length=100, required=False, allow_blank=True)
     vehicle_color = serializers.CharField(max_length=50, required=False, allow_blank=True)
-    
-    # Documents (Optional - can be uploaded later)
-    documents = RiderDocumentUploadSerializer(many=True, required=False)
 
     def validate_registration_key(self, value):
         """Validate that the registration key exists and belongs to an active courier"""
