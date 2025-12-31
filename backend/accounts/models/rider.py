@@ -51,11 +51,6 @@ class Rider(models.Model):
         help_text=_("Courier company this rider belongs to")
     )
     
-    # Personal Information
-    full_name = models.CharField(
-        max_length=255,
-        help_text=_("Rider's full legal name")
-    )
     date_of_birth = models.DateField(
         blank=True,
         null=True,
@@ -72,17 +67,17 @@ class Rider(models.Model):
         help_text=_("Emergency contact phone number")
     )
     
-    # Identity Documents
-    # Note: Actual document files are stored in DocumentVerification model
-    license_number = models.CharField(
-        max_length=50,
-        help_text=_("Driving license number")
-    )
-    id_number = models.CharField(
-        max_length=50,
-        blank=True,
-        help_text=_("National ID/Citizenship number")
-    )
+    # # Identity Documents
+    # # Note: Actual document files are stored in DocumentVerification model
+    # license_number = models.CharField(
+    #     max_length=50,
+    #     help_text=_("Driving license number")
+    # )
+    # id_number = models.CharField(
+    #     max_length=50,
+    #     blank=True,
+    #     help_text=_("National ID/Citizenship number")
+    # )
     
     # Vehicle Information
     vehicle_type = models.CharField(
@@ -256,17 +251,17 @@ class Rider(models.Model):
             self.availability_status = status
             self.save(update_fields=['availability_status', 'updated_at'])
 
-    def update_rating(self, new_rating):
-        """
-        Update rider's average rating with a new rating.
+    # def update_rating(self, new_rating):
+    #     """
+    #     Update rider's average rating with a new rating.
         
-        Args:
-            new_rating: New rating value (1-5)
-        """
-        total_score = self.average_rating * self.total_ratings
-        self.total_ratings += 1
-        self.average_rating = (total_score + new_rating) / self.total_ratings
-        self.save(update_fields=['average_rating', 'total_ratings', 'updated_at'])
+    #     Args:
+    #         new_rating: New rating value (1-5)
+    #     """
+    #     total_score = self.average_rating * self.total_ratings
+    #     self.total_ratings += 1
+    #     self.average_rating = (total_score + new_rating) / self.total_ratings
+    #     self.save(update_fields=['average_rating', 'total_ratings', 'updated_at'])
 
     def get_documents(self):
         """Get all documents submitted by this rider"""

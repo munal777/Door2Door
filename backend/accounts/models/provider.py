@@ -34,17 +34,17 @@ class CourierProvider(models.Model):
     )
     
     # Legal & Registration Information
-    registration_number = models.CharField(
-        max_length=100,
-        unique=True,
-        db_index=True,
-        help_text=_("Government company registration number")
-    )
-    pan_vat_number = models.CharField(
-        max_length=50,
-        blank=True,
-        help_text=_("PAN/VAT tax identification number")
-    )
+    # registration_number = models.CharField(
+    #     max_length=100,
+    #     unique=True,
+    #     db_index=True,
+    #     help_text=_("Government company registration number")
+    # )
+    # pan_vat_number = models.CharField(
+    #     max_length=50,
+    #     blank=True,
+    #     help_text=_("PAN/VAT tax identification number")
+    # )
     
     # Company Address
     address_line = models.TextField(
@@ -140,10 +140,10 @@ class CourierProvider(models.Model):
         )
     
     def generate_rider_registration_key(self):
-        """Generate a unique registration key for riders"""
+        """Generate a unique registration key for rider registrations"""
         while True:
             # Generate a 12-character alphanumeric key
-            key = get_random_string(12, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
+            key = get_random_string(8, allowed_chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')
             # Check if key is unique
             if not CourierProvider.objects.filter(rider_registration_key=key).exists():
                 self.rider_registration_key = key
@@ -166,14 +166,6 @@ class CourierProvider(models.Model):
 class CourierStaff(models.Model):
     """
     Staff Members of Courier Company.
-    
-    Represents employees/staff of a courier company who manage operations.
-    Two main roles:
-    - ADMIN: Full access to all company operations and settings
-    - OPERATIONS: Limited access based on specific permissions
-    
-    Each staff member is linked to exactly one courier company and has role-based
-    permissions to manage different aspects of the business.
     """
 
     class StaffRole(models.TextChoices):

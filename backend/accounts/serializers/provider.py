@@ -24,7 +24,6 @@ class DocumentUploadSerializer(serializers.Serializer):
             DocumentVerification.DocumentType.COMPANY_PAN_VAT,
             DocumentVerification.DocumentType.COMPANY_REGISTRATION,
             DocumentVerification.DocumentType.COMPANY_BUSINESS_LICENSE,
-            DocumentVerification.DocumentType.COMPANY_TAX_CLEARANCE,
         ]
         
         if value not in company_doc_types:
@@ -76,8 +75,6 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
             'name',
             'company_email',
             'company_phone',
-            'registration_number',
-            'pan_vat_number',
             'address_line',
             'city',
             'state',
@@ -119,13 +116,13 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
             )
         return value
 
-    def validate_registration_number(self, value):
-        """Ensure registration number is unique"""
-        if CourierProvider.objects.filter(registration_number=value).exists():
-            raise serializers.ValidationError(
-                "A courier provider with this registration number already exists."
-            )
-        return value
+    # def validate_registration_number(self, value):
+    #     """Ensure registration number is unique"""
+    #     if CourierProvider.objects.filter(registration_number=value).exists():
+    #         raise serializers.ValidationError(
+    #             "A courier provider with this registration number already exists."
+    #         )
+    #     return value
 
     @transaction.atomic
     def create(self, validated_data):
@@ -273,8 +270,6 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
             'name',
             'company_email',
             'company_phone',
-            'registration_number',
-            'pan_vat_number',
             'address_line',
             'city',
             'state',
