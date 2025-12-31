@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.db import transaction
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
@@ -69,10 +71,6 @@ class RiderRegistrationSerializer(serializers.Serializer):
     emergency_contact_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
     emergency_contact_phone = serializers.CharField(max_length=15, required=False, allow_blank=True)
     
-    # Identity Documents
-    license_number = serializers.CharField(max_length=50)
-    id_number = serializers.CharField(max_length=50, required=False, allow_blank=True)
-    
     # Vehicle Information
     vehicle_type = serializers.ChoiceField(choices=Rider.VehicleType.choices)
     vehicle_number = serializers.CharField(max_length=50)
@@ -98,35 +96,10 @@ class RiderRegistrationSerializer(serializers.Serializer):
             )
         return value
 
-    def validate_email(self, value):
-        """Check if email is already registered"""
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
-        return value
-
-    def validate_phone_number(self, value):
-        """Check if phone number is already registered"""
-        if User.objects.filter(phone_number=value).exists():
-            raise serializers.ValidationError("A user with this phone number already exists.")
-        return value
-
-    def validate_vehicle_number(self, value):
-        """Check if vehicle number is already registered"""
-        if Rider.objects.filter(vehicle_number=value).exists():
-            raise serializers.ValidationError("This vehicle number is already registered.")
-        return value
-
     def validate(self, data):
         """Cross-field validation"""
-        # Password confirmation
-        if data.get('password') != data.get('password_confirm'):
-            raise serializers.ValidationError({
-                'password_confirm': "Passwords do not match."
-            })
-        
         # Age validation (if date_of_birth provided)
         if data.get('date_of_birth'):
-            from datetime import date
             age = (date.today() - data['date_of_birth']).days // 365
             if age < 18:
                 raise serializers.ValidationError({
@@ -145,7 +118,7 @@ class RiderRegistrationSerializer(serializers.Serializer):
         
         # Extract data
         registration_key = validated_data.pop('registration_key')
-        password_confirm = validated_data.pop('password_confirm')
+        user_data = validated_data.pop('user')
         documents_data = validated_data.pop('documents', [])
         
         # Get courier company
@@ -153,18 +126,14 @@ class RiderRegistrationSerializer(serializers.Serializer):
             rider_registration_key=registration_key
         )
         
-        # Create user account
-        user = User.objects.create_user(
-            email=validated_data.pop('email'),
-            password=validated_data.pop('password'),
-            phone_number=validated_data.pop('phone_number'),
-            user_type=User.UserType.RIDER,
-            is_active=True,  # Active immediately, but operational_status controls work
-        )
+        # Create user using nested serializer
+        user_serializer = UserRegisrationSerializer(data=user_data)
+        user_serializer.is_valid(raise_exception=True)  # Already validated, but being explicit
+        user_instance = user_serializer.save(user_type=User.UserType.RIDER, is_active=True)
         
         # Create rider profile
         rider = Rider.objects.create(
-            user=user,
+            user=user_instance,
             company=courier,
             **validated_data
         )
@@ -179,7 +148,7 @@ class RiderRegistrationSerializer(serializers.Serializer):
                     document_type=doc_data['document_type'],
                     document_number=doc_data.get('document_number', ''),
                     uploaded_file=doc_data['uploaded_file'],
-                    uploaded_by=user,
+                    uploaded_by=user_instance,
                     status=DocumentVerification.VerificationStatus.PENDING
                 )
         
@@ -198,7 +167,7 @@ class RiderRegistrationSerializer(serializers.Serializer):
                 'id': instance.company.id,
                 'name': instance.company.name,
             },
-            'full_name': instance.full_name,
+            'full_name': instance.user.first_name + " " + instance.user.last_name,
             'operational_status': instance.operational_status,
             'vehicle_type': instance.vehicle_type,
             'vehicle_number': instance.vehicle_number,
