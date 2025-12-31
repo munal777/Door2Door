@@ -24,8 +24,6 @@ class DocumentVerification(models.Model):
         RIDER_DRIVING_LICENSE = "rider_driving_license", _("Driving License")
         RIDER_ID_PROOF = "rider_id_proof", _("National ID/Citizenship")
         RIDER_VEHICLE_REGISTRATION = "rider_vehicle_registration", _("Vehicle Registration")
-        RIDER_VEHICLE_INSURANCE = "rider_vehicle_insurance", _("Vehicle Insurance")
-        RIDER_PHOTO = "rider_photo", _("Profile Photo")
 
     class VerificationStatus(models.TextChoices):
         """Document verification status"""

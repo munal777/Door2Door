@@ -21,11 +21,10 @@ class RiderDocumentUploadSerializer(serializers.Serializer):
     def validate_document_type(self, value):
         """Ensure only rider-related documents are accepted"""
         rider_doc_types = [
-            DocumentVerification.DocumentType.DRIVING_LICENSE,
-            DocumentVerification.DocumentType.NATIONAL_ID,
-            DocumentVerification.DocumentType.VEHICLE_REGISTRATION,
-            DocumentVerification.DocumentType.VEHICLE_INSURANCE,
-            DocumentVerification.DocumentType.PROFILE_PHOTO,
+            DocumentVerification.DocumentType.RIDER_DRIVING_LICENSE,
+            DocumentVerification.DocumentType.RIDER_ID_PROOF,
+            DocumentVerification.DocumentType.RIDER_VEHICLE_REGISTRATION,
+
         ]
         
         if value not in rider_doc_types:
