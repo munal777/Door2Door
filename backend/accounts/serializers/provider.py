@@ -24,7 +24,6 @@ class DocumentUploadSerializer(serializers.Serializer):
             DocumentVerification.DocumentType.COMPANY_PAN_VAT,
             DocumentVerification.DocumentType.COMPANY_REGISTRATION,
             DocumentVerification.DocumentType.COMPANY_BUSINESS_LICENSE,
-            DocumentVerification.DocumentType.COMPANY_TAX_CLEARANCE,
         ]
         
         if value not in company_doc_types:

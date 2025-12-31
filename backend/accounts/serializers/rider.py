@@ -23,8 +23,6 @@ class RiderDocumentUploadSerializer(serializers.Serializer):
         rider_doc_types = [
             DocumentVerification.DocumentType.RIDER_DRIVING_LICENSE,
             DocumentVerification.DocumentType.RIDER_ID_PROOF,
-            DocumentVerification.DocumentType.RIDER_VEHICLE_REGISTRATION,
-
         ]
         
         if value not in rider_doc_types:
