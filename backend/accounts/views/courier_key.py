@@ -11,11 +11,6 @@ from accounts.models.provider import CourierProvider
 def manage_rider_registration_key(request):
     """
     Manage rider registration key for courier companies.
-    
-    GET: Retrieve current registration key
-    POST: Generate/regenerate registration key
-    
-    Endpoint: /api/accounts/provider/registration-key/
     """
     # Check if user is associated with a courier provider
     try:
