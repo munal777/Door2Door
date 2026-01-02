@@ -51,7 +51,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'myproject.middleware.CourierCompanyMiddleware',  # Custom middleware for request.courier
 ]
 
 ROOT_URLCONF = 'myproject.urls'
@@ -142,7 +141,7 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'myproject.authentication.JWTAuthenticationWithCourier',  # Custom JWT auth with request.courier
     ),
     'EXCEPTION_HANDLER': 'myproject.exceptions.custom_exception_handler',
     'DEFAULT_PERMISSION_CLASSES': (
