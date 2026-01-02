@@ -8,10 +8,6 @@ from django.utils.functional import SimpleLazyObject
 class JWTAuthenticationWithCourier(JWTAuthentication):
     """
     Custom JWT authentication that attaches courier company to request.
-    
-    Extends the default JWT authentication to automatically attach the
-    courier company (request.courier) for courier staff and rider users.
-    This happens after JWT validation, ensuring request.user is properly set.
     """
     
     def authenticate(self, request):
@@ -33,9 +29,6 @@ class JWTAuthenticationWithCourier(JWTAuthentication):
     def _get_courier_company(self, user):
         """
         Get the courier company associated with the authenticated user.
-        
-        Returns:
-            CourierProvider object if user is courier_staff or rider, None otherwise.
         """
         if not user or not user.is_authenticated:
             return None
