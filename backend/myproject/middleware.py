@@ -7,10 +7,6 @@ from django.utils.functional import SimpleLazyObject
 def get_courier_company(request):
     """
     Get the courier company associated with the authenticated user.
-    
-    Returns:
-        - CourierProvider object if user is courier_staff or rider
-        - None if user is not associated with any courier company
     """
     if not hasattr(request, 'user') or not request.user.is_authenticated:
         return None
@@ -31,13 +27,6 @@ def get_courier_company(request):
 class CourierCompanyMiddleware:
     """
     Middleware to attach courier company to request object.
-    
-    Adds `request.courier` attribute which contains:
-    - The CourierProvider object if user is courier_staff or rider
-    - None if user is not associated with any courier company
-    
-    This allows views to easily access the courier company without
-    repetitive queries: `request.courier` instead of manual lookups.
     """
     
     def __init__(self, get_response):
