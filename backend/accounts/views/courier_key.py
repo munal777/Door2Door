@@ -11,18 +11,16 @@ from accounts.models.provider import CourierProvider
 def manage_rider_registration_key(request):
     """
     Manage rider registration key for courier companies.
+    Only accessible by courier staff members.
     """
-    # Check if user is associated with a courier provider
-    try:
-        # Assuming the courier provider is linked through user somehow
-        # This could be through a staff relationship or direct ownership
-        # Adjust based on your actual model relationships
-        courier = CourierProvider.objects.get(company_email=request.user.email)
-    except CourierProvider.DoesNotExist:
+    # Check if user is associated with a courier company
+    if not request.courier:
         return Response(
-            {'error': 'Courier provider not found for this user'},
-            status=status.HTTP_404_NOT_FOUND
+            {'error': 'User is not associated with any courier company'},
+            status=status.HTTP_403_FORBIDDEN
         )
+    
+    courier = request.courier
     
     if request.method == 'GET':
         # Return current registration key

@@ -51,6 +51,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'myproject.middleware.CourierCompanyMiddleware',  # Custom middleware for request.courier
 ]
 
 ROOT_URLCONF = 'myproject.urls'
