@@ -167,7 +167,8 @@ class RiderRegistrationSerializer(serializers.Serializer):
                 'id': instance.company.id,
                 'name': instance.company.name,
             },
-            'full_name': instance.user.first_name + " " + instance.user.last_name,
+            'first_name': instance.user.first_name,
+            'last_name': instance.user.last_name,
             'operational_status': instance.operational_status,
             'vehicle_type': instance.vehicle_type,
             'vehicle_number': instance.vehicle_number,
@@ -179,17 +180,18 @@ class RiderRegistrationSerializer(serializers.Serializer):
 class RiderDetailSerializer(serializers.ModelSerializer):
     """Detailed rider information serializer"""
     
-    user_email = serializers.EmailField(source='user.email', read_only=True)
-    user_phone = serializers.CharField(source='user.phone_number', read_only=True)
+    first_name = serializers.CharField(source='user.first_name', read_only=True)
+    last_name = serializers.CharField(source='user.last_name', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone_number = serializers.CharField(source='user.phone_number', read_only=True)
     company_name = serializers.CharField(source='company.name', read_only=True)
     documents_count = serializers.SerializerMethodField()
     
     class Meta:
         model = Rider
         fields = [
-            'id', 'user_email', 'user_phone', 'company_name',
-            'full_name', 'date_of_birth', 'emergency_contact_name', 'emergency_contact_phone',
-            'license_number', 'id_number',
+            'id', 'first_name', 'last_name', 'email', 'phone_number', 'company_name', 'date_of_birth',
+            'emergency_contact_name', 'emergency_contact_phone',
             'vehicle_type', 'vehicle_number', 'vehicle_model', 'vehicle_color',
             'operational_status', 'availability_status',
             'documents_count', 'created_at', 'updated_at'
