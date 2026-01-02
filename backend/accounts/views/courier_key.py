@@ -29,7 +29,7 @@ def manage_rider_registration_key(request):
         if not courier.rider_registration_key:
             return Response({
                 'has_key': False,
-                'message': 'No registration key generated yet. Use POST to generate one.'
+                'message': 'No registration key generated yet. Generate new one.'
             })
         
         return Response({

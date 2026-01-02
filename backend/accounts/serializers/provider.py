@@ -6,7 +6,7 @@ from django.contrib.contenttypes.models import ContentType
 
 from rest_framework import serializers
 
-from accounts.models.provider import CourierProvider
+from accounts.models.provider import CourierProvider, CourierStaff
 from accounts.models.document import DocumentVerification
 
 User = get_user_model()
@@ -209,9 +209,22 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
             first_name=courier_provider.name,
             last_name='Admin',
             phone_number=courier_provider.company_phone,
-            user_type=User.UserType.COURIER_COMPANY_ADMIN,
+            user_type=User.UserType.COURIER_STAFF,
             is_active=True,
             is_verified=True
+        )
+        
+        # Create CourierStaff profile with ADMIN role
+        CourierStaff.objects.create(
+            user=courier_admin,
+            company=courier_provider,
+            role=CourierStaff.StaffRole.ADMIN,
+            can_manage_riders=True,
+            can_manage_orders=True,
+            can_manage_billing=True,
+            can_view_analytics=True,
+            can_manage_settings=True,
+
         )
         
         # Send credentials via email

@@ -14,8 +14,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     class UserType(models.TextChoices):
         """User role types in the platform"""
         CONSUMER = "consumer", _("Consumer")
-        COURIER_COMPANY_ADMIN = "courier_company_admin", _("Courier Company Admin")
-        COURIER_OPERATIONS = "courier_operations", _("Courier Operations Staff")
+        COURIER_STAFF = "courier_staff", _("Courier Staff")
         RIDER = "rider", _("Rider")
         SYSTEM_ADMIN = "admin", _("System Admin")
         SYSTEM_SUPER_ADMIN = "superadmin", _("System SuperAdmin")
@@ -78,8 +77,5 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_courier_staff(self):
-        """Check if user is any type of courier staff (admin or operations)"""
-        return self.user_type in [
-            self.UserType.COURIER_COMPANY_ADMIN,
-            self.UserType.COURIER_OPERATIONS
-        ]
+        """Check if user is courier staff (role determined by CourierStaff.role)"""
+        return self.user_type == self.UserType.COURIER_STAFF
