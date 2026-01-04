@@ -104,7 +104,7 @@ class CourierProvider(models.Model):
         verbose_name_plural = _("Courier Providers")
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['registration_number']),
+            # models.Index(fields=['registration_number']),
             models.Index(fields=['operational_status']),
         ]
 
