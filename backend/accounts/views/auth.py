@@ -11,7 +11,8 @@ from accounts.serializers.auth import (
     ValidateOTPSerializer, 
     ChangePasswordSerializer,
 )
-from .utils import generate_otp
+from accounts.utils import generate_otp
+from accounts.tasks import send_otp_email
 
 
 class UserRegistrationView(generics.CreateAPIView):
@@ -76,7 +77,7 @@ class SendOTPView(generics.CreateAPIView):
             email = serializer.validated_data['email']
             otp_code = generate_otp()
             cache.set(f"otp:{email}", otp_code, timeout=300)
-            # send_otp.delay(email, otp_code)
+            send_otp_email(email, otp_code)
 
             return api_response(
                 result={"message": "OTP sent to email"},

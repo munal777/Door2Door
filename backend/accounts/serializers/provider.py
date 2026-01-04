@@ -9,6 +9,8 @@ from rest_framework import serializers
 from accounts.models.provider import CourierProvider, CourierStaff
 from accounts.models.document import DocumentVerification
 
+from accounts.tasks import send_approval_email, send_rejection_email
+
 User = get_user_model()
 
 
@@ -228,7 +230,7 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
         )
         
         # Send credentials via email
-        # self._send_approval_email(courier_provider, courier_admin.email, password)
+        send_approval_email(courier_provider, courier_admin.email, password)
         
         return {
             'courier_provider': courier_provider,
@@ -260,7 +262,7 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
         courier_provider.save()
         
         # Send rejection email
-        # self._send_rejection_email(courier_provider, rejection_reason)
+        send_rejection_email(courier_provider, rejection_reason)
         
         return {
             'courier_provider': courier_provider,
