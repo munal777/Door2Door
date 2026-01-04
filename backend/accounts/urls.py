@@ -1,6 +1,12 @@
 from django.urls import path
 
-from accounts.views.auth import UserRegistrationView, UserLoginView
+from accounts.views.auth import (
+    UserRegistrationView, 
+    UserLoginView,
+    SendOTPView,
+    ValidateOTPView,
+    ChangePasswordAPIView,
+)
 from accounts.views.provider import (
     CourierProviderRegistrationView,
     ApproveCourierProviderView,
@@ -19,6 +25,9 @@ from accounts.views.courier_key import manage_rider_registration_key
 urlpatterns = [
     path('auth/register/', UserRegistrationView.as_view(), name='user-register'),
     path('auth/login/', UserLoginView.as_view(), name='user-login'),
+    path('auth/send-otp/', SendOTPView.as_view(), name='send-otp'),
+    path('auth/validate-otp/', ValidateOTPView.as_view(), name='validate-otp'),
+    path('auth/change-password/', ChangePasswordAPIView.as_view(), name='change-password'),
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
