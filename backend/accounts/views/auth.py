@@ -1,8 +1,16 @@
 from rest_framework import status, generics, permissions
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from django.core.cache import cache
+
 from myproject.utils import api_response
-from accounts.serializers.auth import UserRegisrationSerializer, LoginUserSerializer
+from accounts.serializers.auth import (
+    UserRegisrationSerializer,
+    LoginUserSerializer,
+    SendOTPSerializer, 
+    ValidateOTPSerializer, 
+    ChangePasswordSerializer,
+)
 
 
 class UserRegistrationView(generics.CreateAPIView):
@@ -52,4 +60,78 @@ class UserLoginView(TokenObtainPairView):
             result=serializer.validated_data,
             is_success=True,
             status_code=status.HTTP_200_OK
+        )
+    
+
+
+
+class SendOTPView(generics.CreateAPIView):
+    serializer_class = SendOTPSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        if serializer.is_valid():
+            email = serializer.validated_data['email']
+            # otp_code = generate_otp()
+            # cache.set(f"otp:{email}", otp_code, timeout=300)
+            # send_otp.delay(email, otp_code)
+
+            return api_response(
+                result={"message": "OTP sent to email"},
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
+
+        return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+
+
+
+class ValidateOTPView(generics.CreateAPIView):
+    serializer_class = ValidateOTPSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        if serializer.is_valid():
+            return api_response(
+                result={"message": "OTP verified successfully."},
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
+
+        return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+
+
+
+class ChangePasswordAPIView(generics.CreateAPIView):
+
+    serializer_class = ChangePasswordSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        if serializer.is_valid():
+            serializer.save()
+
+            return api_response(
+                result={"message": "Password changed successfully."},
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
+
+        return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST
         )
