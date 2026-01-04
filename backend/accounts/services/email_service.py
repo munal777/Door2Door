@@ -165,7 +165,7 @@ def send_provider_approval_email(courier_provider, admin_email, admin_password):
         email = EmailMultiAlternatives(
             subject=subject,
             body=plain_message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
+            from_email=settings.EMAIL_HOST_USER,
             to=[courier_provider.company_email],
         )
         email.attach_alternative(html_message, "text/html")
@@ -314,7 +314,7 @@ def send_provider_rejection_email(courier_provider, rejection_reason):
         email = EmailMultiAlternatives(
             subject=subject,
             body=plain_message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
+            from_email=settings.EMAIL_HOST_USER,
             to=[courier_provider.company_email],
         )
         email.attach_alternative(html_message, "text/html")
@@ -476,7 +476,7 @@ def send_otp_email_service(email, otp_code):
         email_message = EmailMultiAlternatives(
             subject=subject,
             body=plain_message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
+            from_email=settings.EMAIL_HOST_USER,
             to=[email],
         )
         email_message.attach_alternative(html_message, "text/html")
