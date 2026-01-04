@@ -176,15 +176,7 @@ CACHES = {
 }
 
 
-# Email Configuration
-# For development, use console backend (prints emails to console)
-# For production, use SMTP backend
-EMAIL_BACKEND = config(
-    'EMAIL_BACKEND',
-    default='django.core.mail.backends.console.EmailBackend'
-)
-
-# SMTP Configuration (configure for production)
+# Email SMTP Configuration
 EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
