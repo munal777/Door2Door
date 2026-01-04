@@ -67,15 +67,15 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
 
     def validate_first_name(self, value):
         """
-        Validate first name contains only letters and spaces.
+        Validate first name contains only letters and spaces (for middle names).
         """
         if not value:
             return value
         
-        # Check for valid characters (letters, spaces, hyphens, apostrophes)
-        if not re.match(r'^[a-zA-Z\s\'-]+$', value):
+        # Check for valid characters (only letters and spaces)
+        if not re.match(r'^[a-zA-Z\s]+$', value):
             raise serializers.ValidationError(
-                "First name should only contain letters, spaces, hyphens, and apostrophes."
+                "First name should only contain letters and spaces."
             )
         
         # Check length
@@ -86,15 +86,15 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
 
     def validate_last_name(self, value):
         """
-        Validate last name contains only letters and spaces.
+        Validate last name contains only letters (no spaces or special characters).
         """
         if not value:
             return value
         
-        # Check for valid characters (letters, spaces, hyphens, apostrophes)
-        if not re.match(r'^[a-zA-Z\s\'-]+$', value):
+        # Check for valid characters (only letters, no spaces or special characters)
+        if not re.match(r'^[a-zA-Z]+$', value):
             raise serializers.ValidationError(
-                "Last name should only contain letters, spaces, hyphens, and apostrophes."
+                "Last name should only contain letters."
             )
         
         # Check length
