@@ -162,7 +162,6 @@ class CourierProvider(models.Model):
     #     """Check if company can add more riders based on subscription limit"""
     #     return self.get_active_riders_count() < self.max_riders
 
-
 class CourierStaff(models.Model):
     """
     Staff Members of Courier Company.
@@ -252,12 +251,6 @@ class CourierStaff(models.Model):
     def has_permission(self, permission):
         """
         Check if staff has a specific permission.
-        
-        Args:
-            permission: Permission name (e.g., 'manage_riders', 'manage_orders')
-            
-        Returns:
-            Boolean indicating if staff has the permission
         """
         # Admins have all permissions
         if self.is_admin:
