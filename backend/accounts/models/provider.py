@@ -162,7 +162,6 @@ class CourierProvider(models.Model):
     #     """Check if company can add more riders based on subscription limit"""
     #     return self.get_active_riders_count() < self.max_riders
 
-
 class CourierStaff(models.Model):
     """
     Staff Members of Courier Company.
