@@ -13,6 +13,12 @@ from .rider import (
     RiderRegistrationSerializer,
     RiderDetailSerializer,
 )
+from .invitation import (
+    SendRiderInvitationSerializer,
+    RiderInvitationDetailSerializer,
+    RiderInvitationListSerializer,
+    ValidateInvitationSerializer,
+)
 
 __all__ = [
     'DocumentUploadSerializer',
@@ -22,4 +28,8 @@ __all__ = [
     'RiderDocumentUploadSerializer',
     'RiderRegistrationSerializer',
     'RiderDetailSerializer',
+    'SendRiderInvitationSerializer',
+    'RiderInvitationDetailSerializer',
+    'RiderInvitationListSerializer',
+    'ValidateInvitationSerializer',
 ]

@@ -82,7 +82,7 @@ class CourierProvider(models.Model):
     )
     
     max_riders = models.PositiveIntegerField(
-        default=50,
+        default=15,
         help_text=_("Maximum number of riders allowed (subscription tier limit)")
     )
     

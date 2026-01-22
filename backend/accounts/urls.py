@@ -20,7 +20,6 @@ from accounts.views.rider import (
     validate_invitation_token,
     update_availability_status,
 )
-from accounts.views.courier_key import manage_rider_registration_key
 from accounts.views.invitation import (
     SendRiderInvitationView,
     RiderInvitationListView,
@@ -40,7 +39,7 @@ urlpatterns = [
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
     path('provider/check-status/', check_registration_status, name='provider-check-status'),
-    path('provider/registration-key/', manage_rider_registration_key, name='provider-registration-key'),
+    
     # Admin endpoints for managing providers
     path('provider/', CourierProviderListView.as_view(), name='provider-list'),
     path('provider/<int:pk>/', CourierProviderDetailView.as_view(), name='provider-detail'),

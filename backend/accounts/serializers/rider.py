@@ -7,6 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
 from accounts.models.rider import Rider
+from accounts.models.invitation import RiderInvitation
 from accounts.models.provider import CourierProvider
 from accounts.models.document import DocumentVerification
 from .auth import UserRegisrationSerializer
@@ -56,11 +57,10 @@ class RiderRegistrationSerializer(serializers.Serializer):
     Riders must provide a valid invitation token from their courier company.
     """
     
-    # Invitation Token (replaces registration_key)
+    # Invitation Token
     invitation_token = serializers.CharField(
         max_length=64,
-        write_only=True,
-        help_text="Invitation token received via email from your courier company"
+        write_only=True
     )
     
     user = UserRegisrationSerializer(write_only=True)
@@ -79,7 +79,6 @@ class RiderRegistrationSerializer(serializers.Serializer):
 
     def validate_invitation_token(self, value):
         """Validate that the invitation token exists and is valid"""
-        from accounts.models.invitation import RiderInvitation
         
         try:
             invitation = RiderInvitation.objects.select_related('courier_provider').get(
