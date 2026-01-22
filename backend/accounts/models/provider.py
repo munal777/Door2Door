@@ -250,7 +250,7 @@ class CourierStaff(models.Model):
 
     def has_permission(self, permission):
         """
-        Check if staff has a specific permission.
+        Check if staff has a specific permission.           
         """
         # Admins have all permissions
         if self.is_admin:
