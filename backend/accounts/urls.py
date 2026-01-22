@@ -39,7 +39,7 @@ urlpatterns = [
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
     path('provider/check-status/', check_registration_status, name='provider-check-status'),
-    
+
     # Admin endpoints for managing providers
     path('provider/', CourierProviderListView.as_view(), name='provider-list'),
     path('provider/<int:pk>/', CourierProviderDetailView.as_view(), name='provider-detail'),
@@ -50,8 +50,6 @@ urlpatterns = [
     path('invitations/', RiderInvitationListView.as_view(), name='rider-invitation-list'),
     path('invitations/<int:pk>/', RiderInvitationDetailView.as_view(), name='rider-invitation-detail'),
     path('invitations/<int:invitation_id>/revoke/', revoke_invitation, name='revoke-invitation'),
-    path('invitations/<int:invitation_id>/resend/', resend_invitation, name='resend-invitation'),
-    path('invitations/validate/', validate_invitation, name='validate-invitation'),
     
     # Rider URLs
     path('riders/register/', RiderRegistrationView.as_view(), name='rider-register'),

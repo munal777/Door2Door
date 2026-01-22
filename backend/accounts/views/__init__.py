@@ -8,7 +8,6 @@ from .provider import (
 from .rider import (
     RiderRegistrationView,
     RiderProfileView,
-    validate_registration_key,
     update_availability_status,
 )
 
@@ -20,6 +19,5 @@ __all__ = [
     'check_registration_status',
     'RiderRegistrationView',
     'RiderProfileView',
-    'validate_registration_key',
     'update_availability_status',
 ]

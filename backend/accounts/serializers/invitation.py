@@ -133,45 +133,45 @@ class RiderInvitationListSerializer(serializers.ModelSerializer):
         return round(time_remaining.total_seconds() / 3600, 2)
 
 
-class ValidateInvitationSerializer(serializers.Serializer):
-    """
-    Serializer for validating invitation token.
-    Used before rider registration to verify invitation.
-    """
-    invitation_token = serializers.CharField(
-        max_length=64,
-        help_text="Invitation token from email link"
-    )
+# class ValidateInvitationSerializer(serializers.Serializer):
+#     """
+#     Serializer for validating invitation token.
+#     Used before rider registration to verify invitation.
+#     """
+#     invitation_token = serializers.CharField(
+#         max_length=64,
+#         help_text="Invitation token from email link"
+#     )
 
-    def validate_invitation_token(self, value):
-        """Validate that token exists and is valid"""
-        try:
-            invitation = RiderInvitation.objects.get(invitation_token=value)
+#     def validate_invitation_token(self, value):
+#         """Validate that token exists and is valid"""
+#         try:
+#             invitation = RiderInvitation.objects.get(invitation_token=value)
             
-            if not invitation.is_valid():
-                if invitation.status == RiderInvitation.InvitationStatus.ACCEPTED:
-                    raise serializers.ValidationError(
-                        "This invitation has already been used."
-                    )
-                elif invitation.status == RiderInvitation.InvitationStatus.EXPIRED or invitation.is_expired:
-                    raise serializers.ValidationError(
-                        "This invitation has expired. Please request a new invitation."
-                    )
-                elif invitation.status == RiderInvitation.InvitationStatus.REVOKED:
-                    raise serializers.ValidationError(
-                        "This invitation has been revoked. Please contact the courier company."
-                    )
-                else:
-                    raise serializers.ValidationError(
-                        "This invitation is no longer valid."
-                    )
+#             if not invitation.is_valid():
+#                 if invitation.status == RiderInvitation.InvitationStatus.ACCEPTED:
+#                     raise serializers.ValidationError(
+#                         "This invitation has already been used."
+#                     )
+#                 elif invitation.status == RiderInvitation.InvitationStatus.EXPIRED or invitation.is_expired:
+#                     raise serializers.ValidationError(
+#                         "This invitation has expired. Please request a new invitation."
+#                     )
+#                 elif invitation.status == RiderInvitation.InvitationStatus.REVOKED:
+#                     raise serializers.ValidationError(
+#                         "This invitation has been revoked. Please contact the courier company."
+#                     )
+#                 else:
+#                     raise serializers.ValidationError(
+#                         "This invitation is no longer valid."
+#                     )
             
-            # Store invitation in context for later use
-            self.context['invitation'] = invitation
+#             # Store invitation in context for later use
+#             self.context['invitation'] = invitation
             
-        except RiderInvitation.DoesNotExist:
-            raise serializers.ValidationError(
-                "Invalid invitation token. Please check your email link."
-            )
+#         except RiderInvitation.DoesNotExist:
+#             raise serializers.ValidationError(
+#                 "Invalid invitation token. Please check your email link."
+#             )
         
-        return value
+#         return value

@@ -5,14 +5,12 @@ from django.shortcuts import get_object_or_404
 
 from myproject.utils import api_response
 from accounts.models.invitation import RiderInvitation
-from accounts.models.provider import CourierProvider
 from accounts.serializers.invitation import (
     SendRiderInvitationSerializer,
     RiderInvitationDetailSerializer,
     RiderInvitationListSerializer,
-    ValidateInvitationSerializer
 )
-from accounts.services.email_service import send_rider_invitation_email
+from accounts.tasks import rider_invitation_email
 from accounts.permissions import IsProviderAdmin
 
 
@@ -20,23 +18,16 @@ class SendRiderInvitationView(generics.CreateAPIView):
     """
     API endpoint for provider admin to send rider invitation.
     Only courier provider admins can send invitations.
-    
-    POST /api/accounts/invitations/send/
-    Body: {"rider_email": "rider@example.com"}
     """
     serializer_class = SendRiderInvitationSerializer
     permission_classes = [IsAuthenticated, IsProviderAdmin]
 
     def create(self, request, *args, **kwargs):
         """Send rider invitation"""
-        # Get courier provider for the authenticated admin
-        try:
-            courier_provider = CourierProvider.objects.get(
-                courierstaffs__user=request.user,
-                courierstaffs__role='admin',
-                is_active=True
-            )
-        except CourierProvider.DoesNotExist:
+        # Get courier provider from request (already attached by authentication)
+        courier_provider = request.courier
+        
+        if not courier_provider:
             return api_response(
                 error_message='You are not authorized to send invitations. Only courier provider admins can send invitations.',
                 is_success=False,
@@ -57,7 +48,7 @@ class SendRiderInvitationView(generics.CreateAPIView):
                 invitation = serializer.save()
                 
                 # Send invitation email
-                email_sent = send_rider_invitation_email(invitation)
+                email_sent = rider_invitation_email(invitation)
                 
                 if not email_sent:
                     # If email fails, delete the invitation
@@ -68,12 +59,8 @@ class SendRiderInvitationView(generics.CreateAPIView):
                         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
                     )
                 
-                # Return detailed invitation data
-                detail_serializer = RiderInvitationDetailSerializer(invitation)
-                
                 return api_response(
                     result={
-                        **detail_serializer.data,
                         'message': f'Invitation sent successfully to {invitation.rider_email}'
                     },
                     is_success=True,
@@ -97,22 +84,15 @@ class RiderInvitationListView(generics.ListAPIView):
     """
     API endpoint to list all invitations sent by a courier provider.
     Only accessible by provider admins.
-    
-    GET /api/accounts/invitations/
-    Query params: ?status=pending (optional filter)
     """
     serializer_class = RiderInvitationListSerializer
     permission_classes = [IsAuthenticated, IsProviderAdmin]
 
     def get_queryset(self):
         """Get invitations for the provider"""
-        try:
-            courier_provider = CourierProvider.objects.get(
-                courierstaffs__user=self.request.user,
-                courierstaffs__role='admin',
-                is_active=True
-            )
-        except CourierProvider.DoesNotExist:
+        courier_provider = self.request.courier
+        
+        if not courier_provider:
             return RiderInvitation.objects.none()
 
         queryset = RiderInvitation.objects.filter(
@@ -153,13 +133,9 @@ class RiderInvitationDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         """Get invitations for the provider"""
-        try:
-            courier_provider = CourierProvider.objects.get(
-                courierstaffs__user=self.request.user,
-                courierstaffs__role='admin',
-                is_active=True
-            )
-        except CourierProvider.DoesNotExist:
+        courier_provider = self.request.courier
+        
+        if not courier_provider:
             return RiderInvitation.objects.none()
 
         return RiderInvitation.objects.filter(
@@ -187,13 +163,9 @@ def revoke_invitation(request, invitation_id):
     
     POST /api/accounts/invitations/<id>/revoke/
     """
-    try:
-        courier_provider = CourierProvider.objects.get(
-            courierstaffs__user=request.user,
-            courierstaffs__role='admin',
-            is_active=True
-        )
-    except CourierProvider.DoesNotExist:
+    courier_provider = request.courier
+    
+    if not courier_provider:
         return api_response(
             error_message='You are not authorized to revoke invitations.',
             is_success=False,
@@ -223,92 +195,37 @@ def revoke_invitation(request, invitation_id):
         )
 
 
-@api_view(['POST'])
-@permission_classes([AllowAny])
-def validate_invitation(request):
-    """
-    Validate an invitation token without creating an account.
-    Useful for front-end validation before rider registration form.
+# @api_view(['POST'])
+# @permission_classes([AllowAny])
+# def validate_invitation(request):
+#     """
+#     Validate an invitation token without creating an account.
+#     Useful for front-end validation before rider registration form.
     
-    POST /api/accounts/invitations/validate/
-    Body: {"invitation_token": "abc123..."}
-    """
-    serializer = ValidateInvitationSerializer(data=request.data)
+#     POST /api/accounts/invitations/validate/
+#     Body: {"invitation_token": "abc123..."}
+#     """
+#     serializer = ValidateInvitationSerializer(data=request.data)
     
-    if serializer.is_valid():
-        invitation = serializer.context.get('invitation')
+#     if serializer.is_valid():
+#         invitation = serializer.context.get('invitation')
         
-        return api_response(
-            result={
-                'valid': True,
-                'courier_name': invitation.courier_provider.name,
-                'courier_city': invitation.courier_provider.city,
-                'rider_email': invitation.rider_email,
-                'expires_at': invitation.expires_at,
-                'time_remaining_hours': round(invitation.time_remaining.total_seconds() / 3600, 2),
-                'message': 'Valid invitation token'
-            },
-            is_success=True,
-            status_code=status.HTTP_200_OK
-        )
+#         return api_response(
+#             result={
+#                 'valid': True,
+#                 'courier_name': invitation.courier_provider.name,
+#                 'courier_city': invitation.courier_provider.city,
+#                 'rider_email': invitation.rider_email,
+#                 'expires_at': invitation.expires_at,
+#                 'time_remaining_hours': round(invitation.time_remaining.total_seconds() / 3600, 2),
+#                 'message': 'Valid invitation token'
+#             },
+#             is_success=True,
+#             status_code=status.HTTP_200_OK
+#         )
     
-    return api_response(
-        error_message=serializer.errors,
-        is_success=False,
-        status_code=status.HTTP_400_BAD_REQUEST
-    )
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated, IsProviderAdmin])
-def resend_invitation(request, invitation_id):
-    """
-    Resend invitation email for a pending invitation.
-    Only provider admins can resend invitations.
-    
-    POST /api/accounts/invitations/<id>/resend/
-    """
-    try:
-        courier_provider = CourierProvider.objects.get(
-            courierstaffs__user=request.user,
-            courierstaffs__role='admin',
-            is_active=True
-        )
-    except CourierProvider.DoesNotExist:
-        return api_response(
-            error_message='You are not authorized to resend invitations.',
-            is_success=False,
-            status_code=status.HTTP_403_FORBIDDEN
-        )
-
-    invitation = get_object_or_404(
-        RiderInvitation,
-        id=invitation_id,
-        courier_provider=courier_provider
-    )
-
-    if invitation.status != RiderInvitation.InvitationStatus.PENDING:
-        return api_response(
-            error_message='Can only resend pending invitations.',
-            is_success=False,
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
-
-    # Send invitation email
-    email_sent = send_rider_invitation_email(invitation)
-    
-    if email_sent:
-        return api_response(
-            result={
-                'message': f'Invitation resent successfully to {invitation.rider_email}',
-                'invitation_id': invitation.id
-            },
-            is_success=True,
-            status_code=status.HTTP_200_OK
-        )
-    else:
-        return api_response(
-            error_message='Failed to resend invitation email. Please try again.',
-            is_success=False,
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
+#     return api_response(
+#         error_message=serializer.errors,
+#         is_success=False,
+#         status_code=status.HTTP_400_BAD_REQUEST
+#     )

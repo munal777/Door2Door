@@ -506,8 +506,7 @@ def send_rider_invitation_email(invitation):
     
     subject = f'Invitation to Join {invitation.courier_provider.name} as a Rider'
     
-    # Calculate time remaining in hours
-    time_remaining_hours = round(invitation.time_remaining.total_seconds() / 3600)
+    time_remaining_hours = 72
     
     # HTML email template
     html_message = f"""
