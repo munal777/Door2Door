@@ -25,7 +25,6 @@ class DocumentUploadSerializer(serializers.Serializer):
         company_doc_types = [
             DocumentVerification.DocumentType.COMPANY_PAN_VAT,
             DocumentVerification.DocumentType.COMPANY_REGISTRATION,
-            DocumentVerification.DocumentType.COMPANY_BUSINESS_LICENSE,
         ]
         
         if value not in company_doc_types:

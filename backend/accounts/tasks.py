@@ -3,6 +3,7 @@ from accounts.services import (
     send_provider_approval_email,
     send_provider_rejection_email,
     send_otp_email_service,
+    send_rider_invitation_email,
 )
 
 
@@ -28,3 +29,10 @@ def send_otp_email(email, otp_code):
     Async task to send OTP email for verification.
     """
     return send_otp_email_service(email, otp_code)
+
+@task
+def rider_invitation_email(invitation):
+    """
+    Async task to send rider email for invitation.
+    """
+    return send_rider_invitation_email(invitation)
