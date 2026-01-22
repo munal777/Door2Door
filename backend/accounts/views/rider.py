@@ -14,8 +14,8 @@ from accounts.serializers.rider import (
 
 class RiderRegistrationView(generics.CreateAPIView):
     """
-    API endpoint for rider registration.
-    Riders must provide a valid registration key from their courier company.
+    API endpoint for rider registration with invitation token.
+    Riders must provide a valid invitation token from their courier company.
     """
     serializer_class = RiderRegistrationSerializer
     permission_classes = [AllowAny]
@@ -115,50 +115,84 @@ class RiderProfileView(generics.RetrieveUpdateAPIView):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
-def validate_registration_key(request):
+def validate_invitation_token(request):
     """
-    Validate a courier registration key without creating an account.
+    Validate an invitation token without creating an account.
     Useful for front-end validation before form submission.
     
-    POST /api/accounts/riders/validate-key/
-    Body: {"registration_key": "ABC123XYZ"}
+    POST /api/accounts/riders/validate-invitation/
+    Body: {"invitation_token": "abc123..."}
     """
-    registration_key = request.data.get('registration_key')
+    from accounts.models.invitation import RiderInvitation
     
-    if not registration_key:
+    invitation_token = request.data.get('invitation_token')
+    
+    if not invitation_token:
         return api_response(
-            error_message='Registration key is required',
+            error_message='Invitation token is required',
             is_success=False,
             status_code=status.HTTP_400_BAD_REQUEST
         )
     
     try:
-        courier = CourierProvider.objects.get(
-            rider_registration_key=registration_key,
-            is_active=True
+        invitation = RiderInvitation.objects.select_related('courier_provider').get(
+            invitation_token=invitation_token
         )
         
+        # Check if invitation is valid
+        if not invitation.is_valid():
+            error_messages = {
+                RiderInvitation.InvitationStatus.ACCEPTED: 'This invitation has already been used.',
+                RiderInvitation.InvitationStatus.EXPIRED: 'This invitation has expired. Please request a new invitation.',
+                RiderInvitation.InvitationStatus.REVOKED: 'This invitation has been revoked. Please contact the courier company.',
+            }
+            
+            if invitation.is_expired:
+                error_msg = 'This invitation has expired. Please request a new invitation.'
+            else:
+                error_msg = error_messages.get(
+                    invitation.status,
+                    'This invitation is no longer valid.'
+                )
+            
+            return api_response(
+                error_message=error_msg,
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Check if courier is active
+        if not invitation.courier_provider.is_active:
+            return api_response(
+                error_message='The courier company is currently inactive.',
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
         # Check rider capacity
-        current_riders = courier.riders.count()
-        can_register = current_riders < courier.max_riders
+        current_riders = invitation.courier_provider.riders.count()
+        can_register = current_riders < invitation.courier_provider.max_riders
         
         return api_response(
             result={
                 'valid': True,
-                'courier_name': courier.name,
-                'courier_city': courier.city,
+                'courier_name': invitation.courier_provider.name,
+                'courier_city': invitation.courier_provider.city,
+                'rider_email': invitation.rider_email,
                 'can_register': can_register,
                 'riders_count': current_riders,
-                'max_riders': courier.max_riders,
-                'message': 'Valid registration key' if can_register else 'Courier has reached maximum capacity'
+                'max_riders': invitation.courier_provider.max_riders,
+                'expires_at': invitation.expires_at,
+                'time_remaining_hours': round(invitation.time_remaining.total_seconds() / 3600, 2),
+                'message': 'Valid invitation token' if can_register else 'Courier has reached maximum capacity'
             },
             is_success=True,
             status_code=status.HTTP_200_OK
         )
     
-    except CourierProvider.DoesNotExist:
+    except RiderInvitation.DoesNotExist:
         return api_response(
-            error_message='Invalid registration key. Please check with your courier company.',
+            error_message='Invalid invitation token. Please check your email link.',
             is_success=False,
             status_code=status.HTTP_404_NOT_FOUND
         )

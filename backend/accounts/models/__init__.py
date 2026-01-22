@@ -9,6 +9,7 @@ from .document import DocumentVerification
 from .provider import CourierProvider, CourierStaff
 from .rider import Rider
 from .consumer import Address
+from .invitation import RiderInvitation
 
 __all__ = [
     # Core User Model
@@ -27,4 +28,7 @@ __all__ = [
     
     # Consumer
     'Address',
+    
+    # Rider Invitation
+    'RiderInvitation',
 ]

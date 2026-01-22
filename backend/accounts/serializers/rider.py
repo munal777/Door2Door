@@ -52,15 +52,15 @@ class RiderDocumentUploadSerializer(serializers.Serializer):
 
 class RiderRegistrationSerializer(serializers.Serializer):
     """
-    Serializer for rider registration with courier company linking.
-    Riders must provide a valid registration key from their courier company.
+    Serializer for rider registration with invitation token.
+    Riders must provide a valid invitation token from their courier company.
     """
     
-    # Courier Registration Key
-    registration_key = serializers.CharField(
-        max_length=20,
+    # Invitation Token (replaces registration_key)
+    invitation_token = serializers.CharField(
+        max_length=64,
         write_only=True,
-        help_text="Registration key provided by your courier company"
+        help_text="Invitation token received via email from your courier company"
     )
     
     user = UserRegisrationSerializer(write_only=True)
@@ -77,23 +77,55 @@ class RiderRegistrationSerializer(serializers.Serializer):
     vehicle_model = serializers.CharField(max_length=100, required=False, allow_blank=True)
     vehicle_color = serializers.CharField(max_length=50, required=False, allow_blank=True)
 
-    def validate_registration_key(self, value):
-        """Validate that the registration key exists and belongs to an active courier"""
+    def validate_invitation_token(self, value):
+        """Validate that the invitation token exists and is valid"""
+        from accounts.models.invitation import RiderInvitation
+        
         try:
-            courier = CourierProvider.objects.get(
-                rider_registration_key=value,
-                is_active=True
+            invitation = RiderInvitation.objects.select_related('courier_provider').get(
+                invitation_token=value
             )
+            
+            # Check if invitation is valid
+            if not invitation.is_valid():
+                if invitation.status == RiderInvitation.InvitationStatus.ACCEPTED:
+                    raise serializers.ValidationError(
+                        "This invitation has already been used."
+                    )
+                elif invitation.status == RiderInvitation.InvitationStatus.EXPIRED or invitation.is_expired:
+                    raise serializers.ValidationError(
+                        "This invitation has expired. Please request a new invitation from your courier company."
+                    )
+                elif invitation.status == RiderInvitation.InvitationStatus.REVOKED:
+                    raise serializers.ValidationError(
+                        "This invitation has been revoked. Please contact your courier company."
+                    )
+                else:
+                    raise serializers.ValidationError(
+                        "This invitation is no longer valid."
+                    )
+            
+            # Check if courier is active
+            if not invitation.courier_provider.is_active:
+                raise serializers.ValidationError(
+                    "The courier company is currently inactive. Please contact them for more information."
+                )
+            
             # Check if courier can onboard more riders
-            current_riders = courier.riders.count()
-            if current_riders >= courier.max_riders:
+            current_riders = invitation.courier_provider.riders.count()
+            if current_riders >= invitation.courier_provider.max_riders:
                 raise serializers.ValidationError(
                     "This courier company has reached its maximum rider capacity."
                 )
-        except CourierProvider.DoesNotExist:
+            
+            # Store invitation in context for use in create method
+            self.context['invitation'] = invitation
+            
+        except RiderInvitation.DoesNotExist:
             raise serializers.ValidationError(
-                "Invalid registration key. Please check with your courier company."
+                "Invalid invitation token. Please check your email link."
             )
+        
         return value
 
     def validate(self, data):
@@ -117,18 +149,31 @@ class RiderRegistrationSerializer(serializers.Serializer):
         """Create user account and rider profile"""
         
         # Extract data
-        registration_key = validated_data.pop('registration_key')
+        invitation_token = validated_data.pop('invitation_token')
         user_data = validated_data.pop('user')
         documents_data = validated_data.pop('documents', [])
         
-        # Get courier company
-        courier = CourierProvider.objects.get(
-            rider_registration_key=registration_key
-        )
+        # Get invitation from context (already validated)
+        invitation = self.context.get('invitation')
+        
+        if not invitation:
+            raise serializers.ValidationError("Invitation not found in context.")
+        
+        # Verify email matches invitation
+        provided_email = user_data.get('email')
+        if provided_email != invitation.rider_email:
+            raise serializers.ValidationError({
+                'user': {
+                    'email': f"Email must match the invitation email: {invitation.rider_email}"
+                }
+            })
+        
+        # Get courier company from invitation
+        courier = invitation.courier_provider
         
         # Create user using nested serializer
         user_serializer = UserRegisrationSerializer(data=user_data)
-        user_serializer.is_valid(raise_exception=True)  # Already validated, but being explicit
+        user_serializer.is_valid(raise_exception=True)
         user_instance = user_serializer.save(user_type=User.UserType.RIDER, is_active=True)
         
         # Create rider profile
@@ -151,6 +196,9 @@ class RiderRegistrationSerializer(serializers.Serializer):
                     uploaded_by=user_instance,
                     status=DocumentVerification.VerificationStatus.PENDING
                 )
+        
+        # Mark invitation as accepted
+        invitation.accept()
         
         return rider
 

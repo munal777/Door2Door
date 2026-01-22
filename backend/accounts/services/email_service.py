@@ -486,3 +486,233 @@ def send_otp_email_service(email, otp_code):
         # Log the error (you can add proper logging here)
         print(f"Error sending OTP email: {str(e)}")
         return False
+
+
+def send_rider_invitation_email(invitation):
+    """
+    Send invitation email to rider with registration link.
+    The invitation is valid for 72 hours.
+    
+    Args:
+        invitation: RiderInvitation model instance
+    
+    Returns:
+        bool: True if email sent successfully, False otherwise
+    """
+    # Build the registration URL with the invitation token
+    # You should replace this with your actual frontend URL
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
+    registration_url = f"{frontend_url}/rider/register?token={invitation.invitation_token}"
+    
+    subject = f'Invitation to Join {invitation.courier_provider.name} as a Rider'
+    
+    # Calculate time remaining in hours
+    time_remaining_hours = round(invitation.time_remaining.total_seconds() / 3600)
+    
+    # HTML email template
+    html_message = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body {{
+                font-family: Arial, sans-serif;
+                line-height: 1.6;
+                color: #333;
+                max-width: 600px;
+                margin: 0 auto;
+                padding: 20px;
+            }}
+            .header {{
+                background-color: #2196F3;
+                color: white;
+                padding: 20px;
+                text-align: center;
+                border-radius: 5px 5px 0 0;
+            }}
+            .content {{
+                background-color: #f9f9f9;
+                padding: 30px;
+                border: 1px solid #ddd;
+            }}
+            .invitation-box {{
+                background-color: #fff;
+                padding: 20px;
+                margin: 20px 0;
+                border-left: 4px solid #2196F3;
+                border-radius: 4px;
+            }}
+            .button {{
+                display: inline-block;
+                padding: 15px 30px;
+                background-color: #2196F3;
+                color: white;
+                text-decoration: none;
+                border-radius: 5px;
+                margin: 20px 0;
+                font-weight: bold;
+            }}
+            .button:hover {{
+                background-color: #1976D2;
+            }}
+            .info-box {{
+                background-color: #E3F2FD;
+                border-left: 4px solid #2196F3;
+                padding: 15px;
+                margin: 20px 0;
+                border-radius: 4px;
+            }}
+            .warning {{
+                background-color: #FFF3CD;
+                border-left: 4px solid #FFC107;
+                padding: 15px;
+                margin: 20px 0;
+                border-radius: 4px;
+            }}
+            .footer {{
+                text-align: center;
+                padding: 20px;
+                color: #777;
+                font-size: 12px;
+            }}
+            .company-info {{
+                margin: 15px 0;
+            }}
+            .company-name {{
+                font-size: 20px;
+                font-weight: bold;
+                color: #2196F3;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>🚀 You're Invited!</h1>
+        </div>
+        <div class="content">
+            <p>Hello,</p>
+            
+            <div class="invitation-box">
+                <p>You have been invited to join <span class="company-name">{invitation.courier_provider.name}</span> 
+                as a delivery rider on the Door2Door platform!</p>
+                
+                <div class="company-info">
+                    <strong>Company Details:</strong><br>
+                    <strong>Name:</strong> {invitation.courier_provider.name}<br>
+                    <strong>Location:</strong> {invitation.courier_provider.city}, {invitation.courier_provider.state}
+                </div>
+            </div>
+            
+            <div class="info-box">
+                <strong>⏰ Time Sensitive:</strong><br>
+                This invitation is valid for <strong>{time_remaining_hours} hours</strong>.<br>
+                Expires at: <strong>{invitation.expires_at.strftime('%B %d, %Y at %I:%M %p')}</strong>
+            </div>
+            
+            <p>To accept this invitation and complete your registration, click the button below:</p>
+            
+            <div style="text-align: center;">
+                <a href="{registration_url}" class="button">Complete Registration</a>
+            </div>
+            
+            <p style="font-size: 12px; color: #666;">
+                Or copy and paste this link into your browser:<br>
+                <a href="{registration_url}">{registration_url}</a>
+            </p>
+            
+            <div class="warning">
+                <strong>Important Information:</strong>
+                <ul>
+                    <li>This invitation link is unique to you and should not be shared</li>
+                    <li>You'll need to provide your personal details and vehicle information</li>
+                    <li>You may need to upload verification documents (driving license, ID proof)</li>
+                    <li>Your registration will be reviewed before activation</li>
+                </ul>
+            </div>
+            
+            <h3>What You'll Need:</h3>
+            <ol>
+                <li>Valid email address and phone number</li>
+                <li>Personal information (name, date of birth, emergency contact)</li>
+                <li>Vehicle information (type, registration number)</li>
+                <li>Driving license and ID proof documents</li>
+            </ol>
+            
+            <p style="margin-top: 30px;">If you did not expect this invitation or have any questions, 
+            please contact {invitation.courier_provider.name} directly at 
+            <a href="mailto:{invitation.courier_provider.company_email}">{invitation.courier_provider.company_email}</a> 
+            or call {invitation.courier_provider.company_phone}.</p>
+            
+            <p>We look forward to having you on board!</p>
+            
+            <p>Best regards,<br>
+            <strong>Door2Door Team</strong><br>
+            on behalf of <strong>{invitation.courier_provider.name}</strong></p>
+        </div>
+        <div class="footer">
+            <p>This is an automated invitation from Door2Door.</p>
+            <p>&copy; 2026 Door2Door. All rights reserved.</p>
+        </div>
+    </body>
+    </html>
+    """
+    
+    # Plain text version (fallback)
+    plain_message = f"""
+    You're Invited to Join {invitation.courier_provider.name}!
+    
+    Hello,
+    
+    You have been invited to join {invitation.courier_provider.name} as a delivery rider on the Door2Door platform!
+    
+    Company Details:
+    Name: {invitation.courier_provider.name}
+    Location: {invitation.courier_provider.city}, {invitation.courier_provider.state}
+    
+    TIME SENSITIVE:
+    This invitation is valid for {time_remaining_hours} hours.
+    Expires at: {invitation.expires_at.strftime('%B %d, %Y at %I:%M %p')}
+    
+    To accept this invitation and complete your registration, visit:
+    {registration_url}
+    
+    Important Information:
+    - This invitation link is unique to you and should not be shared
+    - You'll need to provide your personal details and vehicle information
+    - You may need to upload verification documents (driving license, ID proof)
+    - Your registration will be reviewed before activation
+    
+    What You'll Need:
+    1. Valid email address and phone number
+    2. Personal information (name, date of birth, emergency contact)
+    3. Vehicle information (type, registration number)
+    4. Driving license and ID proof documents
+    
+    If you did not expect this invitation or have any questions, please contact 
+    {invitation.courier_provider.name} directly at {invitation.courier_provider.company_email} 
+    or call {invitation.courier_provider.company_phone}.
+    
+    We look forward to having you on board!
+    
+    Best regards,
+    Door2Door Team
+    on behalf of {invitation.courier_provider.name}
+    
+    ---
+    This is an automated invitation from Door2Door.
+    """
+    
+    try:
+        email = EmailMultiAlternatives(
+            subject=subject,
+            body=plain_message,
+            from_email=settings.EMAIL_HOST_USER,
+            to=[invitation.rider_email],
+        )
+        email.attach_alternative(html_message, "text/html")
+        email.send(fail_silently=False)
+        return True
+    except Exception as e:
+        # Log the error (you can add proper logging here)
+        print(f"Error sending rider invitation email: {str(e)}")
+        return False
