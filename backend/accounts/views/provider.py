@@ -7,6 +7,7 @@ from myproject.permissions import IsSystemAdmin
 from myproject.utils import api_response
 
 from accounts.models.provider import CourierProvider
+from accounts.parsers import NestedMultipartParser
 from accounts.serializers.provider import (
     CourierProviderRegistrationSerializer,
     CourierProviderApprovalSerializer,
@@ -19,6 +20,7 @@ class CourierProviderRegistrationView(generics.CreateAPIView):
     """
     serializer_class = CourierProviderRegistrationSerializer
     permission_classes = [permissions.AllowAny]
+    parser_classes = [NestedMultipartParser]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -28,11 +30,6 @@ class CourierProviderRegistrationView(generics.CreateAPIView):
             
             return api_response(
                 result={
-                    'id': courier_provider.id,
-                    'name': courier_provider.name,
-                    'company_email': courier_provider.company_email,
-                    'operational_status': courier_provider.operational_status,
-                    'created_at': courier_provider.created_at,
                     'message': 'Courier provider registration submitted successfully. '
                               'Your application is under review. You will receive an email '
                               'with login credentials once approved.'

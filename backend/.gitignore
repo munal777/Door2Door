@@ -38,3 +38,7 @@ local_settings.py
 docs.txt
 
 *.md
+
+test-api
+
+media/
