@@ -17,7 +17,6 @@ from accounts.views.provider import (
 from accounts.views.rider import (
     RiderRegistrationView,
     RiderProfileView,
-    validate_invitation_token,
     update_availability_status,
 )
 from accounts.views.invitation import (
@@ -51,7 +50,6 @@ urlpatterns = [
     
     # Rider URLs
     path('riders/register/', RiderRegistrationView.as_view(), name='rider-register'),
-    path('riders/validate-invitation/', validate_invitation_token, name='rider-validate-invitation'),
     path('riders/profile/', RiderProfileView.as_view(), name='rider-profile'),
     path('riders/availability/', update_availability_status, name='rider-availability'),
 ]

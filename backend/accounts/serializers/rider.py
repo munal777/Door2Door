@@ -201,28 +201,6 @@ class RiderRegistrationSerializer(serializers.Serializer):
         
         return rider
 
-    def to_representation(self, instance):
-        """Custom response representation"""
-        return {
-            'id': instance.id,
-            'user': {
-                'id': instance.user.id,
-                'email': instance.user.email,
-                'phone_number': instance.user.phone_number,
-            },
-            'company': {
-                'id': instance.company.id,
-                'name': instance.company.name,
-            },
-            'first_name': instance.user.first_name,
-            'last_name': instance.user.last_name,
-            'operational_status': instance.operational_status,
-            'vehicle_type': instance.vehicle_type,
-            'vehicle_number': instance.vehicle_number,
-            'created_at': instance.created_at,
-            'message': 'Rider registration successful. Your account is pending document verification.'
-        }
-
 
 class RiderDetailSerializer(serializers.ModelSerializer):
     """Detailed rider information serializer"""

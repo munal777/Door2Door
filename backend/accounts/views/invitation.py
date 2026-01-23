@@ -193,39 +193,3 @@ def revoke_invitation(request, invitation_id):
             is_success=False,
             status_code=status.HTTP_400_BAD_REQUEST
         )
-
-
-# @api_view(['POST'])
-# @permission_classes([AllowAny])
-# def validate_invitation(request):
-#     """
-#     Validate an invitation token without creating an account.
-#     Useful for front-end validation before rider registration form.
-    
-#     POST /api/accounts/invitations/validate/
-#     Body: {"invitation_token": "abc123..."}
-#     """
-#     serializer = ValidateInvitationSerializer(data=request.data)
-    
-#     if serializer.is_valid():
-#         invitation = serializer.context.get('invitation')
-        
-#         return api_response(
-#             result={
-#                 'valid': True,
-#                 'courier_name': invitation.courier_provider.name,
-#                 'courier_city': invitation.courier_provider.city,
-#                 'rider_email': invitation.rider_email,
-#                 'expires_at': invitation.expires_at,
-#                 'time_remaining_hours': round(invitation.time_remaining.total_seconds() / 3600, 2),
-#                 'message': 'Valid invitation token'
-#             },
-#             is_success=True,
-#             status_code=status.HTTP_200_OK
-#         )
-    
-#     return api_response(
-#         error_message=serializer.errors,
-#         is_success=False,
-#         status_code=status.HTTP_400_BAD_REQUEST
-#     )
