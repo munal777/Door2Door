@@ -11,7 +11,7 @@ from accounts.serializers.invitation import (
     RiderInvitationListSerializer,
 )
 from accounts.tasks import rider_invitation_email
-from accounts.permissions import IsProviderAdmin
+from accounts.permissions import IsCourierAdmin
 
 
 class SendRiderInvitationView(generics.CreateAPIView):
@@ -20,7 +20,7 @@ class SendRiderInvitationView(generics.CreateAPIView):
     Only courier provider admins can send invitations.
     """
     serializer_class = SendRiderInvitationSerializer
-    permission_classes = [IsAuthenticated, IsProviderAdmin]
+    permission_classes = [IsAuthenticated, IsCourierAdmin]
 
     def create(self, request, *args, **kwargs):
         """Send rider invitation"""
@@ -86,7 +86,7 @@ class RiderInvitationListView(generics.ListAPIView):
     Only accessible by provider admins.
     """
     serializer_class = RiderInvitationListSerializer
-    permission_classes = [IsAuthenticated, IsProviderAdmin]
+    permission_classes = [IsAuthenticated, IsCourierAdmin]
 
     def get_queryset(self):
         """Get invitations for the provider"""
@@ -129,7 +129,7 @@ class RiderInvitationDetailView(generics.RetrieveAPIView):
     GET /api/accounts/invitations/<id>/
     """
     serializer_class = RiderInvitationDetailSerializer
-    permission_classes = [IsAuthenticated, IsProviderAdmin]
+    permission_classes = [IsAuthenticated, IsCourierAdmin]
 
     def get_queryset(self):
         """Get invitations for the provider"""
@@ -155,7 +155,7 @@ class RiderInvitationDetailView(generics.RetrieveAPIView):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated, IsProviderAdmin])
+@permission_classes([IsAuthenticated, IsCourierAdmin])
 def revoke_invitation(request, invitation_id):
     """
     Revoke a pending invitation.
