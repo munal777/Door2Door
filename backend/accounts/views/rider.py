@@ -27,7 +27,9 @@ class RiderRegistrationView(generics.CreateAPIView):
             try:
                 rider = serializer.save()
                 return api_response(
-                    result=serializer.to_representation(rider),
+                    result={
+                        'message': 'Rider registration successful. Your account is pending document verification.'
+                    },
                     is_success=True,
                     status_code=status.HTTP_201_CREATED
                 )
