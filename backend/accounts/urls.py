@@ -25,8 +25,6 @@ from accounts.views.invitation import (
     RiderInvitationListView,
     RiderInvitationDetailView,
     revoke_invitation,
-    validate_invitation,
-    resend_invitation,
 )
 
 urlpatterns = [

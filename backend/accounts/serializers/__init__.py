@@ -17,7 +17,7 @@ from .invitation import (
     SendRiderInvitationSerializer,
     RiderInvitationDetailSerializer,
     RiderInvitationListSerializer,
-    ValidateInvitationSerializer,
+    # ValidateInvitationSerializer,
 )
 
 __all__ = [
@@ -31,5 +31,5 @@ __all__ = [
     'SendRiderInvitationSerializer',
     'RiderInvitationDetailSerializer',
     'RiderInvitationListSerializer',
-    'ValidateInvitationSerializer',
+    # 'ValidateInvitationSerializer',
 ]
