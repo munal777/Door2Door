@@ -28,6 +28,8 @@ DJANGO_APPS = [
 LOCAL_APPS = [
     'accounts',
     'orders',
+    'pricings',
+    'payments',
 ]
 
 THIRD_PARTY_APPS = [
