@@ -30,6 +30,8 @@ LOCAL_APPS = [
     'orders',
     'pricings',
     'payments',
+    'tracking',
+
 ]
 
 THIRD_PARTY_APPS = [
