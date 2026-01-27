@@ -37,12 +37,5 @@ export const API_CONFIG = {
     RIDER_REGISTER: '/accounts/riders/register/',
     RIDER_PROFILE: '/accounts/riders/profile/',
     RIDER_AVAILABILITY: '/accounts/riders/availability/',
-    RIDER_ORDERS: '/riders/orders/',
-    RIDER_STATS: '/riders/stats/',
-    
-    // Order endpoints
-    ACCEPT_ORDER: '/riders/orders/{id}/accept/',
-    COMPLETE_ORDER: '/riders/orders/{id}/complete/',
-    UPDATE_LOCATION: '/riders/orders/{id}/location/',
   },
 };

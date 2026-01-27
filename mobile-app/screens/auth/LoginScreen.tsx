@@ -113,17 +113,16 @@ export default function LoginScreen() {
               autoComplete="password"
             />
 
-            {/* TODO: Implement forgot password functionality */}
-            {/* <TouchableOpacity
+            <TouchableOpacity
               style={styles.forgotPassword}
-              onPress={() => router.push("/auth/forgot-password")}
+              onPress={() => router.push("/auth/forgot-password" as any)}
             >
               <Text
-                style={[styles.forgotPasswordText, { color: colors.primary }]}
+                style={[styles.forgotPasswordText, { color: Colors.primary }]}
               >
                 Forgot Password?
               </Text>
-            </TouchableOpacity> */}
+            </TouchableOpacity>
 
             <Button
               title="Sign In"
@@ -140,7 +139,9 @@ export default function LoginScreen() {
             >
               Don't have an account?{" "}
             </Text>
-            <TouchableOpacity onPress={() => router.push("/auth/register")}>
+            <TouchableOpacity
+              onPress={() => router.push("/auth/register" as any)}
+            >
               <Text style={[styles.footerLink, { color: Colors.primary }]}>
                 Sign Up
               </Text>
