@@ -30,7 +30,7 @@ LOCAL_APPS = [
     'orders',
     'pricings',
     'payments',
-    'tracking',
+    'riders',
 
 ]
 

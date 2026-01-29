@@ -151,8 +151,13 @@ class Order(models.Model):
         REFUNDED = 'refunded', _('Refunded')
 
     # Order Identification
-    order_number = models.CharField(max_length=50, unique=True, editable=False, db_index=True)
-    tracking_code = models.CharField(max_length=50, unique=True, editable=False, db_index=True)
+    order_number = models.CharField(
+        max_length=50,
+        unique=True,
+        editable=False,
+        db_index=True,
+        help_text=_('Unique order number used for tracking and QR code generation')
+    )
     
     order_type = models.CharField(max_length=20, choices=OrderType.choices)
     order_request = models.OneToOneField(
@@ -313,7 +318,6 @@ class Order(models.Model):
         indexes = [
             models.Index(fields=['status', 'created_at']),
             models.Index(fields=['courier_provider', 'status']),
-            models.Index(fields=['tracking_code']),
             models.Index(fields=['order_number']),
         ]
 
@@ -322,23 +326,8 @@ class Order(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.order_number:
-            self.order_number = self.generate_order_number()
-        if not self.tracking_code:
-            self.tracking_code = self.generate_tracking_code()
+            pass
         super().save(*args, **kwargs)
-
-    @staticmethod
-    def generate_order_number():
-        """Generate unique order number: ORD-YYYYMMDD-XXXXXX"""
-        today = datetime.now().strftime('%Y%m%d')
-        unique_id = str(uuid.uuid4().hex[:6]).upper()
-        return f"ORD-{today}-{unique_id}"
-
-    @staticmethod
-    def generate_tracking_code():
-        """Generate unique tracking code: TRK-XXXXXXXXXXXX"""
-        unique_id = str(uuid.uuid4().hex[:12]).upper()
-        return f"TRK-{unique_id}"
 
     @property
     def is_online_order(self):
