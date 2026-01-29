@@ -27,7 +27,7 @@ class OrderRequest(models.Model):
 
     request_number = models.CharField(max_length=50, unique=True, editable=False)
     consumer = models.ForeignKey(
-        'accounts.Consumer',
+        'accounts.User',
         on_delete=models.CASCADE,
         related_name='order_requests'
     )
@@ -165,7 +165,7 @@ class Order(models.Model):
     
     # Customer Information (only for online orders)
     consumer = models.ForeignKey(
-        'accounts.Consumer',
+        'accounts.User',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
