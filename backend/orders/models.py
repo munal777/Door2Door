@@ -180,6 +180,18 @@ class Order(models.Model):
     sender_address = models.TextField()
     sender_city = models.CharField(max_length=100)
     sender_state = models.CharField(max_length=100)
+    sender_latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+    )
+    sender_longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+    )
     
     # Receiver Details (Delivery Information)
     receiver_name = models.CharField(max_length=200)
@@ -188,6 +200,18 @@ class Order(models.Model):
     receiver_address = models.TextField()
     receiver_city = models.CharField(max_length=100)
     receiver_state = models.CharField(max_length=100)
+    receiver_latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+    )
+    receiver_longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+    )
     
     # Package Details
     package_type = models.CharField(
