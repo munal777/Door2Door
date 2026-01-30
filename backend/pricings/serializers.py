@@ -106,7 +106,6 @@ class LocationPricingSerializer(serializers.ModelSerializer):
         
         return data
 
-
 class PriceEstimationSerializer(serializers.Serializer):
     """
     Serializer for price estimation request

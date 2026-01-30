@@ -53,18 +53,6 @@ class DocumentUploadSerializer(serializers.Serializer):
 class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
     """
     Serializer for courier provider registration with documents.
-    
-    Features:
-    - Validates company information
-    - Accepts multiple document uploads
-    - Sets initial status to PENDING
-    - Creates document verification records
-    
-    Flow:
-    1. Courier registers with company details + documents
-    2. Status set to 'UNDER_REVIEW'
-    3. Admin reviews and approves
-    4. Backend creates user account and emails credentials
     """
     
     documents = DocumentUploadSerializer(many=True, write_only=True)
@@ -160,12 +148,6 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
 class CourierProviderApprovalSerializer(serializers.Serializer):
     """
     Serializer for admin to approve/reject courier provider registration.
-    
-    When approved:
-    - Creates admin user account for the courier
-    - Generates secure password
-    - Sends credentials via email
-    - Updates operational status to ACTIVE
     """
     
     action = serializers.ChoiceField(choices=['approve', 'reject'])
@@ -181,13 +163,7 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
 
     @transaction.atomic
     def approve_provider(self, courier_provider, admin_user):
-        """
-        Approve courier provider:
-        1. Update all documents to APPROVED
-        2. Set operational status to ACTIVE
-        3. Create admin user account
-        4. Send credentials via email
-        """
+        
         # Update all pending documents to approved
         courier_provider.documents.filter(
             status=DocumentVerification.VerificationStatus.PENDING
@@ -239,12 +215,6 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
 
     @transaction.atomic
     def reject_provider(self, courier_provider, admin_user, rejection_reason):
-        """
-        Reject courier provider:
-        1. Update all documents to REJECTED
-        2. Set operational status to SUSPENDED
-        3. Send rejection notification
-        """
 
         # Update all pending documents to rejected
         courier_provider.documents.filter(
