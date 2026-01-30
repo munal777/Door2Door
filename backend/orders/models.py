@@ -285,6 +285,15 @@ class Order(models.Model):
         related_name='orders'
     )
     
+    # Transport Bucket (Union Bucket for hub-based logistics)
+    orders_bucket = models.ForeignKey(
+        'TransportBucket',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='orders',
+    )
+    
     # Order Status
     status = models.CharField(
         max_length=30,
@@ -382,3 +391,139 @@ class OrderTracking(models.Model):
 
     def __str__(self):
         return f"{self.order.order_number} - {self.status} at {self.created_at}"
+
+
+class TransportBucket(models.Model):
+    """
+    Union Bucket/Manifest for grouping orders on same route.
+    """
+    class BucketStatus(models.TextChoices):
+        CREATED = 'created', _('Created')
+        IN_TRANSIT = 'in_transit', _('In Transit')
+        ARRIVED_AT_HUB = 'arrived_at_hub', _('Arrived at Hub')
+        CLOSED = 'closed', _('Closed/Delivered')
+    
+    # Bucket Identification
+    bucket_number = models.CharField(
+        max_length=50,
+        unique=True,
+        editable=False,
+        db_index=True,
+        help_text=_('Unique bucket tracking code for QR scanning')
+    )
+    
+    # Route Information
+    origin_hub = models.CharField(
+        max_length=100,
+        help_text=_('Starting hub/city')
+    )
+    destination_hub = models.CharField(
+        max_length=100,
+        help_text=_('Destination hub/city')
+    )
+    
+    # Courier Provider
+    courier_provider = models.ForeignKey(
+        'accounts.CourierProvider',
+        on_delete=models.PROTECT,
+        related_name='transport_buckets'
+    )
+    
+    # Status
+    status = models.CharField(
+        max_length=20,
+        choices=BucketStatus.choices,
+        default=BucketStatus.CREATED
+    )
+    
+    # Metadata
+    created_by = models.ForeignKey(
+        'accounts.CourierStaff',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_buckets'
+    )
+    notes = models.TextField(blank=True)
+    
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    
+    class Meta:
+        db_table = 'transport_buckets'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'created_at']),
+            models.Index(fields=['courier_provider', 'status']),
+            models.Index(fields=['origin_hub', 'destination_hub']),
+        ]
+    
+    def __str__(self):
+        return f"Bucket {self.bucket_number}: {self.origin_hub} → {self.destination_hub}"
+    
+    def save(self, *args, **kwargs):
+        if not self.bucket_number:
+            pass
+        super().save(*args, **kwargs)
+    
+    @property
+    def order_count(self):
+        """Get number of orders currently in this bucket"""
+        return self.orders.count()
+
+
+class BucketTracking(models.Model):
+    """
+    Transport Bucket status tracking at hubs.
+    When bucket is scanned at a hub, this records the event
+    and all orders inside the bucket get their status updated automatically.
+    """
+    class ScanAction(models.TextChoices):
+        DEPARTED = 'departed', _('Departed from Hub')
+        ARRIVED = 'arrived', _('Arrived at Hub')
+    
+    bucket = models.ForeignKey(
+        TransportBucket,
+        on_delete=models.CASCADE,
+        related_name='tracking_history'
+    )
+    action = models.CharField(
+        max_length=20,
+        choices=ScanAction.choices
+    )
+    hub_location = models.CharField(
+        max_length=200,
+        help_text=_('Hub name/city where scan occurred')
+    )
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True
+    )
+    scanned_by = models.ForeignKey(
+        'accounts.CourierStaff',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='bucket_scans'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        db_table = 'bucket_tracking'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['bucket', 'created_at']),
+            models.Index(fields=['hub_location', 'created_at']),
+        ]
+    
+    def __str__(self):
+        return f"{self.bucket.bucket_number} - {self.get_action_display()} at {self.hub_location}"
