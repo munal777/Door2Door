@@ -26,7 +26,7 @@ class CourierProviderRegistrationView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         
         if serializer.is_valid():
-            courier_provider = serializer.save()
+            serializer.save()
             
             return api_response(
                 result={
