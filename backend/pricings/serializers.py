@@ -107,7 +107,7 @@ class LocationPricingSerializer(serializers.ModelSerializer):
         return data
 
 
-class PriceEstimationRequestSerializer(serializers.Serializer):
+class PriceEstimationSerializer(serializers.Serializer):
     """
     Serializer for price estimation request
     """
@@ -213,41 +213,10 @@ class PriceEstimationRequestSerializer(serializers.Serializer):
         
         return data
 
-
-class PriceEstimationResponseSerializer(serializers.Serializer):
-    """
-    Serializer for price estimation response
-    Returns calculated price breakdown to consumer
-    """
-    # Price breakdown
-    pickup_base_price = serializers.DecimalField(max_digits=10, decimal_places=2)
-    delivery_base_price = serializers.DecimalField(max_digits=10, decimal_places=2)
-    pickup_zone_multiplier = serializers.DecimalField(max_digits=5, decimal_places=2)
-    delivery_zone_multiplier = serializers.DecimalField(max_digits=5, decimal_places=2)
-    service_multiplier = serializers.DecimalField(max_digits=5, decimal_places=2)
-    weight_extra_charge = serializers.DecimalField(max_digits=10, decimal_places=2)
-    
-    # Final price
-    total_price = serializers.DecimalField(max_digits=10, decimal_places=2)
-    
-    # Additional info
-    estimated_delivery_hours = serializers.IntegerField()
-    applied_weight_slab = serializers.CharField()
-    
-    # Location info
-    pickup_location = serializers.CharField()
-    delivery_location = serializers.CharField()
-
-
 class LocationListSerializer(serializers.Serializer):
     """
-    Simplified serializer for location dropdown/autocomplete
+    Serializer for location dropdown/autocomplete
     """
     city = serializers.CharField()
     state = serializers.CharField()
     area_type = serializers.CharField()
-    full_name = serializers.SerializerMethodField()
-    
-    def get_full_name(self, obj):
-        """Return formatted location name"""
-        return f"{obj['city']}, {obj['state']}"
