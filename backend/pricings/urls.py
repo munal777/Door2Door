@@ -7,6 +7,7 @@ from .views import (
     LocationPricingListCreateAPIView,
     LocationPricingDetailAPIView,
     LocationListAPIView,
+    PriceEstimationAPIView,
 )
 
 app_name = 'pricings'
@@ -19,4 +20,5 @@ urlpatterns = [
     path('admin/locations/', LocationPricingListCreateAPIView.as_view(), name='location-pricing-list-create'),
     path('admin/locations/<int:pk>/', LocationPricingDetailAPIView.as_view(), name='location-pricing-detail'),
     path('locations/', LocationListAPIView.as_view(), name='location-list'),
+    path('estimate/', PriceEstimationAPIView.as_view(), name='price-estimation'),
 ]
