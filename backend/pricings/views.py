@@ -1,7 +1,6 @@
 from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from django.db.models import Q
-from decimal import Decimal
 
 from .models import WeightSlab, ServiceTypePricing, LocationPricing
 from .serializers import (

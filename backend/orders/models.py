@@ -250,12 +250,6 @@ class Order(models.Model):
         validators=[MinValueValidator(Decimal('0.01'))]
     )
     package_description = models.TextField(blank=True)
-    package_value = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        default=Decimal('0.00'),
-        help_text=_('Declared value for insurance')
-    )
     
     # Service Type
     service_type = models.CharField(

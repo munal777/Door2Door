@@ -11,7 +11,7 @@ from accounts.serializers.invitation import (
     RiderInvitationListSerializer,
 )
 from accounts.tasks import rider_invitation_email
-from accounts.permissions import IsCourierAdmin
+from myproject.permissions import IsCourierAdmin
 
 
 class SendRiderInvitationView(generics.CreateAPIView):
