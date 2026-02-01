@@ -10,6 +10,7 @@ from .serializers import (
     LocationListSerializer,
     PriceEstimationSerializer,
 )
+from .services import PricingEstimationService, PricingEstimationError
 
 from myproject.permissions import IsSystemAdmin
 from myproject.utils import api_response
@@ -375,3 +376,56 @@ class LocationListAPIView(generics.ListAPIView):
             is_success=True,
             status_code=status.HTTP_200_OK
         )
+
+
+class PriceEstimationAPIView(APIView):
+    """
+    Calculate price estimation for a delivery using PricingEstimationService
+    """
+
+    def post(self, request, *args, **kwargs):
+        serializer = PriceEstimationSerializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return api_response(
+                is_success=False,
+                error_message=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Extract validated data
+        data = serializer.validated_data
+        
+        try:
+            # Use the pricing estimation service
+            estimation = PricingEstimationService.estimate_price(
+                package_type=data['package_type'],
+                weight=data['weight'],
+                pickup_city=data['pickup_city'],
+                pickup_state=data['pickup_state'],
+                delivery_city=data['delivery_city'],
+                delivery_state=data['delivery_state'],
+                service_type=data['service_type'],
+                length=data.get('length'),
+                width=data.get('width'),
+                height=data.get('height'),
+            )
+            
+            return api_response(
+                result=estimation,
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
+            
+        except PricingEstimationError as e:
+            return api_response(
+                is_success=False,
+                error_message=str(e),
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as e:
+            return api_response(
+                is_success=False,
+                error_message=f"An error occurred while calculating price: {str(e)}",
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )

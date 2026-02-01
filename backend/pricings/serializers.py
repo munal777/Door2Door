@@ -25,8 +25,8 @@ class WeightSlabSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at', 'updated_at']
     
     def validate_up_to_weight(self, value):
-        if value > 1000:
-            raise serializers.ValidationError("Weight cannot exceed 1000 kg")
+        if value > 50:
+            raise serializers.ValidationError("Weight slab cannot exceed 50 kg")
         return value
 
 
@@ -148,12 +148,22 @@ class PriceEstimationSerializer(serializers.Serializer):
     # Service type
     service_type = serializers.ChoiceField(choices=ServiceTypePricing.ServiceType.choices)
     
-    def validate_weight(self, value):
-        if value > 1000:
-            raise serializers.ValidationError("Weight cannot exceed 1000 kg")
-        return value
-    
     def validate(self, data):
+        # Validate weight based on service type
+        weight = data.get('weight')
+        service_type = data.get('service_type')
+        
+        if service_type == 'express':
+            if weight > 25:
+                raise serializers.ValidationError(
+                    {"weight": "Express delivery cannot exceed 25 kg"}
+                )
+        elif service_type == 'standard':
+            if weight > 50:
+                raise serializers.ValidationError(
+                    {"weight": "Standard delivery cannot exceed 50 kg"}
+                )
+        
         # Validate pickup location exists
         pickup_city = data.get('pickup_city', '').strip().lower()
         pickup_state = data.get('pickup_state', '').strip().lower()

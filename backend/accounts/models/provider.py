@@ -181,14 +181,6 @@ class CourierStaff(models.Model):
         default=True,
         help_text=_("Permission to view and manage orders")
     )
-    can_view_analytics = models.BooleanField(
-        default=True,
-        help_text=_("Permission to view analytics and reports")
-    )
-    can_manage_billing = models.BooleanField(
-        default=False,
-        help_text=_("Permission to view billing and financial reports")
-    )
     can_manage_settings = models.BooleanField(
         default=False,
         help_text=_("Permission to modify company settings")
@@ -238,8 +230,6 @@ class CourierStaff(models.Model):
         permission_map = {
             'manage_riders': self.can_manage_riders,
             'manage_orders': self.can_manage_orders,
-            'view_analytics': self.can_view_analytics,
-            'manage_billing': self.can_manage_billing,
             'manage_settings': self.can_manage_settings,
         }
         

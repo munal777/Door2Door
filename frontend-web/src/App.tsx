@@ -1,10 +1,8 @@
-function App() {
+import { RouterProvider } from "react-router-dom";
+import { router } from "@/routes";
 
-  return (
-    <>
-    <h1>Door2Door</h1>
-    </>
-  )
+function App() {
+  return <RouterProvider router={router} />;
 }
 
-export default App
+export default App;
