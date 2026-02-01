@@ -9,10 +9,11 @@ from accounts.views.auth import (
 )
 from accounts.views.provider import (
     CourierProviderRegistrationView,
+)
+from accounts.views.admin import (
     ApproveCourierProviderView,
     CourierProviderListView,
     CourierProviderDetailView,
-    check_registration_status
 )
 from accounts.views.rider import (
     RiderRegistrationView,
@@ -35,7 +36,6 @@ urlpatterns = [
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
-    path('provider/check-status/', check_registration_status, name='provider-check-status'),
 
     # Admin endpoints for managing providers
     path('provider/', CourierProviderListView.as_view(), name='provider-list'),

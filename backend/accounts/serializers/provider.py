@@ -1,18 +1,13 @@
 from django.db import transaction
 from django.contrib.auth import get_user_model
-from django.utils.crypto import get_random_string
-from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 
 from rest_framework import serializers
 
-from accounts.models.provider import CourierProvider, CourierStaff
+from accounts.models.provider import CourierProvider
 from accounts.models.document import DocumentVerification
 
-from accounts.tasks import send_approval_email, send_rejection_email
-
 User = get_user_model()
-
 
 class DocumentUploadSerializer(serializers.Serializer):
     """Serializer for individual document upload during courier registration"""
@@ -143,142 +138,3 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
             )
         
         return courier_provider
-
-
-class CourierProviderApprovalSerializer(serializers.Serializer):
-    """
-    Serializer for admin to approve/reject courier provider registration.
-    """
-    
-    action = serializers.ChoiceField(choices=['approve', 'reject'])
-    rejection_reason = serializers.CharField(required=False, allow_blank=True)
-    
-    def validate(self, data):
-        """Ensure rejection reason is provided when rejecting"""
-        if data['action'] == 'reject' and not data.get('rejection_reason'):
-            raise serializers.ValidationError({
-                'rejection_reason': 'Rejection reason is required when rejecting.'
-            })
-        return data
-
-    @transaction.atomic
-    def approve_provider(self, courier_provider, admin_user):
-        
-        # Update all pending documents to approved
-        courier_provider.documents.filter(
-            status=DocumentVerification.VerificationStatus.PENDING
-        ).update(
-            status=DocumentVerification.VerificationStatus.APPROVED,
-            verified_by=admin_user,
-            verified_at=timezone.now()
-        )
-        
-        # Update operational status
-        courier_provider.operational_status = CourierProvider.OperationalStatus.ACTIVE
-        courier_provider.save()
-        
-        # Create admin user account for courier
-        password = get_random_string(12)  # Generate secure random password
-        
-        courier_admin = User.objects.create_user(
-            email=courier_provider.company_email,
-            password=password,
-            first_name=courier_provider.name,
-            last_name='Admin',
-            phone_number=courier_provider.company_phone,
-            user_type=User.UserType.COURIER_STAFF,
-            is_active=True,
-            is_verified=True
-        )
-        
-        # Create CourierStaff profile with ADMIN role
-        CourierStaff.objects.create(
-            user=courier_admin,
-            company=courier_provider,
-            role=CourierStaff.StaffRole.ADMIN,
-            can_manage_riders=True,
-            can_manage_orders=True,
-            can_manage_settings=True,
-        )
-        
-        # Send credentials via email
-        send_approval_email.enqueue(courier_provider.id, courier_admin.email, password)
-        
-        return {
-            'courier_provider': courier_provider,
-            'admin_user': courier_admin,
-            'message': 'Courier provider approved successfully. Credentials sent via email.'
-        }
-
-    @transaction.atomic
-    def reject_provider(self, courier_provider, admin_user, rejection_reason):
-
-        # Update all pending documents to rejected
-        courier_provider.documents.filter(
-            status=DocumentVerification.VerificationStatus.PENDING
-        ).update(
-            status=DocumentVerification.VerificationStatus.REJECTED,
-            verified_by=admin_user,
-            verified_at=timezone.now(),
-            rejection_reason=rejection_reason
-        )
-        
-        # Update operational status
-        courier_provider.operational_status = CourierProvider.OperationalStatus.SUSPENDED
-        courier_provider.save()
-        
-        # Send rejection email
-        send_rejection_email.enqueue(courier_provider.id, rejection_reason)
-        
-        return {
-            'courier_provider': courier_provider,
-            'message': 'Courier provider registration rejected. Notification sent.'
-        }
-
-
-
-class CourierProviderDetailSerializer(serializers.ModelSerializer):
-    """Detailed serializer for courier provider with document information"""
-    
-    documents = serializers.SerializerMethodField()
-    is_verified = serializers.ReadOnlyField()
-    total_riders = serializers.SerializerMethodField()
-    
-    class Meta:
-        model = CourierProvider
-        fields = [
-            'id',
-            'name',
-            'company_email',
-            'company_phone',
-            'address_line',
-            'city',
-            'state',
-            'postal_code',
-            'country',
-            'operational_status',
-            'is_active',
-            'is_verified',
-            'max_riders',
-            'total_riders',
-            'documents',
-            'created_at',
-            'updated_at',
-        ]
-    
-    def get_documents(self, obj):
-        """Get all documents with their verification status"""
-        documents = obj.documents.all()
-        return [{
-            'id': doc.id,
-            'document_type': doc.document_type,
-            'document_number': doc.document_number,
-            'status': doc.status,
-            'uploaded_at': doc.uploaded_at,
-            'verified_at': doc.verified_at,
-            'rejection_reason': doc.rejection_reason if doc.status == 'rejected' else None,
-        } for doc in documents]
-    
-    def get_total_riders(self, obj):
-        """Get total number of riders associated with this provider"""
-        return obj.riders.count() if hasattr(obj, 'riders') else 0

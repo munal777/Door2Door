@@ -1,9 +1,10 @@
 from .provider import (
     CourierProviderRegistrationView,
+)
+from .admin import (
     ApproveCourierProviderView,
     CourierProviderListView,
     CourierProviderDetailView,
-    check_registration_status,
 )
 from .rider import (
     RiderRegistrationView,
@@ -16,7 +17,6 @@ __all__ = [
     'ApproveCourierProviderView',
     'CourierProviderListView',
     'CourierProviderDetailView',
-    'check_registration_status',
     'RiderRegistrationView',
     'RiderProfileView',
     'update_availability_status',
