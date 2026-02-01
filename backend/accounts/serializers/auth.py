@@ -16,7 +16,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
     Serializer for user profile information.
     Used for displaying user data in responses.
     """
-    full_name = serializers.ReadOnlyField()
     
     class Meta:
         model = User
@@ -25,7 +24,6 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'email',
             'first_name',
             'last_name',
-            'full_name',
             'phone_number',
             'user_type',
             'is_active',
