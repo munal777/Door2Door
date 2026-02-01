@@ -100,14 +100,6 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
             )
         return value
 
-    # def validate_registration_number(self, value):
-    #     """Ensure registration number is unique"""
-    #     if CourierProvider.objects.filter(registration_number=value).exists():
-    #         raise serializers.ValidationError(
-    #             "A courier provider with this registration number already exists."
-    #         )
-    #     return value
-
     @transaction.atomic
     def create(self, validated_data):
         """

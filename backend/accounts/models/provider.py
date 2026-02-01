@@ -33,19 +33,6 @@ class CourierProvider(models.Model):
         help_text=_("Official company contact phone")
     )
     
-    # Legal & Registration Information
-    # registration_number = models.CharField(
-    #     max_length=100,
-    #     unique=True,
-    #     db_index=True,
-    #     help_text=_("Government company registration number")
-    # )
-    # pan_vat_number = models.CharField(
-    #     max_length=50,
-    #     blank=True,
-    #     help_text=_("PAN/VAT tax identification number")
-    # )
-    
     # Company Address
     address_line = models.TextField(
         help_text=_("Street address of company headquarters")
