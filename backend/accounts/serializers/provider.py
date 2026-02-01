@@ -198,14 +198,11 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
             role=CourierStaff.StaffRole.ADMIN,
             can_manage_riders=True,
             can_manage_orders=True,
-            can_manage_billing=True,
-            can_view_analytics=True,
             can_manage_settings=True,
-
         )
         
         # Send credentials via email
-        send_approval_email(courier_provider, courier_admin.email, password)
+        send_approval_email.enqueue(courier_provider.id, courier_admin.email, password)
         
         return {
             'courier_provider': courier_provider,
@@ -231,7 +228,7 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
         courier_provider.save()
         
         # Send rejection email
-        send_rejection_email(courier_provider, rejection_reason)
+        send_rejection_email.enqueue(courier_provider.id, rejection_reason)
         
         return {
             'courier_provider': courier_provider,

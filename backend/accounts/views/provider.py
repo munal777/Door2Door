@@ -52,7 +52,7 @@ class ApproveCourierProviderView(generics.CreateAPIView):
     serializer_class = CourierProviderApprovalSerializer
 
     def create(self, request, *args, **kwargs):
-        provider_id = self.kwargs.get('pk')
+        provider_id = self.kwargs.get('provider_id')
         courier_provider = get_object_or_404(CourierProvider, id=provider_id)
         
         # Check if provider is in correct status
@@ -80,12 +80,16 @@ class ApproveCourierProviderView(generics.CreateAPIView):
         try:
             if action == 'approve':
                 result = serializer.approve_provider(courier_provider, request.user)
+                provider = result['courier_provider']
+                admin = result['admin_user']
+                
                 return api_response(
                     result={
-                        'provider_id': result['courier_provider'].id,
-                        'provider_name': result['courier_provider'].name,
-                        'admin_email': result['admin_user'].email,
-                        'operational_status': result['courier_provider'].operational_status,
+                        'provider_id': provider.id,
+                        'provider_name': provider.name,
+                        'company_email': provider.company_email,
+                        'admin_email': admin.email,
+                        'operational_status': str(provider.operational_status),
                         'message': result['message']
                     },
                     is_success=True,
@@ -95,11 +99,15 @@ class ApproveCourierProviderView(generics.CreateAPIView):
             elif action == 'reject':
                 rejection_reason = serializer.validated_data.get('rejection_reason', '')
                 result = serializer.reject_provider(courier_provider, request.user, rejection_reason)
+                provider = result['courier_provider']
+                
                 return api_response(
                     result={
-                        'provider_id': result['courier_provider'].id,
-                        'provider_name': result['courier_provider'].name,
-                        'operational_status': result['courier_provider'].operational_status,
+                        'provider_id': provider.id,
+                        'provider_name': provider.name,
+                        'company_email': provider.company_email,
+                        'operational_status': provider.operational_status,
+                        'rejection_reason': rejection_reason,
                         'message': result['message']
                     },
                     is_success=True,
@@ -107,6 +115,8 @@ class ApproveCourierProviderView(generics.CreateAPIView):
                 )
         
         except Exception as e:
+            import traceback
+            print(traceback.format_exc())  # Debug: print full traceback
             return api_response(
                 error_message=f'An error occurred: {str(e)}',
                 is_success=False,
@@ -153,7 +163,7 @@ class CourierProviderDetailView(generics.RetrieveAPIView):
 
     def get_object(self):
         queryset = self.get_queryset()
-        provider_id = self.kwargs.get("id")
+        provider_id = self.kwargs.get("pk")
         obj = get_object_or_404(queryset, id=provider_id)
         self.check_object_permissions(self.request, obj)
         return obj
