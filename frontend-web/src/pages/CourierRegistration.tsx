@@ -25,6 +25,7 @@ import {
   Plus,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 interface DocumentUpload {
   id: string;
@@ -338,6 +339,8 @@ export default function CourierRegistration() {
           </div>
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

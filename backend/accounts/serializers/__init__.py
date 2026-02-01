@@ -5,6 +5,8 @@ from .profile import *
 from .provider import (
     DocumentUploadSerializer,
     CourierProviderRegistrationSerializer,
+)
+from .admin import (
     CourierProviderApprovalSerializer,
     CourierProviderDetailSerializer,
 )
@@ -17,7 +19,6 @@ from .invitation import (
     SendRiderInvitationSerializer,
     RiderInvitationDetailSerializer,
     RiderInvitationListSerializer,
-    # ValidateInvitationSerializer,
 )
 
 __all__ = [
@@ -31,5 +32,4 @@ __all__ = [
     'SendRiderInvitationSerializer',
     'RiderInvitationDetailSerializer',
     'RiderInvitationListSerializer',
-    # 'ValidateInvitationSerializer',
 ]

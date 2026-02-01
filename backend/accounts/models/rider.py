@@ -67,18 +67,6 @@ class Rider(models.Model):
         help_text=_("Emergency contact phone number")
     )
     
-    # # Identity Documents
-    # # Note: Actual document files are stored in DocumentVerification model
-    # license_number = models.CharField(
-    #     max_length=50,
-    #     help_text=_("Driving license number")
-    # )
-    # id_number = models.CharField(
-    #     max_length=50,
-    #     blank=True,
-    #     help_text=_("National ID/Citizenship number")
-    # )
-    
     # Vehicle Information
     vehicle_type = models.CharField(
         max_length=20,

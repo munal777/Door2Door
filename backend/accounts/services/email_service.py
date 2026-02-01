@@ -236,7 +236,7 @@ def send_provider_rejection_email(courier_provider, rejection_reason):
             <h1>Registration Status Update</h1>
         </div>
         <div class="content">
-            <p>Dear {courier_provider.contact_person_name},</p>
+            <p>Dear {courier_provider.name} Team,</p>
             
             <p>Thank you for your interest in joining Door2Door as a courier provider.</p>
             
@@ -281,7 +281,7 @@ def send_provider_rejection_email(courier_provider, rejection_reason):
     plain_message = f"""
     Registration Status Update
     
-    Dear {courier_provider.contact_person_name},
+    Dear {courier_provider.name} Team,
     
     Thank you for your interest in joining Door2Door as a courier provider.
     

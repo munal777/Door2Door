@@ -8,18 +8,22 @@ from accounts.services import (
 
 
 @task
-def send_approval_email(courier, email, password):
+def send_approval_email(provider_id, email, password):
     """
     Async task to send approval email to courier provider.
     """
+    from accounts.models.provider import CourierProvider
+    courier = CourierProvider.objects.get(id=provider_id)
     return send_provider_approval_email(courier, email, password)
 
 
 @task
-def send_rejection_email(courier, rejection_reason):
+def send_rejection_email(provider_id, rejection_reason):
     """
     Async task to send rejection email to courier provider.
     """
+    from accounts.models.provider import CourierProvider
+    courier = CourierProvider.objects.get(id=provider_id)
     return send_provider_rejection_email(courier, rejection_reason)
 
 
