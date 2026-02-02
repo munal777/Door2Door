@@ -20,6 +20,7 @@ class DocumentUploadSerializer(serializers.Serializer):
         company_doc_types = [
             DocumentVerification.DocumentType.COMPANY_PAN_VAT,
             DocumentVerification.DocumentType.COMPANY_REGISTRATION,
+            DocumentVerification.DocumentType.COMPANY_ADDITIONAL
         ]
         
         if value not in company_doc_types:
@@ -92,11 +93,28 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
         
         return value
 
+    def validate_name(self, value):
+        """Ensure company name is unique"""
+        company_name= value.strip()
+        if CourierProvider.objects.filter(name=company_name).exists():
+            raise serializers.ValidationError(
+                "A courier provider with this company name already exists."
+            )
+        return value
+
     def validate_company_email(self, value):
         """Ensure company email is unique"""
         if CourierProvider.objects.filter(company_email=value).exists():
             raise serializers.ValidationError(
                 "A courier provider with this email already exists."
+            )
+        return value
+    
+    def validate_company_phone(self, value):
+        """Ensure company phone is unique"""
+        if CourierProvider.objects.filter(company_phone=value).exists():
+            raise serializers.ValidationError(
+                "A courier provider with this phone number already exists."
             )
         return value
 
