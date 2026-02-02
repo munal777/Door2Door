@@ -326,12 +326,6 @@ export default function CourierRegistration() {
     }
   };
 
-  const documentTypeOptions: { value: DocumentType; label: string }[] = [
-    { value: "company_registration", label: "Company Registration" },
-    { value: "company_pan_vat", label: "PAN/VAT Certificate" },
-    { value: "company_additional", label: "Additional Document" },
-  ];
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
       <Navbar />
