@@ -137,14 +137,6 @@ export default function CourierRegistration() {
     );
   };
 
-  const handleDocumentTypeChange = (id: string, value: DocumentType) => {
-    setDocuments((docs) =>
-      docs.map((doc) =>
-        doc.id === id ? { ...doc, document_type: value } : doc,
-      ),
-    );
-  };
-
   const addDocument = () => {
     const newId = (documents.length + 1).toString();
     setDocuments([
