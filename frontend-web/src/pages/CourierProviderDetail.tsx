@@ -1,0 +1,442 @@
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { adminService } from "@/services/adminService";
+import type { CourierProvider } from "@/types/admin";
+import { authService } from "@/services/authService";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  ArrowLeft,
+  Building2,
+  Mail,
+  Phone,
+  MapPin,
+  FileText,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Loader2,
+  Users,
+  AlertCircle,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+export default function CourierProviderDetail() {
+  const navigate = useNavigate();
+  const { providerId } = useParams();
+  const { toast } = useToast();
+
+  const [provider, setProvider] = useState<CourierProvider | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+
+  useEffect(() => {
+    if (!authService.isAuthenticated()) {
+      navigate("/admin/login");
+      return;
+    }
+
+    loadProviderDetail();
+  }, [navigate, providerId]);
+
+  const loadProviderDetail = async () => {
+    try {
+      setLoading(true);
+      const response = await adminService.getCourierProviderDetail(
+        Number(providerId),
+      );
+
+      if (response.IsSuccess) {
+        setProvider(response.Result);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description:
+            response.ErrorMessage || "Failed to load provider details",
+        });
+        navigate("/admin/providers");
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.ErrorMessage || "Failed to load provider details",
+      });
+      navigate("/admin/providers");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApprove = async () => {
+    if (!provider) return;
+
+    try {
+      setProcessing(true);
+      const response = await adminService.approveRejectProvider(provider.id, {
+        action: "approve",
+      });
+
+      if (response.IsSuccess) {
+        toast({
+          title: "Success",
+          description:
+            "Provider approved successfully. Credentials sent via email.",
+        });
+        loadProviderDetail();
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: response.ErrorMessage || "Failed to approve provider",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.ErrorMessage || "Failed to approve provider",
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleReject = async () => {
+    if (!provider || !rejectionReason.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Please provide a rejection reason",
+      });
+      return;
+    }
+
+    try {
+      setProcessing(true);
+      const response = await adminService.approveRejectProvider(provider.id, {
+        action: "reject",
+        rejection_reason: rejectionReason,
+      });
+
+      if (response.IsSuccess) {
+        toast({
+          title: "Success",
+          description: "Provider rejected. Notification sent.",
+        });
+        setShowRejectDialog(false);
+        setRejectionReason("");
+        loadProviderDetail();
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: response.ErrorMessage || "Failed to reject provider",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.ErrorMessage || "Failed to reject provider",
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const statusMap: Record<
+      string,
+      { label: string; variant: any; icon: any }
+    > = {
+      under_review: {
+        label: "Under Review",
+        variant: "secondary",
+        icon: Clock,
+      },
+      pending_documents: {
+        label: "Pending Documents",
+        variant: "outline",
+        icon: AlertCircle,
+      },
+      active: { label: "Active", variant: "default", icon: CheckCircle },
+      suspended: { label: "Suspended", variant: "destructive", icon: XCircle },
+      inactive: { label: "Inactive", variant: "secondary", icon: XCircle },
+    };
+
+    const statusInfo = statusMap[status] || {
+      label: status,
+      variant: "secondary",
+      icon: Clock,
+    };
+    const Icon = statusInfo.icon;
+    return (
+      <Badge variant={statusInfo.variant} className="gap-1">
+        <Icon className="h-3 w-3" />
+        {statusInfo.label}
+      </Badge>
+    );
+  };
+
+  const getDocumentStatusIcon = (status: string) => {
+    switch (status) {
+      case "approved":
+        return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case "rejected":
+        return <XCircle className="h-5 w-5 text-red-500" />;
+      default:
+        return <Clock className="h-5 w-5 text-yellow-500" />;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!provider) {
+    return null;
+  }
+
+  const canApproveReject =
+    provider.operational_status === "under_review" ||
+    provider.operational_status === "pending_documents";
+
+  return (
+    <div className="p-6 space-y-6 max-w-7xl">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/admin/providers")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold">{provider.name}</h1>
+            <p className="text-muted-foreground mt-1">
+              Provider Details & Verification
+            </p>
+          </div>
+        </div>
+        {getStatusBadge(provider.operational_status)}
+      </div>
+
+      {/* Action Buttons */}
+      {canApproveReject && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold mb-1">Action Required</h3>
+                <p className="text-sm text-muted-foreground">
+                  Review the provider information and take appropriate action
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  variant="destructive"
+                  onClick={() => setShowRejectDialog(true)}
+                  disabled={processing}
+                >
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Reject
+                </Button>
+                <Button onClick={handleApprove} disabled={processing}>
+                  {processing ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <CheckCircle className="h-4 w-4 mr-2" />
+                  )}
+                  Approve
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Company Information */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Building2 className="h-5 w-5" />
+            Company Information
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div>
+              <Label className="text-muted-foreground">Company Name</Label>
+              <p className="font-medium">{provider.name}</p>
+            </div>
+            <div>
+              <Label className="text-muted-foreground flex items-center gap-2">
+                <Mail className="h-4 w-4" />
+                Email
+              </Label>
+              <p className="font-medium">{provider.company_email}</p>
+            </div>
+            <div>
+              <Label className="text-muted-foreground flex items-center gap-2">
+                <Phone className="h-4 w-4" />
+                Phone
+              </Label>
+              <p className="font-medium">{provider.company_phone}</p>
+            </div>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-muted-foreground flex items-center gap-2">
+                <MapPin className="h-4 w-4" />
+                Address
+              </Label>
+              <p className="font-medium">
+                {provider.address_line}
+                <br />
+                {provider.city}, {provider.state} {provider.postal_code}
+                <br />
+                {provider.country}
+              </p>
+            </div>
+            <div>
+              <Label className="text-muted-foreground flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                Riders
+              </Label>
+              <p className="font-medium">
+                {provider.total_riders} / {provider.max_riders} riders
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Documents */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileText className="h-5 w-5" />
+            Submitted Documents
+          </CardTitle>
+          <CardDescription>
+            Verify all documents before approving the provider
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {provider.documents.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">
+              No documents uploaded yet
+            </p>
+          ) : (
+            provider.documents.map((doc) => (
+              <div
+                key={doc.id}
+                className="flex items-center justify-between p-4 border rounded-lg"
+              >
+                <div className="flex items-center gap-4">
+                  {getDocumentStatusIcon(doc.status)}
+                  <div>
+                    <p className="font-medium">{doc.document_type}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {doc.document_number}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Uploaded: {new Date(doc.uploaded_at).toLocaleString()}
+                    </p>
+                    {doc.rejection_reason && (
+                      <p className="text-sm text-red-600 mt-1">
+                        Reason: {doc.rejection_reason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {doc.uploaded_file && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open(doc.uploaded_file!, "_blank")}
+                  >
+                    View Document
+                  </Button>
+                )}
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Reject Dialog */}
+      <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject Provider Registration</DialogTitle>
+            <DialogDescription>
+              Please provide a reason for rejecting this provider. This will be
+              sent to them via email.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="rejection-reason">Rejection Reason</Label>
+              <Textarea
+                id="rejection-reason"
+                placeholder="Enter the reason for rejection..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                rows={4}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowRejectDialog(false)}
+              disabled={processing}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleReject}
+              disabled={processing || !rejectionReason.trim()}
+            >
+              {processing ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <XCircle className="h-4 w-4 mr-2" />
+              )}
+              Reject Provider
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

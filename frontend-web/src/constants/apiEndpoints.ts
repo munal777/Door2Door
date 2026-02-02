@@ -14,4 +14,13 @@ export const API_ENDPOINTS = {
       CHANGE_PASSWORD: '/accounts/auth/change-password/',
     },
   },
+
+  // Admin endpoints
+  ADMIN: {
+    PROVIDERS: {
+      LIST: '/accounts/provider/',
+      DETAIL: (id: number) => `/accounts/provider/${id}/`,
+      APPROVE: (id: number) => `/accounts/provider/${id}/approve/`,
+    },
+  },
 } as const;
