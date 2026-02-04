@@ -19,10 +19,8 @@ class WeightSlabSerializer(serializers.ModelSerializer):
             'height',
             'extra_charge',
             'is_active',
-            'created_at',
-            'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def validate_up_to_weight(self, value):
         if value > 50:
@@ -63,10 +61,8 @@ class ServiceTypePricingSerializer(serializers.ModelSerializer):
             'estimated_delivery_hours',
             'price_multiplier',
             'is_active',
-            'created_at',
-            'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def validate_price_multiplier(self, value):
         if value < Decimal('0.1'):
@@ -96,10 +92,8 @@ class LocationPricingSerializer(serializers.ModelSerializer):
             'base_price',
             'price_multiplier',
             'is_active',
-            'created_at',
-            'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def validate_base_price(self, value):
         if value > Decimal('100.00'):

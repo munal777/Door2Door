@@ -61,7 +61,7 @@ class WeightSlabListCreateAPIView(generics.ListCreateAPIView):
         
         serializer.save()
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_201_CREATED
         )
@@ -84,7 +84,7 @@ class WeightSlabDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         serializer = self.get_serializer(instance)
         
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -103,7 +103,7 @@ class WeightSlabDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         
         serializer.save()
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -149,7 +149,7 @@ class ServiceTypePricingListCreateAPIView(generics.ListCreateAPIView):
         serializer = self.get_serializer(queryset, many=True)
         
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -166,7 +166,7 @@ class ServiceTypePricingListCreateAPIView(generics.ListCreateAPIView):
         
         serializer.save()
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_201_CREATED
         )
@@ -186,7 +186,7 @@ class ServiceTypePricingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         serializer = self.get_serializer(instance)
         
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -205,7 +205,7 @@ class ServiceTypePricingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         
         serializer.save()
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -267,7 +267,7 @@ class LocationPricingListCreateAPIView(generics.ListCreateAPIView):
         serializer = self.get_serializer(queryset, many=True)
         
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -284,7 +284,7 @@ class LocationPricingListCreateAPIView(generics.ListCreateAPIView):
         
         serializer.save()
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_201_CREATED
         )
@@ -304,7 +304,7 @@ class LocationPricingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         serializer = self.get_serializer(instance)
         
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -323,7 +323,7 @@ class LocationPricingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         
         serializer.save()
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -370,7 +370,7 @@ class LocationListAPIView(generics.ListAPIView):
         serializer = self.get_serializer(queryset, many=True)
         
         return api_response(
-            result=serializer.data,
+            result=format_datetime_fields(serializer.data),
             is_success=True,
             status_code=status.HTTP_200_OK
         )
