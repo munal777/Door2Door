@@ -17,8 +17,7 @@ class DocumentVerification(models.Model):
         # Courier Company Documents
         COMPANY_PAN_VAT = "company_pan_vat", _("Company PAN/VAT Number")
         COMPANY_REGISTRATION = "company_registration", _("Company Registration Certificate")
-        # COMPANY_BUSINESS_LICENSE = "company_business_license", _("Business License")
-        # COMPANY_TAX_CLEARANCE = "company_tax_clearance", _("Tax Clearance Certificate")
+        COMPANY_ADDITIONAL = "company_additional", _("Additional Company Document")
         
         # Rider Documents
         RIDER_DRIVING_LICENSE = "rider_driving_license", _("Driving License")
@@ -42,7 +41,7 @@ class DocumentVerification(models.Model):
     document_number = models.CharField(
         max_length=100,
         blank=True,
-        help_text=_("Document identification number (e.g., license number, registration number)")
+        help_text=_("Document identification number")
     )
     uploaded_file = models.FileField(
         upload_to='documents/%Y/%m/%d/',

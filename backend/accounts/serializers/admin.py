@@ -7,6 +7,7 @@ from accounts.models.provider import CourierProvider, CourierStaff
 from accounts.models.document import DocumentVerification
 from accounts.models.user import User
 from accounts.tasks import send_approval_email, send_rejection_email
+from myproject.utils import format_datetime
 
 
 class CourierProviderApprovalSerializer(serializers.Serializer):
@@ -106,6 +107,8 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
     documents = serializers.SerializerMethodField()
     is_verified = serializers.ReadOnlyField()
     total_riders = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
+    updated_at = serializers.SerializerMethodField()
     
     class Meta:
         model = CourierProvider
@@ -136,12 +139,21 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
             'id': doc.id,
             'document_type': doc.document_type,
             'document_number': doc.document_number,
+            'uploaded_file': self.context.get('request').build_absolute_uri(doc.uploaded_file.url) if doc.uploaded_file else None,
             'status': doc.status,
-            'uploaded_at': doc.uploaded_at,
-            'verified_at': doc.verified_at,
+            'uploaded_at': format_datetime(doc.uploaded_at),
+            'verified_at': format_datetime(doc.verified_at),
             'rejection_reason': doc.rejection_reason if doc.status == 'rejected' else None,
         } for doc in documents]
     
     def get_total_riders(self, obj):
         """Get total number of riders associated with this provider"""
         return obj.riders.count() if hasattr(obj, 'riders') else 0
+    
+    def get_created_at(self, obj):
+        """Format created_at to simple datetime"""
+        return format_datetime(obj.created_at)
+    
+    def get_updated_at(self, obj):
+        """Format updated_at to simple datetime"""
+        return format_datetime(obj.updated_at)

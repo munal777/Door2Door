@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,27 +23,108 @@ import {
   Upload,
   Trash2,
   Plus,
+  CheckCircle,
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { courierService } from "@/services/courierService";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+type DocumentType =
+  | "company_registration"
+  | "company_pan_vat"
+  | "company_additional";
 
 interface DocumentUpload {
   id: string;
-  documentNumber: string;
-  file: File | null;
+  document_type: DocumentType;
+  document_number: string;
+  uploaded_file: File | null;
   fileName: string;
 }
 
+interface FormData {
+  name: string;
+  company_email: string;
+  company_phone: string;
+  address_line: string;
+  city: string;
+  state: string;
+  postal_code: string;
+  country: string;
+}
+
 export default function CourierRegistration() {
+  const [formData, setFormData] = useState<FormData>({
+    name: "",
+    company_email: "",
+    company_phone: "",
+    address_line: "",
+    city: "",
+    state: "",
+    postal_code: "",
+    country: "Nepal",
+  });
+
   const [documents, setDocuments] = useState<DocumentUpload[]>([
-    { id: "1", documentNumber: "", file: null, fileName: "" },
-    { id: "2", documentNumber: "", file: null, fileName: "" },
+    {
+      id: "1",
+      document_type: "company_pan_vat",
+      document_number: "",
+      uploaded_file: null,
+      fileName: "",
+    },
+    {
+      id: "2",
+      document_type: "company_registration",
+      document_number: "",
+      uploaded_file: null,
+      fileName: "",
+    },
   ]);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const handleInputChange = (field: keyof FormData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
   const handleFileChange = (id: string, file: File | null) => {
+    if (file) {
+      // Validate file size (5MB max)
+      const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+      if (file.size > maxSize) {
+        setSubmitError(
+          "File size cannot exceed 5MB. Please choose a smaller file.",
+        );
+        return;
+      }
+
+      // Validate file type
+      const allowedTypes = [
+        "application/pdf",
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+      ];
+      if (!allowedTypes.includes(file.type)) {
+        setSubmitError("Only PDF, JPEG, and PNG files are allowed.");
+        return;
+      }
+
+      // Clear any previous errors
+      setSubmitError(null);
+    }
+
     setDocuments((docs) =>
       docs.map((doc) =>
-        doc.id === id ? { ...doc, file, fileName: file?.name || "" } : doc,
+        doc.id === id
+          ? { ...doc, uploaded_file: file, fileName: file?.name || "" }
+          : doc,
       ),
     );
   };
@@ -51,7 +132,7 @@ export default function CourierRegistration() {
   const handleDocumentNumberChange = (id: string, value: string) => {
     setDocuments((docs) =>
       docs.map((doc) =>
-        doc.id === id ? { ...doc, documentNumber: value } : doc,
+        doc.id === id ? { ...doc, document_number: value } : doc,
       ),
     );
   };
@@ -60,13 +141,180 @@ export default function CourierRegistration() {
     const newId = (documents.length + 1).toString();
     setDocuments([
       ...documents,
-      { id: newId, documentNumber: "", file: null, fileName: "" },
+      {
+        id: newId,
+        document_type: "company_additional",
+        document_number: "",
+        uploaded_file: null,
+        fileName: "",
+      },
     ]);
   };
 
   const removeDocument = (id: string) => {
-    if (documents.length > 1) {
+    // Only allow removing additional documents (id > 2)
+    if (documents.length > 2 && id !== "1" && id !== "2") {
       setDocuments((docs) => docs.filter((doc) => doc.id !== id));
+    }
+  };
+
+  const validateForm = (): string | null => {
+    // Check basic fields
+    if (!formData.name.trim()) return "Company name is required";
+    if (!formData.company_email.trim()) return "Company email is required";
+    if (!formData.company_phone.trim()) return "Phone number is required";
+    if (!formData.address_line.trim()) return "Address is required";
+    if (!formData.city.trim()) return "City is required";
+    if (!formData.state.trim()) return "State/Province is required";
+    if (!formData.postal_code.trim()) return "Postal code is required";
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.company_email)) {
+      return "Please enter a valid email address";
+    }
+
+    // Check first two required documents
+    const panVatDoc = documents.find((doc) => doc.id === "1");
+    const companyRegDoc = documents.find((doc) => doc.id === "2");
+
+    if (!panVatDoc?.uploaded_file) {
+      return "PAN/VAT document file is required";
+    }
+    if (!panVatDoc?.document_number.trim()) {
+      return "PAN/VAT document number is required";
+    }
+
+    if (!companyRegDoc?.uploaded_file) {
+      return "Company Registration document file is required";
+    }
+    if (!companyRegDoc?.document_number.trim()) {
+      return "Company Registration document number is required";
+    }
+
+    // Check additional documents (if any) - only file is required, number is optional
+    for (const doc of documents.slice(2)) {
+      if (!doc.uploaded_file && doc.document_number.trim()) {
+        return "Please upload file for the document with number provided";
+      }
+    }
+
+    return null;
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitError(null);
+    setSubmitSuccess(false);
+
+    // Validate form
+    const validationError = validateForm();
+    if (validationError) {
+      setSubmitError(validationError);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Prepare documents data
+      const documentsData = documents
+        .filter((doc) => doc.uploaded_file !== null)
+        .map((doc) => ({
+          document_type: doc.document_type,
+          document_number: doc.document_number,
+          uploaded_file: doc.uploaded_file!,
+        }));
+
+      // Submit registration
+      const response = await courierService.registerCourier({
+        ...formData,
+        documents: documentsData,
+      });
+
+      if (response.IsSuccess) {
+        setSubmitSuccess(true);
+        // Reset form
+        setFormData({
+          name: "",
+          company_email: "",
+          company_phone: "",
+          address_line: "",
+          city: "",
+          state: "",
+          postal_code: "",
+          country: "Nepal",
+        });
+        setDocuments([
+          {
+            id: "1",
+            document_type: "company_pan_vat",
+            document_number: "",
+            uploaded_file: null,
+            fileName: "",
+          },
+          {
+            id: "2",
+            document_type: "company_registration",
+            document_number: "",
+            uploaded_file: null,
+            fileName: "",
+          },
+        ]);
+        // Scroll to top to show success message
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        // Handle error message which can be a string or object
+        if (typeof response.ErrorMessage === "string") {
+          setSubmitError(response.ErrorMessage);
+        } else if (
+          response.ErrorMessage &&
+          typeof response.ErrorMessage === "object"
+        ) {
+          // Extract first error message from object
+          const firstKey = Object.keys(response.ErrorMessage)[0];
+          const firstError = response.ErrorMessage[firstKey];
+          setSubmitError(
+            Array.isArray(firstError) ? firstError[0] : firstError,
+          );
+        } else {
+          setSubmitError(
+            "Registration failed. Please check your information and try again.",
+          );
+        }
+        // Scroll to top to show error message
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    } catch (error: any) {
+      console.error("Registration error:", error);
+
+      // Handle API error response
+      if (error.response?.data?.ErrorMessage) {
+        const errMsg = error.response.data.ErrorMessage;
+        if (typeof errMsg === "string") {
+          setSubmitError(errMsg);
+        } else if (typeof errMsg === "object") {
+          const firstKey = Object.keys(errMsg)[0];
+          const firstError = errMsg[firstKey];
+          setSubmitError(
+            Array.isArray(firstError) ? firstError[0] : firstError,
+          );
+        } else {
+          setSubmitError(
+            "An error occurred during registration. Please try again.",
+          );
+        }
+      } else {
+        setSubmitError(
+          error.response?.data?.message ||
+            "An error occurred during registration. Please try again.",
+        );
+      }
+      // Scroll to top to show error message
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -91,8 +339,36 @@ export default function CourierRegistration() {
           </p>
         </div>
 
+        {/* Success Alert */}
+        {submitSuccess && (
+          <Alert className="mb-6 border-green-200 bg-green-50">
+            <CheckCircle className="h-4 w-4 text-green-600" />
+            <AlertTitle className="text-green-800">
+              Registration Submitted Successfully!
+            </AlertTitle>
+            <AlertDescription className="text-green-700">
+              Your courier provider registration has been submitted
+              successfully. Your application is under review. You will receive
+              an email with login credentials once approved.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Error Alert */}
+        {submitError && (
+          <Alert className="mb-6 border-red-200 bg-red-50">
+            <AlertCircle className="h-4 w-4 text-red-600" />
+            <AlertTitle className="text-red-800">
+              Registration Failed
+            </AlertTitle>
+            <AlertDescription className="text-red-700">
+              {submitError}
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Form */}
-        <div className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Company Information */}
           <Card>
             <CardHeader>
@@ -107,35 +383,45 @@ export default function CourierRegistration() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName">
+                  <Label htmlFor="name">
                     Company Name <span className="text-destructive">*</span>
                   </Label>
                   <Input
-                    id="companyName"
+                    id="name"
                     placeholder="Enter company name"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange("name", e.target.value)}
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="companyEmail">
+                  <Label htmlFor="company_email">
                     Company Email <span className="text-destructive">*</span>
                   </Label>
                   <Input
-                    id="companyEmail"
+                    id="company_email"
                     type="email"
                     placeholder="company@example.com"
+                    value={formData.company_email}
+                    onChange={(e) =>
+                      handleInputChange("company_email", e.target.value)
+                    }
                     required
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phoneNumber">
+                <Label htmlFor="company_phone">
                   Phone Number <span className="text-destructive">*</span>
                 </Label>
                 <Input
-                  id="phoneNumber"
+                  id="company_phone"
                   type="tel"
-                  placeholder="+977 XXXXXXXXXXX"
+                  placeholder="+977-XXXXXXXXXX"
+                  value={formData.company_phone}
+                  onChange={(e) =>
+                    handleInputChange("company_phone", e.target.value)
+                  }
                   required
                 />
               </div>
@@ -155,12 +441,16 @@ export default function CourierRegistration() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="addressLine">
+                <Label htmlFor="address_line">
                   Address Line <span className="text-destructive">*</span>
                 </Label>
                 <Input
-                  id="addressLine"
+                  id="address_line"
                   placeholder="Street address, building, floor"
+                  value={formData.address_line}
+                  onChange={(e) =>
+                    handleInputChange("address_line", e.target.value)
+                  }
                   required
                 />
               </div>
@@ -169,24 +459,33 @@ export default function CourierRegistration() {
                   <Label htmlFor="city">
                     City <span className="text-destructive">*</span>
                   </Label>
-                  <Input id="city" placeholder="Enter city" required />
+                  <Input
+                    id="city"
+                    placeholder="Enter city"
+                    value={formData.city}
+                    onChange={(e) => handleInputChange("city", e.target.value)}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="province">
+                  <Label htmlFor="state">
                     State/Province <span className="text-destructive">*</span>
                   </Label>
-                  <Select>
-                    <SelectTrigger id="province">
+                  <Select
+                    value={formData.state}
+                    onValueChange={(value) => handleInputChange("state", value)}
+                  >
+                    <SelectTrigger id="state">
                       <SelectValue placeholder="Select province" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="koshi">Koshi Province</SelectItem>
-                      <SelectItem value="madhesh">Madhesh Province</SelectItem>
-                      <SelectItem value="bagmati">Bagmati Province</SelectItem>
-                      <SelectItem value="gandaki">Gandaki Province</SelectItem>
-                      <SelectItem value="lumbini">Lumbini Province</SelectItem>
-                      <SelectItem value="karnali">Karnali Province</SelectItem>
-                      <SelectItem value="sudurpashchim">
+                      <SelectItem value="Koshi">Koshi Province</SelectItem>
+                      <SelectItem value="Madhesh">Madhesh Province</SelectItem>
+                      <SelectItem value="Bagmati">Bagmati Province</SelectItem>
+                      <SelectItem value="Gandaki">Gandaki Province</SelectItem>
+                      <SelectItem value="Lumbini">Lumbini Province</SelectItem>
+                      <SelectItem value="Karnali">Karnali Province</SelectItem>
+                      <SelectItem value="Sudurpashchim">
                         Sudurpashchim Province
                       </SelectItem>
                     </SelectContent>
@@ -195,12 +494,16 @@ export default function CourierRegistration() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="postalCode">
+                  <Label htmlFor="postal_code">
                     Postal Code <span className="text-destructive">*</span>
                   </Label>
                   <Input
-                    id="postalCode"
+                    id="postal_code"
                     placeholder="Enter postal code"
+                    value={formData.postal_code}
+                    onChange={(e) =>
+                      handleInputChange("postal_code", e.target.value)
+                    }
                     required
                   />
                 </div>
@@ -210,7 +513,7 @@ export default function CourierRegistration() {
                   </Label>
                   <Input
                     id="country"
-                    value="Nepal"
+                    value={formData.country}
                     disabled
                     className="bg-muted"
                   />
@@ -227,8 +530,8 @@ export default function CourierRegistration() {
                 <CardTitle>Document Upload</CardTitle>
               </div>
               <CardDescription>
-                Upload your company registration documents, PAN certificate, and
-                other relevant documents
+                Upload your company registration documents and PAN/VAT
+                certificate (both required)
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -238,8 +541,17 @@ export default function CourierRegistration() {
                   className="space-y-4 p-4 rounded-lg border bg-card relative"
                 >
                   <div className="flex items-center justify-between">
-                    <h3 className="font-medium">Document {index + 1}</h3>
-                    {documents.length > 1 && (
+                    <h3 className="font-medium">
+                      {doc.id === "1"
+                        ? "PAN/VAT Certificate"
+                        : doc.id === "2"
+                          ? "Company Registration"
+                          : `Additional Document ${index - 1}`}
+                      {(doc.id === "1" || doc.id === "2") && (
+                        <span className="text-destructive ml-1">*</span>
+                      )}
+                    </h3>
+                    {doc.id !== "1" && doc.id !== "2" && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -251,62 +563,108 @@ export default function CourierRegistration() {
                       </Button>
                     )}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor={`docNumber-${doc.id}`}>
-                        Document Number{" "}
-                        <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        id={`docNumber-${doc.id}`}
-                        placeholder="Enter document number"
-                        value={doc.documentNumber}
-                        onChange={(e) =>
-                          handleDocumentNumberChange(doc.id, e.target.value)
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor={`docUpload-${doc.id}`}>
-                        Upload Document{" "}
-                        <span className="text-destructive">*</span>
-                      </Label>
-                      <div className="relative">
-                        <Input
-                          id={`docUpload-${doc.id}`}
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          onChange={(e) =>
-                            handleFileChange(
-                              doc.id,
-                              e.target.files?.[0] || null,
-                            )
-                          }
-                          className="hidden"
-                        />
-                        <label
-                          htmlFor={`docUpload-${doc.id}`}
-                          className="flex items-center justify-center gap-2 h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-sm cursor-pointer hover:bg-accent transition-colors"
-                        >
-                          {doc.fileName ? (
-                            <>
-                              <FileText className="w-4 h-4 text-primary" />
-                              <span className="truncate text-primary">
-                                {doc.fileName}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="w-4 h-4 text-muted-foreground" />
-                              <span className="text-muted-foreground">
-                                Choose file (PDF, JPG, PNG)
-                              </span>
-                            </>
-                          )}
-                        </label>
+                  <div className="space-y-4">
+                    {doc.id === "1" || doc.id === "2" ? (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor={`docNumber-${doc.id}`}>
+                            Document Number{" "}
+                            <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            id={`docNumber-${doc.id}`}
+                            placeholder="Enter document number"
+                            value={doc.document_number}
+                            onChange={(e) =>
+                              handleDocumentNumberChange(doc.id, e.target.value)
+                            }
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor={`docUpload-${doc.id}`}>
+                            Upload Document{" "}
+                            <span className="text-destructive">*</span>
+                          </Label>
+                          <div className="relative">
+                            <Input
+                              key={`file-${doc.id}`}
+                              id={`docUpload-${doc.id}`}
+                              type="file"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              onChange={(e) =>
+                                handleFileChange(
+                                  doc.id,
+                                  e.target.files?.[0] || null,
+                                )
+                              }
+                              className="hidden"
+                            />
+                            <label
+                              htmlFor={`docUpload-${doc.id}`}
+                              className="flex items-center justify-center gap-2 h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-sm cursor-pointer hover:bg-accent transition-colors"
+                            >
+                              {doc.fileName ? (
+                                <>
+                                  <FileText className="w-4 h-4 text-primary" />
+                                  <span className="truncate text-primary">
+                                    {doc.fileName}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-4 h-4 text-muted-foreground" />
+                                  <span className="text-muted-foreground">
+                                    Choose file (PDF, JPG, PNG - Max 5MB)
+                                  </span>
+                                </>
+                              )}
+                            </label>
+                          </div>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label htmlFor={`docUpload-${doc.id}`}>
+                          Upload Document
+                        </Label>
+                        <div className="relative">
+                          <Input
+                            key={`file-${doc.id}`}
+                            id={`docUpload-${doc.id}`}
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            onChange={(e) =>
+                              handleFileChange(
+                                doc.id,
+                                e.target.files?.[0] || null,
+                              )
+                            }
+                            className="hidden"
+                          />
+                          <label
+                            htmlFor={`docUpload-${doc.id}`}
+                            className="flex items-center justify-center gap-2 h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-sm cursor-pointer hover:bg-accent transition-colors"
+                          >
+                            {doc.fileName ? (
+                              <>
+                                <FileText className="w-4 h-4 text-primary" />
+                                <span className="truncate text-primary">
+                                  {doc.fileName}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-4 h-4 text-muted-foreground" />
+                                <span className="text-muted-foreground">
+                                  Choose file (PDF, JPG, PNG - Max 5MB)
+                                </span>
+                              </>
+                            )}
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -326,18 +684,22 @@ export default function CourierRegistration() {
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-end pt-6">
             <Button
-              type="button"
-              variant="outline"
+              type="submit"
               size="lg"
               className="sm:w-auto"
+              disabled={isSubmitting}
             >
-              Save as Draft
-            </Button>
-            <Button type="submit" size="lg" className="sm:w-auto">
-              Submit Registration
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                "Submit Registration"
+              )}
             </Button>
           </div>
-        </div>
+        </form>
       </div>
 
       <Footer />

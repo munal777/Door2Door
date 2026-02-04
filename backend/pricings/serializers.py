@@ -28,6 +28,22 @@ class WeightSlabSerializer(serializers.ModelSerializer):
         if value > 50:
             raise serializers.ValidationError("Weight slab cannot exceed 50 kg")
         return value
+    
+    def validate_length(self, value):
+        if value and value > 250:
+            raise serializers.ValidationError("Length cannot exceed 250 cm")
+        return value
+    
+    def validate_width(self, value):
+        if value and value > 250:
+            raise serializers.ValidationError("Width cannot exceed 250 cm")
+        return value
+    
+    def validate_height(self, value):
+        if value and value > 250:
+            raise serializers.ValidationError("Height cannot exceed 250 cm")
+        return value
+
 
 
 class ServiceTypePricingSerializer(serializers.ModelSerializer):
@@ -218,6 +234,26 @@ class PriceEstimationSerializer(serializers.Serializer):
         ).exists():
             raise serializers.ValidationError(
                 {"weight": f"No weight slab available for {package_type} with weight {weight} kg"}
+            )
+        
+        # Validate dimensions if provided
+        length = data.get('length')
+        width = data.get('width')
+        height = data.get('height')
+        
+        if length and length > 250:
+            raise serializers.ValidationError(
+                {"length": "Length cannot exceed 250 cm"}
+            )
+        
+        if width and width > 250:
+            raise serializers.ValidationError(
+                {"width": "Width cannot exceed 250 cm"}
+            )
+        
+        if height and height > 250:
+            raise serializers.ValidationError(
+                {"height": "Height cannot exceed 250 cm"}
             )
         
         return data

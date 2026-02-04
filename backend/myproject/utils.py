@@ -1,5 +1,7 @@
 from rest_framework.response import Response
 from rest_framework import status
+from datetime import datetime
+
 
 def api_response(
     result=None,
@@ -16,3 +18,14 @@ def api_response(
         },
         status=status_code,
     )
+
+
+def format_datetime(dt):
+    """
+    Format datetime to a simple
+    """
+    if dt is None:
+        return None
+    if isinstance(dt, datetime):
+        return dt.strftime('%Y-%m-%d %H:%M:%S')
+    return dt

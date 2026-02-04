@@ -56,7 +56,7 @@ class ApproveCourierProviderView(generics.CreateAPIView):
                         'provider_name': provider.name,
                         'company_email': provider.company_email,
                         'admin_email': admin.email,
-                        'operational_status': str(provider.operational_status),
+                        'operational_status': provider.operational_status,
                         'message': result['message']
                     },
                     is_success=True,
@@ -73,7 +73,7 @@ class ApproveCourierProviderView(generics.CreateAPIView):
                         'provider_id': provider.id,
                         'provider_name': provider.name,
                         'company_email': provider.company_email,
-                        'operational_status': str(provider.operational_status),
+                        'operational_status': provider.operational_status,
                         'rejection_reason': rejection_reason,
                         'message': result['message']
                     },
@@ -82,8 +82,6 @@ class ApproveCourierProviderView(generics.CreateAPIView):
                 )
         
         except Exception as e:
-            import traceback
-            print(traceback.format_exc())  # Debug: print full traceback
             return api_response(
                 error_message=f'An error occurred: {str(e)}',
                 is_success=False,
