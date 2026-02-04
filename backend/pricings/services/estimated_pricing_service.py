@@ -115,21 +115,35 @@ class PricingEstimationService:
         """
         Get the service type pricing
         """
-        return ServiceTypePricing.objects.get(
+        service_pricing = ServiceTypePricing.objects.filter(
             service_type=service_type,
             is_active=True
-        )
+        ).first()
+        
+        if not service_pricing:
+            raise PricingEstimationError(
+                f"Service type '{service_type}' is not available or not active"
+            )
+        
+        return service_pricing
     
     @staticmethod
     def _get_location_pricing(city: str, state: str) -> LocationPricing:
         """
         Get the location pricing for a city and state
         """
-        return LocationPricing.objects.get(
+        location_pricing = LocationPricing.objects.filter(
             city__iexact=city.strip(),
             state__iexact=state.strip(),
             is_active=True
-        )
+        ).first()
+        
+        if not location_pricing:
+            raise PricingEstimationError(
+                f"Location '{city}, {state}' is not available or not active"
+            )
+        
+        return location_pricing
     
     @staticmethod
     def _calculate_base_price(

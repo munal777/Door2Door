@@ -104,6 +104,10 @@ class ServiceTypePricing(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_('created at'))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_('updated at'))
 
+    class Meta:
+        ordering = ['service_type']
+        unique_together = [['service_type']]
+
     def __str__(self):
         return f"{self.get_service_type_display()} - {self.price_multiplier}x"
 

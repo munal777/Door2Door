@@ -27,6 +27,10 @@ class WeightSlabSerializer(serializers.ModelSerializer):
     def validate_up_to_weight(self, value):
         if value > 50:
             raise serializers.ValidationError("Weight slab cannot exceed 50 kg")
+        
+        # Only check for duplicates during creation, not updates
+        if not self.instance and WeightSlab.objects.filter(up_to_weight=value).exists():
+            raise serializers.ValidationError("Weight slab with this value already exists.")
         return value
     
     def validate_length(self, value):

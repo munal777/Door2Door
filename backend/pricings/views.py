@@ -168,7 +168,6 @@ class ServiceTypePricingListCreateAPIView(generics.ListCreateAPIView):
         return api_response(
             result=serializer.data,
             is_success=True,
-            message="Service type pricing created successfully",
             status_code=status.HTTP_201_CREATED
         )
 
@@ -285,7 +284,7 @@ class LocationPricingListCreateAPIView(generics.ListCreateAPIView):
         
         serializer.save()
         return api_response(
-            result==serializer.data,
+            result=serializer.data,
             is_success=True,
             status_code=status.HTTP_201_CREATED
         )
@@ -305,7 +304,7 @@ class LocationPricingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         serializer = self.get_serializer(instance)
         
         return api_response(
-            data=serializer.data,
+            result=serializer.data,
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -326,7 +325,6 @@ class LocationPricingDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
         return api_response(
             result=serializer.data,
             is_success=True,
-            message="Location pricing updated successfully",
             status_code=status.HTTP_200_OK
         )
 
@@ -372,7 +370,7 @@ class LocationListAPIView(generics.ListAPIView):
         serializer = self.get_serializer(queryset, many=True)
         
         return api_response(
-            data=serializer.data,
+            result=serializer.data,
             is_success=True,
             status_code=status.HTTP_200_OK
         )
