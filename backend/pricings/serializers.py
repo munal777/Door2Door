@@ -30,6 +30,7 @@ class WeightSlabSerializer(serializers.ModelSerializer):
         return value
 
 
+
 class ServiceTypePricingSerializer(serializers.ModelSerializer):
     """
     Serializer for ServiceTypePricing model

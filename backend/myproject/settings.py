@@ -148,7 +148,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'myproject.authentication.JWTAuthenticationWithCourier',  # Custom JWT auth with request.courier
     ),
-    # 'EXCEPTION_HANDLER': 'myproject.exceptions.custom_exception_handler',
+    'EXCEPTION_HANDLER': 'myproject.exceptions.custom_exception_handler',
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.AllowAny',
     ),

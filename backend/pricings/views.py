@@ -44,7 +44,7 @@ class WeightSlabListCreateAPIView(generics.ListCreateAPIView):
         serializer = self.get_serializer(queryset, many=True)
         
         return api_response(
-            data=serializer.data,
+            result=serializer.data,
             is_success=True,
             status_code=status.HTTP_200_OK
         )
