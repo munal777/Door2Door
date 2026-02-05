@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Shield } from "lucide-react";
 import LoginForm from "@/components/LoginForm";
 import { authService } from "@/services/authService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function SystemAdminLogin() {
   const navigate = useNavigate();
