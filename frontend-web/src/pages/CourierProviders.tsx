@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminService } from "@/services/adminService";
 import type { CourierProvider } from "@/types/admin";
-import { authService } from "@/services/authService";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Card,
   CardContent,
@@ -35,37 +35,35 @@ import {
   CheckCircle,
   Clock,
   XCircle,
-  TrendingUp,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function CourierProviders() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, isAuthenticated, logout } = useAuth();
   const [providers, setProviders] = useState<CourierProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   useEffect(() => {
     // Check authentication
-    if (!authService.isAuthenticated()) {
+    if (!isAuthenticated) {
       navigate("/admin/login");
       return;
     }
 
-    const currentUser = authService.getCurrentUser();
     if (
-      !currentUser ||
-      (currentUser.user_type !== "admin" &&
-        currentUser.user_type !== "superadmin")
+      !user ||
+      (user.user_type !== "admin" && user.user_type !== "superadmin")
     ) {
-      authService.logout();
+      logout();
       navigate("/admin/login");
       return;
     }
 
     loadProviders();
-  }, [navigate, statusFilter]);
+  }, [navigate, statusFilter, isAuthenticated, user, logout]);
 
   const loadProviders = async () => {
     try {

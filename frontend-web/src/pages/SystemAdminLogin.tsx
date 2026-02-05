@@ -3,9 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Shield } from "lucide-react";
 import LoginForm from "@/components/LoginForm";
 import { authService } from "@/services/authService";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SystemAdminLogin() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,9 +26,11 @@ export default function SystemAdminLogin() {
           setError(
             "Access denied. This portal is for system administrators only.",
           );
-          authService.logout();
           return;
         }
+
+        // Store tokens and user data using auth context
+        login(user, response.Result.access, response.Result.refresh);
 
         // Redirect to admin dashboard
         navigate("/admin/dashboard");

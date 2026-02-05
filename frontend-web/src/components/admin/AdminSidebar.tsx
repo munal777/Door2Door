@@ -5,12 +5,11 @@ import {
   Building2,
   Settings,
   LogOut,
-  Shield,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { authService } from "@/services/authService";
+import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 
 interface SidebarItem {
@@ -23,6 +22,7 @@ interface SidebarItem {
 export default function AdminSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
 
   const sidebarItems: SidebarItem[] = [
@@ -44,7 +44,7 @@ export default function AdminSidebar() {
   ];
 
   const handleLogout = () => {
-    authService.logout();
+    logout();
     navigate("/admin/login");
   };
 
@@ -65,7 +65,6 @@ export default function AdminSidebar() {
             </div>
           </div>
         )}
-        
       </div>
 
       {/* Toggle Button */}

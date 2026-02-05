@@ -12,13 +12,16 @@ export const authService = {
       credentials
     );
 
-    // Store tokens if login successful
-    if (response.data.IsSuccess && response.data.Result) {
-      localStorage.setItem('access_token', response.data.Result.access);
-      localStorage.setItem('refresh_token', response.data.Result.refresh);
-      localStorage.setItem('user', JSON.stringify(response.data.Result.user));
-    }
+    return response.data;
+  },
 
+  /**
+   * Refresh access token using refresh token
+   */
+  refreshToken: async (refreshToken: string): Promise<{ access: string; refresh?: string }> => {
+    const response = await api.post('/api/token/refresh/', {
+      refresh: refreshToken,
+    });
     return response.data;
   },
 

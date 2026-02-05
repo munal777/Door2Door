@@ -168,32 +168,48 @@ export default function CourierProviderDetail() {
   const getStatusBadge = (status: string) => {
     const statusMap: Record<
       string,
-      { label: string; variant: any; icon: any }
+      { label: string; variant: any; className: string }
     > = {
       under_review: {
         label: "Under Review",
         variant: "secondary",
-        icon: Clock,
+        className:
+          "bg-amber-100 text-amber-700 hover:bg-amber-100 border-amber-200",
       },
       pending_documents: {
         label: "Pending Documents",
         variant: "outline",
-        icon: AlertCircle,
+        className:
+          "bg-orange-50 text-orange-600 hover:bg-orange-50 border-orange-300",
       },
-      active: { label: "Active", variant: "default", icon: CheckCircle },
-      suspended: { label: "Suspended", variant: "destructive", icon: XCircle },
-      inactive: { label: "Inactive", variant: "secondary", icon: XCircle },
+      active: {
+        label: "Active",
+        variant: "default",
+        className:
+          "bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200",
+      },
+      suspended: {
+        label: "Suspended",
+        variant: "destructive",
+        className: "bg-red-100 text-red-700 hover:bg-red-100 border-red-200",
+      },
+      inactive: {
+        label: "Inactive",
+        variant: "secondary",
+        className:
+          "bg-slate-100 text-slate-600 hover:bg-slate-100 border-slate-200",
+      },
     };
 
     const statusInfo = statusMap[status] || {
       label: status,
       variant: "secondary",
-      icon: Clock,
+      className:
+        "bg-slate-100 text-slate-600 hover:bg-slate-100 border-slate-200",
     };
-    const Icon = statusInfo.icon;
+
     return (
-      <Badge variant={statusInfo.variant} className="gap-1">
-        <Icon className="h-3 w-3" />
+      <Badge variant={statusInfo.variant} className={statusInfo.className}>
         {statusInfo.label}
       </Badge>
     );
@@ -261,18 +277,16 @@ export default function CourierProviderDetail() {
               </div>
               <div className="flex gap-3">
                 <Button
+                  className="cursor-pointer"
                   variant="destructive"
                   onClick={() => setShowRejectDialog(true)}
                   disabled={processing}
                 >
-                  <XCircle className="h-4 w-4 mr-2" />
                   Reject
                 </Button>
-                <Button onClick={handleApprove} disabled={processing}>
-                  {processing ? (
+                <Button className="cursor-pointer" onClick={handleApprove} disabled={processing}>
+                  {processing ?? (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <CheckCircle className="h-4 w-4 mr-2" />
                   )}
                   Approve
                 </Button>
