@@ -4,6 +4,7 @@ import CourierRegistration from "@/pages/CourierRegistration";
 import SystemAdminLogin from "@/pages/SystemAdminLogin";
 import AdminLayout from "@/layouts/AdminLayout";
 import AdminDashboard from "@/pages/AdminDashboard";
+import AdminSettings from "@/pages/AdminSettings";
 import CourierProviders from "@/pages/CourierProviders";
 import CourierProviderDetail from "@/pages/CourierProviderDetail";
 import PricingManagement from "@/pages/PricingManagement";
@@ -31,6 +32,10 @@ export const router = createBrowserRouter([
       {
         path: "dashboard",
         element: <AdminDashboard />,
+      },
+      {
+        path: "settings",
+        element: <AdminSettings />,
       },
       {
         path: "providers",
