@@ -33,5 +33,9 @@ export const API_CONFIG = {
     SEND_OTP: '/accounts/auth/send-otp/',
     VALIDATE_OTP: '/accounts/auth/validate-otp/',
     CHANGE_PASSWORD: '/accounts/auth/change-password/',
+    
+    // Pricing endpoints
+    ESTIMATE_PRICE: '/pricings/estimate/',
+    LOCATIONS: '/pricings/locations/',
   },
 };

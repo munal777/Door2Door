@@ -34,8 +34,7 @@ export default function HomeScreen() {
   };
 
   const handleEstimatePrice = () => {
-    Alert.alert("Estimate Price", "Price calculator coming soon");
-    // TODO: Navigate to price estimation screen
+    router.push("/pricing/estimate");
   };
 
   const handleCreateShipment = () => {

@@ -273,4 +273,3 @@ class LocationListSerializer(serializers.Serializer):
     """
     city = serializers.CharField()
     state = serializers.CharField()
-    area_type = serializers.CharField()
