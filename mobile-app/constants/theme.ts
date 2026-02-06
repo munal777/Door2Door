@@ -1,53 +1,90 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * Door2Door Mobile App Theme
+ * Colors aligned with web app's indigo/purple brand theme
  */
 
 import { Platform } from 'react-native';
 
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
+// Door2Door Brand Colors - Indigo/Purple Theme (matching web app)
 export const Colors = {
-  light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
-  dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
-  },
+  // Base colors
+  text: '#252525', // foreground
+  background: '#FFFFFF',
+  
+  // Primary brand color - Indigo-600
+  primary: '#4F46E5',
+  primaryForeground: '#FFFFFF',
+  
+  // Secondary
+  secondary: '#F5F3FF', // Indigo-50
+  secondaryForeground: '#374151',
+  
+  // Accent
+  accent: '#F5F3FF',
+  accentForeground: '#4F46E5',
+  
+  // Muted
+  muted: '#F9FAFB',
+  mutedForeground: '#9CA3AF',
+  
+  // Destructive
+  destructive: '#EF4444',
+  destructiveForeground: '#FFFFFF',
+  
+  // Border and input
+  border: '#E5E7EB',
+  input: '#E5E7EB',
+  ring: '#4F46E5',
+  
+  // Card
+  card: '#FFFFFF',
+  cardForeground: '#252525',
+  
+  // Tab bar
+  tabIconDefault: '#9CA3AF',
+  tabIconSelected: '#4F46E5',
+  tint: '#4F46E5',
+  icon: '#9CA3AF',
+};
+
+export const Spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+};
+
+export const BorderRadius = {
+  sm: 8,
+  md: 10,
+  lg: 12,
+  xl: 16,
+  full: 9999,
+};
+
+export const FontSizes = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+    sans: 'System',
+    mono: 'Courier New',
   },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
+  android: {
+    sans: 'Roboto',
     mono: 'monospace',
   },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+  default: {
+    sans: 'system-ui',
+    mono: 'monospace',
   },
 });
