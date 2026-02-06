@@ -242,7 +242,7 @@ class PriceEstimationSerializer(serializers.Serializer):
             is_active=True
         ).exists():
             raise serializers.ValidationError(
-                {"weight": f"No weight slab available for {package_type} with total weight {total_weight} kg (weight: {weight} kg × quantity: {quantity})"}
+                {"weight": f"No weight slab available for {package_type} with total weight {total_weight} kg"}
             )
         
         # Validate dimensions if provided

@@ -52,7 +52,7 @@ api.interceptors.response.use(
       // Skip refresh for login and refresh endpoints
       if (
         originalRequest.url?.includes('/auth/login/') ||
-        originalRequest.url?.includes('/auth/token/refresh/')
+        originalRequest.url?.includes('/token/refresh/')
       ) {
         return Promise.reject(error);
       }
@@ -87,7 +87,7 @@ api.interceptors.response.use(
       try {
         // Call refresh token endpoint
         const response = await axios.post(
-          `${API_BASE_URL}/api/token/refresh/`,
+          `${API_BASE_URL}/token/refresh/`,
           { refresh: refreshToken }
         );
 

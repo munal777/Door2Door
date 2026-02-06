@@ -39,10 +39,11 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 class UserRegisrationSerializer(serializers.ModelSerializer):
+    confirm_password = serializers.CharField(write_only=True, required=True)
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'first_name', 'last_name', 'phone_number', 'password']
+        fields = ['id', 'email', 'first_name', 'last_name', 'phone_number', 'password', 'confirm_password']
         read_only_fields = ['id']
         extra_kwargs = {
             'password': {'write_only': True, 'required': True}
@@ -153,10 +154,24 @@ class UserRegisrationSerializer(serializers.ModelSerializer):
         
         return value
 
+    def validate(self, attrs):
+        """
+        Validate that password and confirm_password match.
+        """
+        password = attrs.get('password')
+        confirm_password = attrs.get('confirm_password')
+        
+        if password != confirm_password:
+            raise serializers.ValidationError({"confirm_password": "Passwords do not match."})
+        
+        return attrs
+
     def create(self, validated_data):
         """
         Create and return a new user instance with hashed password.
         """
+        # Remove confirm_password as it's not needed after validation
+        validated_data.pop('confirm_password', None)
         password = validated_data.pop('password')
         user = User.objects.create_user(
             password=password,
@@ -230,12 +245,29 @@ class ValidateOTPSerializer(serializers.Serializer):
 
 class ChangePasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
-    password = serializers.CharField()
+    password = serializers.CharField(write_only=True)
+    confirm_password = serializers.CharField(write_only=True)
+
+    def validate_password(self, value):
+        """
+        Validate password strength using Django's built-in validators.
+        """
+        try:
+            validate_password(value)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError(list(e.messages))
+        
+        return value
 
     def validate(self, attrs):
         email = attrs.get("email")
         password = attrs.get("password")
+        confirm_password = attrs.get("confirm_password")
         verified_key = f"otp_verified:{email}"
+
+        # Check if passwords match
+        if password != confirm_password:
+            raise serializers.ValidationError({"confirm_password": "Passwords do not match."})
 
         if not cache.get(verified_key):
             raise serializers.ValidationError("OTP not verified or expired.")
