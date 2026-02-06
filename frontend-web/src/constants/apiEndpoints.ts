@@ -23,4 +23,20 @@ export const API_ENDPOINTS = {
       APPROVE: (id: number) => `/accounts/provider/${id}/approve/`,
     },
   },
+
+  // Pricing endpoints
+  PRICINGS: {
+    WEIGHT_SLABS: {
+      LIST: '/pricings/admin/weight-slabs/',
+      DETAIL: (id: number) => `/pricings/admin/weight-slabs/${id}/`,
+    },
+    SERVICE_TYPES: {
+      LIST: '/pricings/admin/service-types/',
+      DETAIL: (id: number) => `/pricings/admin/service-types/${id}/`,
+    },
+    LOCATIONS: {
+      LIST: '/pricings/admin/locations/',
+      DETAIL: (id: number) => `/pricings/admin/locations/${id}/`,
+    },
+  },
 } as const;

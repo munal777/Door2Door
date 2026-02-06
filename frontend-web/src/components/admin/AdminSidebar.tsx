@@ -7,6 +7,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -35,6 +36,11 @@ export default function AdminSidebar() {
       title: "Courier Providers",
       icon: Building2,
       path: "/admin/providers",
+    },
+    {
+      title: "Pricing",
+      icon: DollarSign,
+      path: "/admin/pricing",
     },
     {
       title: "Settings",
