@@ -1,30 +1,29 @@
 import { useEffect } from "react";
 import { useNavigate, Outlet } from "react-router-dom";
 import AdminSidebar from "@/components/admin/AdminSidebar";
-import { authService } from "@/services/authService";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const { user, isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     // Check authentication
-    if (!authService.isAuthenticated()) {
+    if (!isAuthenticated) {
       navigate("/admin/login");
       return;
     }
 
-    // Get current user
-    const currentUser = authService.getCurrentUser();
+    // Check if user has admin privileges
     if (
-      !currentUser ||
-      (currentUser.user_type !== "admin" &&
-        currentUser.user_type !== "superadmin")
+      !user ||
+      (user.user_type !== "admin" && user.user_type !== "superadmin")
     ) {
-      authService.logout();
+      logout();
       navigate("/admin/login");
       return;
     }
-  }, [navigate]);
+  }, [navigate, isAuthenticated, user, logout]);
 
   return (
     <div className="flex h-screen bg-gradient-to-br from-slate-50 to-slate-100">

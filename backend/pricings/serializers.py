@@ -19,14 +19,16 @@ class WeightSlabSerializer(serializers.ModelSerializer):
             'height',
             'extra_charge',
             'is_active',
-            'created_at',
-            'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def validate_up_to_weight(self, value):
         if value > 50:
             raise serializers.ValidationError("Weight slab cannot exceed 50 kg")
+        
+        # Only check for duplicates during creation, not updates
+        if not self.instance and WeightSlab.objects.filter(up_to_weight=value).exists():
+            raise serializers.ValidationError("Weight slab with this value already exists.")
         return value
     
     def validate_length(self, value):
@@ -59,10 +61,8 @@ class ServiceTypePricingSerializer(serializers.ModelSerializer):
             'estimated_delivery_hours',
             'price_multiplier',
             'is_active',
-            'created_at',
-            'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def validate_price_multiplier(self, value):
         if value < Decimal('0.1'):
@@ -92,10 +92,8 @@ class LocationPricingSerializer(serializers.ModelSerializer):
             'base_price',
             'price_multiplier',
             'is_active',
-            'created_at',
-            'updated_at',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def validate_base_price(self, value):
         if value > Decimal('100.00'):
@@ -133,6 +131,11 @@ class PriceEstimationSerializer(serializers.Serializer):
         decimal_places=2,
         min_value=Decimal('0.01')
     )
+    quantity = serializers.IntegerField(
+        min_value=1,
+        default=1,
+        required=False
+    )
     length = serializers.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -167,17 +170,21 @@ class PriceEstimationSerializer(serializers.Serializer):
     def validate(self, data):
         # Validate weight based on service type
         weight = data.get('weight')
+        quantity = data.get('quantity', 1)
         service_type = data.get('service_type')
         
+        # Calculate total weight
+        total_weight = weight * quantity
+        
         if service_type == 'express':
-            if weight > 25:
+            if total_weight > 25:
                 raise serializers.ValidationError(
-                    {"weight": "Express delivery cannot exceed 25 kg"}
+                    {"weight": f"Express delivery cannot exceed 25 kg (you have {total_weight} kg with quantity {quantity})"}
                 )
         elif service_type == 'standard':
-            if weight > 50:
+            if total_weight > 50:
                 raise serializers.ValidationError(
-                    {"weight": "Standard delivery cannot exceed 50 kg"}
+                    {"weight": f"Standard delivery cannot exceed 50 kg (you have {total_weight} kg with quantity {quantity})"}
                 )
         
         # Validate pickup location exists
@@ -226,14 +233,16 @@ class PriceEstimationSerializer(serializers.Serializer):
         # Validate weight slab exists for package type
         package_type = data.get('package_type')
         weight = data.get('weight')
+        quantity = data.get('quantity', 1)
+        total_weight = weight * quantity
         
         if not WeightSlab.objects.filter(
             package_type=package_type,
-            up_to_weight__gte=weight,
+            up_to_weight__gte=total_weight,
             is_active=True
         ).exists():
             raise serializers.ValidationError(
-                {"weight": f"No weight slab available for {package_type} with weight {weight} kg"}
+                {"weight": f"No weight slab available for {package_type} with total weight {total_weight} kg"}
             )
         
         # Validate dimensions if provided
@@ -264,4 +273,3 @@ class LocationListSerializer(serializers.Serializer):
     """
     city = serializers.CharField()
     state = serializers.CharField()
-    area_type = serializers.CharField()

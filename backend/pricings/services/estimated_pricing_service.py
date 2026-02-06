@@ -23,6 +23,7 @@ class PricingEstimationService:
         delivery_city: str,
         delivery_state: str,
         service_type: str,
+        quantity: int = 1,
         length: Optional[Decimal] = None,
         width: Optional[Decimal] = None,
         height: Optional[Decimal] = None,
@@ -31,8 +32,11 @@ class PricingEstimationService:
         Calculate the estimated price for a delivery
         """
         
+        # Calculate total weight based on quantity
+        total_weight = weight * quantity
+        
         weight_slab = PricingEstimationService._get_weight_slab(
-            package_type, weight, length, width, height
+            package_type, total_weight, length, width, height
         )
         service_pricing = PricingEstimationService._get_service_pricing(service_type)
         pickup_location = PricingEstimationService._get_location_pricing(
@@ -63,6 +67,9 @@ class PricingEstimationService:
         # Response
         return {
             "total_price": total_price,
+            "quantity": quantity,
+            "weight_per_item": float(weight),
+            "total_weight": float(total_weight),
         }
     
     @staticmethod
@@ -86,27 +93,29 @@ class PricingEstimationService:
         
         # Validate dimensions if provided (this is the service's unique responsibility)
         if length and width and height:
-            if not weight_slab.validate_dimensions(length, width, height):
-                # Try to find a larger slab that fits the dimensions
-                larger_slab = WeightSlab.objects.filter(
-                    package_type=package_type,
-                    up_to_weight__gte=weight,
-                    is_active=True,
-                    length__gte=length,
-                    width__gte=width,
-                    height__gte=height,
-                ).order_by('up_to_weight').first()
-                
-                if larger_slab:
-                    return larger_slab
-                
-                # Provide detailed error about dimension limits
-                max_dims = f"{weight_slab.length}x{weight_slab.width}x{weight_slab.height} cm" if weight_slab.length else "not set"
-                raise PricingEstimationError(
-                    f"Package dimensions ({length}x{width}x{height} cm) exceed "
-                    f"the maximum allowed dimensions for this weight category. "
-                    f"Maximum dimensions: {max_dims}"
-                )
+            user_volume = length * width * height
+            
+            # Try to find a slab that fits both weight and volume
+            # Get all slabs that can accommodate the weight
+            available_slabs = WeightSlab.objects.filter(
+                package_type=package_type,
+                up_to_weight__gte=weight,
+                is_active=True,
+            ).order_by('up_to_weight')
+            
+            # Find the first slab that fits the volume
+            for slab in available_slabs:
+                if slab.validate_dimensions(length, width, height):
+                    return slab
+            
+            # If no slab fits, provide detailed error about volume limits
+            max_volume = weight_slab.volume if weight_slab.volume else "not set"
+            max_dims = f"{weight_slab.length}×{weight_slab.width}×{weight_slab.height} cm" if weight_slab.length else "not set"
+            raise PricingEstimationError(
+                f"Package volume ({length}×{width}×{height} cm = {user_volume:.2f} cm³) exceeds "
+                f"the maximum allowed volume for all available weight categories. "
+                f"Smallest category volume: {max_volume} cm³ (from {max_dims})"
+            )
         
         return weight_slab
     
@@ -115,21 +124,35 @@ class PricingEstimationService:
         """
         Get the service type pricing
         """
-        return ServiceTypePricing.objects.get(
+        service_pricing = ServiceTypePricing.objects.filter(
             service_type=service_type,
             is_active=True
-        )
+        ).first()
+        
+        if not service_pricing:
+            raise PricingEstimationError(
+                f"Service type '{service_type}' is not available or not active"
+            )
+        
+        return service_pricing
     
     @staticmethod
     def _get_location_pricing(city: str, state: str) -> LocationPricing:
         """
         Get the location pricing for a city and state
         """
-        return LocationPricing.objects.get(
+        location_pricing = LocationPricing.objects.filter(
             city__iexact=city.strip(),
             state__iexact=state.strip(),
             is_active=True
-        )
+        ).first()
+        
+        if not location_pricing:
+            raise PricingEstimationError(
+                f"Location '{city}, {state}' is not available or not active"
+            )
+        
+        return location_pricing
     
     @staticmethod
     def _calculate_base_price(
