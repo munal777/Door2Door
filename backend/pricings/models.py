@@ -68,15 +68,19 @@ class WeightSlab(models.Model):
         return None
 
     def validate_dimensions(self, user_length, user_width, user_height):
+        """Validate dimensions based on total volume instead of individual sides"""
         if not (self.length and self.width and self.height):
             return True  # No dimension limits set
         
         if not (user_length and user_width and user_height):
             return True  # User didn't provide dimensions
         
-        return (user_length <= self.length and 
-                user_width <= self.width and 
-                user_height <= self.height)
+        # Calculate volumes
+        slab_volume = self.volume  # length × width × height
+        user_volume = user_length * user_width * user_height
+        
+        # Check if user's volume is within the slab's volume limit
+        return user_volume <= slab_volume
 
 
 class ServiceTypePricing(models.Model):

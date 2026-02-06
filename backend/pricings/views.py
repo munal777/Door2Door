@@ -399,6 +399,7 @@ class PriceEstimationAPIView(APIView):
             estimation = PricingEstimationService.estimate_price(
                 package_type=data['package_type'],
                 weight=data['weight'],
+                quantity=data.get('quantity', 1),
                 pickup_city=data['pickup_city'],
                 pickup_state=data['pickup_state'],
                 delivery_city=data['delivery_city'],
