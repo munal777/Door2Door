@@ -3,6 +3,8 @@ from rest_framework import serializers
 
 from accounts.models.invitation import RiderInvitation
 from accounts.models.provider import CourierProvider
+from accounts.models.user import User
+from myproject.utils import format_datetime
 
 
 class SendRiderInvitationSerializer(serializers.Serializer):
@@ -22,6 +24,13 @@ class SendRiderInvitationSerializer(serializers.Serializer):
         if not courier_provider:
             raise serializers.ValidationError("Courier provider not found in context.")
         
+        # Check if email already exists in User model
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError(
+                "This email is already registered in the system. "
+                "The user may already have an account."
+            )
+        
         # Check for existing pending invitation
         existing_invitation = RiderInvitation.objects.filter(
             courier_provider=courier_provider,
@@ -33,7 +42,7 @@ class SendRiderInvitationSerializer(serializers.Serializer):
         if existing_invitation:
             raise serializers.ValidationError(
                 f"An active invitation already exists for this email. "
-                f"It will expire at {existing_invitation.expires_at.strftime('%Y-%m-%d %H:%M:%S')}."
+                f"It will expire at {format_datetime(existing_invitation.expires_at)}."
             )
         
         return value
@@ -73,15 +82,15 @@ class RiderInvitationDetailSerializer(serializers.ModelSerializer):
     courier_name = serializers.CharField(source='courier_provider.name', read_only=True)
     invited_by_name = serializers.SerializerMethodField()
     time_remaining_hours = serializers.SerializerMethodField()
-    is_valid = serializers.SerializerMethodField()
+    invited_at = serializers.SerializerMethodField()
+    expires_at = serializers.SerializerMethodField()
+    accepted_at = serializers.SerializerMethodField()
 
     class Meta:
         model = RiderInvitation
         fields = [
-            'id', 'rider_email', 'courier_name', 'invitation_token',
-            'status', 'invited_at', 'expires_at', 'accepted_at',
-            'invited_by_name', 'time_remaining_hours', 'is_valid',
-            'created_at', 'updated_at'
+            'id', 'rider_email', 'status', 'invited_at', 'expires_at', 
+            'accepted_at', 'invited_by_name', 'time_remaining_hours',
         ]
         read_only_fields = fields
 
@@ -96,12 +105,19 @@ class RiderInvitationDetailSerializer(serializers.ModelSerializer):
         if obj.is_expired:
             return 0
         time_remaining = obj.time_remaining
-        return round(time_remaining.total_seconds() / 3600, 2)
-
-    def get_is_valid(self, obj):
-        """Check if invitation is valid"""
-        return obj.is_valid()
-
+        return round(time_remaining.total_seconds() // 3600, 2)
+    
+    def get_invited_at(self, obj):
+        """Format invited_at datetime"""
+        return format_datetime(obj.invited_at)
+    
+    def get_expires_at(self, obj):
+        """Format expires_at datetime"""
+        return format_datetime(obj.expires_at)
+    
+    def get_accepted_at(self, obj):
+        """Format accepted_at datetime"""
+        return format_datetime(obj.accepted_at)
 
 class RiderInvitationListSerializer(serializers.ModelSerializer):
     """
@@ -110,6 +126,8 @@ class RiderInvitationListSerializer(serializers.ModelSerializer):
     """
     invited_by_name = serializers.SerializerMethodField()
     time_remaining_hours = serializers.SerializerMethodField()
+    invited_at = serializers.SerializerMethodField()
+    expires_at = serializers.SerializerMethodField()
 
     class Meta:
         model = RiderInvitation
@@ -117,7 +135,6 @@ class RiderInvitationListSerializer(serializers.ModelSerializer):
             'id', 'rider_email', 'status', 'invited_at',
             'expires_at', 'invited_by_name', 'time_remaining_hours'
         ]
-        read_only_fields = fields
 
     def get_invited_by_name(self, obj):
         """Get name of the person who sent invitation"""
@@ -130,4 +147,12 @@ class RiderInvitationListSerializer(serializers.ModelSerializer):
         if obj.is_expired:
             return 0
         time_remaining = obj.time_remaining
-        return round(time_remaining.total_seconds() / 3600, 2)
+        return round(time_remaining.total_seconds() // 3600, 2)
+    
+    def get_invited_at(self, obj):
+        """Format invited_at datetime"""
+        return format_datetime(obj.invited_at)
+    
+    def get_expires_at(self, obj):
+        """Format expires_at datetime"""
+        return format_datetime(obj.expires_at)

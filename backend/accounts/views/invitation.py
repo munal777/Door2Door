@@ -48,7 +48,7 @@ class SendRiderInvitationView(generics.CreateAPIView):
                 invitation = serializer.save()
                 
                 # Send invitation email
-                email_sent = rider_invitation_email(invitation)
+                email_sent = rider_invitation_email.enqueue(invitation.id)
                 
                 if not email_sent:
                     # If email fails, delete the invitation

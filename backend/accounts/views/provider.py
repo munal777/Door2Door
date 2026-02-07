@@ -1,11 +1,4 @@
-"""
-Courier Provider Views
-Public and provider-specific views
-"""
 from rest_framework import status, generics, permissions
-from rest_framework.decorators import api_view, permission_classes
-
-from django.shortcuts import get_object_or_404
 
 from myproject.utils import api_response
 
