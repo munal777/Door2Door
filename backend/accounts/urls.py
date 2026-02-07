@@ -42,7 +42,7 @@ urlpatterns = [
     path('provider/<int:pk>/', CourierProviderDetailView.as_view(), name='provider-detail'),
     path('provider/<int:provider_id>/approve/', ApproveCourierProviderView.as_view(), name='provider-approve'),
     
-    # Rider Invitation URLs (NEW)
+    # Rider Invitation URLs
     path('invitations/send/', SendRiderInvitationView.as_view(), name='send-rider-invitation'),
     path('invitations/', RiderInvitationListView.as_view(), name='rider-invitation-list'),
     path('invitations/<int:pk>/', RiderInvitationDetailView.as_view(), name='rider-invitation-detail'),

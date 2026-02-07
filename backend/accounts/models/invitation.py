@@ -10,7 +10,6 @@ from .provider import CourierProvider
 class RiderInvitation(models.Model):
     """
     Invitation model for rider registration.
-    Provider admins send invitations to riders via email with a unique token.
     Invitation is valid for 72 hours.
     """
 
