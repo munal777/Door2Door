@@ -57,7 +57,6 @@ class PricingEstimationService:
         service_multiplier = service_pricing.price_multiplier
         
         # Final price calculation
-        # Formula: ((base_price + weight_charge) * location_multiplier) * service_multiplier
         subtotal = (base_price + weight_charge) * location_multiplier
         total_price = subtotal * service_multiplier
         
@@ -90,6 +89,13 @@ class PricingEstimationService:
             up_to_weight__gte=weight,
             is_active=True
         ).order_by('up_to_weight').first()
+
+        # Check if weight slab exists
+        if not weight_slab:
+            raise PricingEstimationError(
+                f"No pricing configured for {package_type} with weight {weight} kg. "
+                f"Please contact support to add pricing for this weight category."
+            )
         
         # Validate dimensions if provided (this is the service's unique responsibility)
         if length and width and height:

@@ -2,7 +2,6 @@ from rest_framework import serializers
 from decimal import Decimal
 from django.db import transaction
 from .models import Order, OrderTracking
-from accounts.models import CourierProvider
 from pricings.services import PricingEstimationService, PricingEstimationError
 
 
@@ -179,7 +178,6 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
             'width',
             'height',
             'package_description',
-            'package_value',
             
             # Service
             'service_type',

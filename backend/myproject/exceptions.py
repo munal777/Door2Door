@@ -11,11 +11,23 @@ def custom_exception_handler(exc, context):
         # Extract code and message
         code = getattr(exc, "default_code", "error")
         
-        # Handle dict or list
+        # Handle different response data formats
         if isinstance(response.data, dict):
-            message = response.data.get("detail", str(response.data))
+            # If there's a "detail" key, use it directly
+            if "detail" in response.data:
+                message = response.data["detail"]
+            else:
+                # For ValidationError with field-specific errors, extract clean messages
+                message = {}
+                for key, value in response.data.items():
+                    if isinstance(value, list):
+                        # Extract string from ErrorDetail objects in list
+                        message[key] = [str(item) for item in value]
+                    else:
+                        # Extract string from single ErrorDetail object
+                        message[key] = str(value)
         elif isinstance(response.data, list):
-            message = " ".join([str(item) for item in response.data])
+            message = [str(item) for item in response.data]
         else:
             message = str(response.data)
             

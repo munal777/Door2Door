@@ -45,9 +45,8 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
         detail_serializer = ManualOrderDetailSerializer(order)
         
         return api_response(
-            data=detail_serializer.data,
+            result=detail_serializer.data,
             is_success=True,
-            message="Manual order created successfully",
             status_code=status.HTTP_201_CREATED
         )
     
