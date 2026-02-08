@@ -18,8 +18,6 @@ from myproject.permissions import HasOrderManagementPermission
 class ManualOrderCreateAPIView(generics.CreateAPIView):
     """
     Create manual order for walk-in customers at courier office
-    
-    Permissions: Courier Staff with order management permission
     """
     serializer_class = ManualOrderCreateSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
@@ -68,15 +66,7 @@ class ManualOrderListAPIView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     
     def get_queryset(self):
-        user = self.request.user
-        
-        # Get courier provider
-        if hasattr(user, 'courier_provider'):
-            courier_provider = user.courier_provider
-        elif hasattr(user, 'courier_staff'):
-            courier_provider = user.courier_staff.courier_provider
-        else:
-            return Order.objects.none()
+        courier_provider = self.request.courier
         
         # Base queryset - only manual orders for this courier
         queryset = Order.objects.filter(
@@ -121,17 +111,10 @@ class ManualOrderListAPIView(generics.ListAPIView):
     
     def list(self, request, *args, **kwargs):
         queryset = self.get_queryset()
-        
-        # Pagination
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
-        
         serializer = self.get_serializer(queryset, many=True)
         
         return api_response(
-            data=serializer.data,
+            result=serializer.data,
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -148,15 +131,7 @@ class ManualOrderDetailAPIView(generics.RetrieveAPIView):
     lookup_field = 'order_number'
     
     def get_queryset(self):
-        user = self.request.user
-        
-        # Get courier provider
-        if hasattr(user, 'courier_provider'):
-            courier_provider = user.courier_provider
-        elif hasattr(user, 'courier_staff'):
-            courier_provider = user.courier_staff.courier_provider
-        else:
-            return Order.objects.none()
+        courier_provider = self.request.courier
         
         return Order.objects.filter(
             courier_provider=courier_provider,
@@ -180,7 +155,7 @@ class ManualOrderDetailAPIView(generics.RetrieveAPIView):
         response_data['tracking_history'] = tracking_serializer.data
         
         return api_response(
-            data=response_data,
+            result=response_data,
             is_success=True,
             status_code=status.HTTP_200_OK
         )
@@ -195,18 +170,7 @@ class UpdateOrderPaymentStatusAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     
     def patch(self, request, order_number):
-        # Get courier provider
-        user = request.user
-        if hasattr(user, 'courier_provider'):
-            courier_provider = user.courier_provider
-        elif hasattr(user, 'courier_staff'):
-            courier_provider = user.courier_staff.courier_provider
-        else:
-            return api_response(
-                is_success=False,
-                error_message="Unauthorized access",
-                status_code=status.HTTP_403_FORBIDDEN
-            )
+        courier_provider = request.courier
         
         # Get order
         try:
@@ -239,15 +203,14 @@ class UpdateOrderPaymentStatusAPIView(APIView):
             order=order,
             status=order.status,
             description=f"Payment status updated to {order.get_payment_status_display()}",
-            updated_by=user.courier_staff if hasattr(user, 'courier_staff') else None,
+            updated_by=request.user.courier_staff if hasattr(request.user, 'courier_staff') else None,
         )
         
         serializer = ManualOrderDetailSerializer(order)
         
         return api_response(
-            data=serializer.data,
+            result=serializer.data,
             is_success=True,
-            message="Payment status updated successfully",
             status_code=status.HTTP_200_OK
         )
 
@@ -261,19 +224,7 @@ class OrderStatsAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     
     def get(self, request):
-        user = request.user
-        
-        # Get courier provider
-        if hasattr(user, 'courier_provider'):
-            courier_provider = user.courier_provider
-        elif hasattr(user, 'courier_staff'):
-            courier_provider = user.courier_staff.courier_provider
-        else:
-            return api_response(
-                is_success=False,
-                error_message="Unauthorized access",
-                status_code=status.HTTP_403_FORBIDDEN
-            )
+        courier_provider = request.courier
         
         # Get manual orders stats
         manual_orders = Order.objects.filter(
@@ -302,7 +253,7 @@ class OrderStatsAPIView(APIView):
         }
         
         return api_response(
-            data=stats,
+            result=stats,
             is_success=True,
             status_code=status.HTTP_200_OK
         )
