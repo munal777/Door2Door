@@ -39,4 +39,23 @@ export const API_ENDPOINTS = {
       DETAIL: (id: number) => `/pricings/admin/locations/${id}/`,
     },
   },
+
+  // Orders endpoints
+  ORDERS: {
+    MANUAL: {
+      CREATE: '/orders/manual/',
+      LIST: '/orders/manual/list/',
+      DETAIL: (orderNumber: string) => `/orders/manual/${orderNumber}/`,
+    },
+    PAYMENT: (orderNumber: string) => `/orders/${orderNumber}/payment/`,
+    STATS: '/orders/stats/',
+  },
+
+  // Invitations endpoints
+  INVITATIONS: {
+    SEND: '/accounts/invitations/send/',
+    LIST: '/accounts/invitations/',
+    DETAIL: (id: number) => `/accounts/invitations/${id}/`,
+    REVOKE: (id: number) => `/accounts/invitations/${id}/revoke/`,
+  },
 } as const;
