@@ -79,7 +79,7 @@ class RiderInvitationDetailSerializer(serializers.ModelSerializer):
     """
     Detailed serializer for rider invitation.
     """
-    courier_name = serializers.CharField(source='courier_provider.name', read_only=True)
+    # courier_name = serializers.CharField(source='courier_provider.name', read_only=True)
     invited_by_name = serializers.SerializerMethodField()
     time_remaining_hours = serializers.SerializerMethodField()
     invited_at = serializers.SerializerMethodField()
