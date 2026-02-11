@@ -1,6 +1,8 @@
 import { createBrowserRouter } from "react-router-dom";
 import Home from "@/pages/Home";
+import NotFound from "@/pages/NotFound";
 import AdminLayout from "@/layouts/AdminLayout";
+import CourierLayout from "@/layouts/CourierLayout";
 
 // System Admin Pages
 import SystemAdminLogin from "@/pages/system-admin/Login";
@@ -16,6 +18,9 @@ import LocationPricingForm from "@/pages/system-admin/LocationPricingForm";
 // Courier Pages
 import CourierLogin from "@/pages/courier/Login";
 import CourierRegistration from "@/pages/courier/Registration";
+import CourierDashboard from "@/pages/courier/CourierDashboard";
+import OrdersPage from "@/pages/courier/OrdersPage";
+import InvitationsPage from "@/pages/courier/InvitationsPage";
 
 export const router = createBrowserRouter([
   {
@@ -29,6 +34,28 @@ export const router = createBrowserRouter([
   {
     path: "/courier/login",
     element: <CourierLogin />,
+  },
+  {
+    path: "/courier",
+    element: <CourierLayout />,
+    children: [
+      {
+        index: true,
+        element: <CourierDashboard />,
+      },
+      {
+        path: "dashboard",
+        element: <CourierDashboard />,
+      },
+      {
+        path: "orders",
+        element: <OrdersPage />,
+      },
+      {
+        path: "invitations",
+        element: <InvitationsPage />,
+      },
+    ],
   },
   {
     path: "/admin/login",
@@ -83,5 +110,9 @@ export const router = createBrowserRouter([
         element: <LocationPricingForm />,
       },
     ],
+  },
+  {
+    path: "*",
+    element: <NotFound />,
   },
 ]);

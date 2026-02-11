@@ -1,0 +1,136 @@
+import { useState } from "react";
+import { invitationService } from "@/services/invitationService";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, AlertCircle, CheckCircle2, Mail } from "lucide-react";
+import type { SendInvitationData } from "@/types/invitation";
+
+interface SendInvitationFormProps {
+  onSuccess?: () => void;
+}
+
+export default function SendInvitationForm({
+  onSuccess,
+}: SendInvitationFormProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const [formData, setFormData] = useState<SendInvitationData>({
+    rider_email: "",
+  });
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(false);
+    setIsLoading(true);
+
+    try {
+      const result = await invitationService.sendInvitation(formData);
+      setSuccess(true);
+      setSuccessMessage(result.message);
+
+      // Reset form
+      setFormData({
+        rider_email: "",
+      });
+
+      if (onSuccess) {
+        setTimeout(() => {
+          onSuccess();
+        }, 1500);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to send invitation",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Card className="shadow-sm">
+      <CardHeader className="space-y-2">
+        <CardTitle>Send Rider Invitation</CardTitle>
+        <CardDescription>
+          Invite a new rider to join your courier service
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="pt-6">
+        {error && (
+          <Alert className="mb-6 border-red-200 bg-red-50">
+            <AlertCircle className="h-4 w-4 text-red-600" />
+            <AlertDescription className="text-red-700">
+              {error}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {success && (
+          <Alert className="mb-6 border-green-200 bg-green-50">
+            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-green-700">
+              {successMessage || "Invitation sent successfully!"}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="rider_email">Rider Email *</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Input
+                id="rider_email"
+                name="rider_email"
+                type="email"
+                value={formData.rider_email}
+                onChange={handleInputChange}
+                className="pl-10"
+                placeholder="rider@example.com"
+                required
+              />
+            </div>
+            <p className="text-sm text-gray-500">
+              The rider will receive an invitation email with a registration
+              link that expires in 72 hours.
+            </p>
+          </div>
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Sending Invitation...
+              </>
+            ) : (
+              <>
+                <Mail className="mr-2 h-4 w-4" />
+                Send Invitation
+              </>
+            )}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
