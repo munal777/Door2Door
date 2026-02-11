@@ -1,16 +1,26 @@
 import { createBrowserRouter } from "react-router-dom";
 import Home from "@/pages/Home";
-import CourierRegistration from "@/pages/CourierRegistration";
-import SystemAdminLogin from "@/pages/SystemAdminLogin";
+import NotFound from "@/pages/NotFound";
 import AdminLayout from "@/layouts/AdminLayout";
-import AdminDashboard from "@/pages/AdminDashboard";
-import AdminSettings from "@/pages/AdminSettings";
-import CourierProviders from "@/pages/CourierProviders";
-import CourierProviderDetail from "@/pages/CourierProviderDetail";
-import PricingManagement from "@/pages/PricingManagement";
-import WeightSlabForm from "@/pages/WeightSlabForm";
-import ServiceTypeForm from "@/pages/ServiceTypeForm";
-import LocationPricingForm from "@/pages/LocationPricingForm";
+import CourierLayout from "@/layouts/CourierLayout";
+
+// System Admin Pages
+import SystemAdminLogin from "@/pages/system-admin/Login";
+import AdminDashboard from "@/pages/system-admin/Dashboard";
+import AdminSettings from "@/pages/system-admin/Settings";
+import CourierProviders from "@/pages/system-admin/CourierProviders";
+import CourierProviderDetail from "@/pages/system-admin/CourierProviderDetail";
+import PricingManagement from "@/pages/system-admin/PricingManagement";
+import WeightSlabForm from "@/pages/system-admin/WeightSlabForm";
+import ServiceTypeForm from "@/pages/system-admin/ServiceTypeForm";
+import LocationPricingForm from "@/pages/system-admin/LocationPricingForm";
+
+// Courier Pages
+import CourierLogin from "@/pages/courier/Login";
+import CourierRegistration from "@/pages/courier/Registration";
+import CourierDashboard from "@/pages/courier/CourierDashboard";
+import OrdersPage from "@/pages/courier/OrdersPage";
+import InvitationsPage from "@/pages/courier/InvitationsPage";
 
 export const router = createBrowserRouter([
   {
@@ -20,6 +30,32 @@ export const router = createBrowserRouter([
   {
     path: "/register-courier",
     element: <CourierRegistration />,
+  },
+  {
+    path: "/courier/login",
+    element: <CourierLogin />,
+  },
+  {
+    path: "/courier",
+    element: <CourierLayout />,
+    children: [
+      {
+        index: true,
+        element: <CourierDashboard />,
+      },
+      {
+        path: "dashboard",
+        element: <CourierDashboard />,
+      },
+      {
+        path: "orders",
+        element: <OrdersPage />,
+      },
+      {
+        path: "invitations",
+        element: <InvitationsPage />,
+      },
+    ],
   },
   {
     path: "/admin/login",
@@ -74,5 +110,9 @@ export const router = createBrowserRouter([
         element: <LocationPricingForm />,
       },
     ],
+  },
+  {
+    path: "*",
+    element: <NotFound />,
   },
 ]);

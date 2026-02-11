@@ -2,8 +2,8 @@ from rest_framework import serializers
 from decimal import Decimal
 from django.db import transaction
 from .models import Order, OrderTracking
-from accounts.models import CourierProvider
 from pricings.services import PricingEstimationService, PricingEstimationError
+from myproject.utils import format_datetime
 
 
 class ManualOrderCreateSerializer(serializers.ModelSerializer):
@@ -144,6 +144,11 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
     
     courier_provider_name = serializers.CharField(source='courier_provider.name', read_only=True)
     created_by_name = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
+    updated_at = serializers.SerializerMethodField()
+    confirmed_at = serializers.SerializerMethodField()
+    picked_up_at = serializers.SerializerMethodField()
+    delivered_at = serializers.SerializerMethodField()
     
     class Meta:
         model = Order
@@ -179,7 +184,6 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
             'width',
             'height',
             'package_description',
-            'package_value',
             
             # Service
             'service_type',
@@ -210,6 +214,21 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
         if obj.created_by:
             return obj.created_by.user.get_full_name() or obj.created_by.user.username
         return None
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+    
+    def get_updated_at(self, obj):
+        return format_datetime(obj.updated_at)
+    
+    def get_confirmed_at(self, obj):
+        return format_datetime(obj.confirmed_at)
+    
+    def get_picked_up_at(self, obj):
+        return format_datetime(obj.picked_up_at)
+    
+    def get_delivered_at(self, obj):
+        return format_datetime(obj.delivered_at)
 
 
 class OrderTrackingSerializer(serializers.ModelSerializer):
@@ -217,6 +236,7 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
     Serializer for order tracking history
     """
     updated_by_name = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
     
     class Meta:
         model = OrderTracking
@@ -236,3 +256,6 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
         if obj.updated_by:
             return obj.updated_by.user.get_full_name() or obj.updated_by.user.username
         return None
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
