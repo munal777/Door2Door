@@ -265,8 +265,7 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
             <AlertDialogTitle>Revoke Invitation?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to revoke the invitation for{" "}
-              <strong>{selectedInvitation?.rider_name}</strong> (
-              {selectedInvitation?.rider_email})? This action cannot be undone.
+              <strong>{selectedInvitation?.rider_email}</strong>? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
