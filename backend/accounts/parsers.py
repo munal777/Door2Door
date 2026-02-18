@@ -1,9 +1,4 @@
-"""
-Custom parsers for handling nested multipart/form-data with file uploads.
-"""
 from rest_framework.parsers import MultiPartParser, DataAndFiles
-from django.http import QueryDict
-
 
 class NestedMultipartParser(MultiPartParser):
     """
@@ -39,31 +34,43 @@ class NestedMultipartParser(MultiPartParser):
     
     def _add_nested_field(self, data_dict, key, value, is_file=False):
         """
-        Convert 'documents[0][field_name]' to nested dict/list structure.
+        Convert nested field notation to nested dict/list structure.
         
-        Examples:
-            'documents[0][document_type]' -> data_dict['documents'][0]['document_type']
-            'items[2][name]' -> data_dict['items'][2]['name']
+        Supports both object and array notation:
+            'user[email]' -> data_dict['user']['email']  (object)
+            'documents[0][document_type]' -> data_dict['documents'][0]['document_type']  (array)
         """
-        # Parse field name: documents[0][document_type]
+        # Parse field name: user[email] or documents[0][document_type]
         parts = key.replace(']', '').split('[')
         
-        if len(parts) < 3:
+        if len(parts) == 2:
+            # Object notation: user[email]
+            object_name = parts[0]  # 'user'
+            field_name = parts[1]   # 'email'
+            
+            # Initialize dict if not exists
+            if object_name not in data_dict:
+                data_dict[object_name] = {}
+            
+            # Set the value
+            data_dict[object_name][field_name] = value
+            
+        elif len(parts) == 3:
+            # Array notation: documents[0][document_type]
+            list_name = parts[0]  # 'documents'
+            index = int(parts[1])  # 0
+            field_name = parts[2]  # 'document_type'
+            
+            # Initialize list if not exists
+            if list_name not in data_dict:
+                data_dict[list_name] = []
+            
+            # Extend list if needed
+            while len(data_dict[list_name]) <= index:
+                data_dict[list_name].append({})
+            
+            # Set the value
+            data_dict[list_name][index][field_name] = value
+        else:
             # Not a nested field, treat as regular
             data_dict[key] = value
-            return
-        
-        list_name = parts[0]  # 'documents'
-        index = int(parts[1])  # 0
-        field_name = parts[2]  # 'document_type'
-        
-        # Initialize list if not exists
-        if list_name not in data_dict:
-            data_dict[list_name] = []
-        
-        # Extend list if needed
-        while len(data_dict[list_name]) <= index:
-            data_dict[list_name].append({})
-        
-        # Set the value
-        data_dict[list_name][index][field_name] = value
