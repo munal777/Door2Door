@@ -3,9 +3,7 @@ from django.utils import timezone
 from django.utils.crypto import get_random_string
 from rest_framework import serializers
 
-from accounts.models.provider import CourierProvider, CourierStaff
-from accounts.models.document import DocumentVerification
-from accounts.models.user import User
+from accounts.models import CourierProvider, CourierStaff, DocumentVerification, User, Rider
 from accounts.tasks import send_approval_email, send_rejection_email
 from myproject.utils import format_datetime
 
@@ -157,3 +155,63 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
     def get_updated_at(self, obj):
         """Format updated_at to simple datetime"""
         return format_datetime(obj.updated_at)
+
+
+
+class CourierRiderApprovalSerializer(serializers.Serializer):
+    """
+    Serializer for admin to approve/reject courier rider registration.
+    """
+    
+    action = serializers.ChoiceField(choices=['approve', 'reject'])
+    rejection_reason = serializers.CharField(required=False, allow_blank=True)
+
+    def validate(self, data):
+        """Ensure rejection reason is provided when rejecting"""
+        if data['action'] == 'reject' and not data.get('rejection_reason'):
+            raise serializers.ValidationError({
+                'rejection_reason': 'Rejection reason is required when rejecting.'
+            })
+        return data
+
+    @transaction.atomic
+    def approve_rider(self, rider, admin_user):
+
+        # Update all pending documents to approved
+        rider.documents.filter(
+            status=DocumentVerification.VerificationStatus.PENDING
+        ).update(
+            status=DocumentVerification.VerificationStatus.APPROVED,
+            verified_by=admin_user,
+            verified_at=timezone.now()
+        )
+
+        # Update operational status
+        rider.operational_status = Rider.OperationalStatus.ACTIVE
+        rider.save()
+
+        return {
+            'message': 'Courier Rider registration approved successfully.',
+        }
+
+    @transaction.atomic
+    def reject_rider(self, rider, admin_user, rejection_reason):
+        
+         # Update all pending documents to rejected
+        rider.documents.filter(
+            status=DocumentVerification.VerificationStatus.PENDING
+        ).update(
+            status=DocumentVerification.VerificationStatus.REJECTED,
+            verified_by=admin_user,
+            verified_at=timezone.now(),
+            rejection_reason=rejection_reason
+        )
+
+        # Update operational status
+        rider.operational_status = Rider.OperationalStatus.SUSPENDED
+        rider.save()
+
+        return {
+            'message': 'Courier Rider registration rejected.',
+        }
+
