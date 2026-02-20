@@ -217,3 +217,79 @@ class CourierRiderApprovalSerializer(serializers.Serializer):
             'message': 'Courier Rider registration rejected.',
         }
 
+
+class RiderAdminDetailSerializer(serializers.ModelSerializer):
+    """Detailed serializer for courier rider with document information (Admin view)"""
+    
+    documents = serializers.SerializerMethodField()
+    is_verified = serializers.ReadOnlyField()
+    user_details = serializers.SerializerMethodField()
+    company_details = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
+    updated_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Rider
+        fields = [
+            'id',
+            'user_details',
+            'company_details',
+            'date_of_birth',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'vehicle_type',
+            'vehicle_number',
+            'vehicle_model',
+            'vehicle_color',
+            'operational_status',
+            'is_verified',
+            'profile_photo',
+            'documents',
+            'created_at',
+            'updated_at',
+        ]
+    
+    def get_user_details(self, obj):
+        """Get user information"""
+        return {
+            'id': obj.user.id,
+            'email': obj.user.email,
+            'first_name': obj.user.first_name,
+            'last_name': obj.user.last_name,
+            'full_name': f"{obj.user.first_name} {obj.user.last_name}",
+            'phone_number': obj.user.phone_number,
+            'is_active': obj.user.is_active,
+            'is_verified': obj.user.is_verified,
+        }
+    
+    def get_company_details(self, obj):
+        """Get company information"""
+        return {
+            'id': obj.company.id,
+            'name': obj.company.name,
+            'company_email': obj.company.company_email,
+            'company_phone': obj.company.company_phone,
+        }
+    
+    def get_documents(self, obj):
+        """Get all documents with their verification status"""
+        documents = obj.documents.all()
+        return [{
+            'id': doc.id,
+            'document_type': doc.document_type,
+            'document_number': doc.document_number,
+            'uploaded_file': self.context.get('request').build_absolute_uri(doc.uploaded_file.url) if doc.uploaded_file else None,
+            'status': doc.status,
+            'uploaded_at': format_datetime(doc.uploaded_at),
+            'verified_at': format_datetime(doc.verified_at),
+            'rejection_reason': doc.rejection_reason if doc.status == 'rejected' else None,
+        } for doc in documents]
+    
+    def get_created_at(self, obj):
+        """Format created_at to simple datetime"""
+        return format_datetime(obj.created_at)
+    
+    def get_updated_at(self, obj):
+        """Format updated_at to simple datetime"""
+        return format_datetime(obj.updated_at)
+
