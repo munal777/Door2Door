@@ -220,7 +220,6 @@ class RiderDetailSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source='user.email', read_only=True)
     phone_number = serializers.CharField(source='user.phone_number', read_only=True)
     company_name = serializers.CharField(source='company.name', read_only=True)
-    documents_count = serializers.SerializerMethodField()
     
     class Meta:
         model = Rider
@@ -229,9 +228,8 @@ class RiderDetailSerializer(serializers.ModelSerializer):
             'emergency_contact_name', 'emergency_contact_phone',
             'vehicle_type', 'vehicle_number', 'vehicle_model', 'vehicle_color',
             'operational_status', 'availability_status',
-            'documents_count', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def get_documents_count(self, obj):
         """Get count of submitted documents"""
