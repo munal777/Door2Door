@@ -243,7 +243,6 @@ class RiderAdminDetailSerializer(serializers.ModelSerializer):
             'vehicle_color',
             'operational_status',
             'is_verified',
-            'profile_photo',
             'documents',
             'created_at',
             'updated_at',

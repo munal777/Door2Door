@@ -126,6 +126,15 @@ class RiderRegistrationSerializer(serializers.Serializer):
             )
         
         return value
+    
+    def validate_vehicle_number(self, value):
+        if Rider.objects.filter(vehicle_number=value).exists():
+            raise serializers.ValidationError(
+                "Vehicle number already registered."
+            )
+        
+        return value
+
 
     def validate(self, data):
         """Cross-field validation"""
@@ -139,6 +148,17 @@ class RiderRegistrationSerializer(serializers.Serializer):
             if age > 70:
                 raise serializers.ValidationError({
                     'date_of_birth': "Invalid date of birth."
+                })
+        
+        # Email validation - must match invitation email
+        invitation = self.context.get('invitation')
+        if invitation:
+            user_email = data['user'].get("email")
+            if user_email != invitation.rider_email:
+                raise serializers.ValidationError({
+                    'user': {
+                        'email': f"Email must match the invitation email: {invitation.rider_email}"
+                    }
                 })
         
         return data
@@ -157,15 +177,6 @@ class RiderRegistrationSerializer(serializers.Serializer):
         
         if not invitation:
             raise serializers.ValidationError("Invitation not found in context.")
-        
-        # Verify email matches invitation
-        provided_email = user_data.get('email')
-        if provided_email != invitation.rider_email:
-            raise serializers.ValidationError({
-                'user': {
-                    'email': f"Email must match the invitation email: {invitation.rider_email}"
-                }
-            })
         
         # Get courier company from invitation
         courier = invitation.courier_provider
@@ -209,7 +220,6 @@ class RiderDetailSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source='user.email', read_only=True)
     phone_number = serializers.CharField(source='user.phone_number', read_only=True)
     company_name = serializers.CharField(source='company.name', read_only=True)
-    documents_count = serializers.SerializerMethodField()
     
     class Meta:
         model = Rider
@@ -218,9 +228,8 @@ class RiderDetailSerializer(serializers.ModelSerializer):
             'emergency_contact_name', 'emergency_contact_phone',
             'vehicle_type', 'vehicle_number', 'vehicle_model', 'vehicle_color',
             'operational_status', 'availability_status',
-            'documents_count', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = ['id']
     
     def get_documents_count(self, obj):
         """Get count of submitted documents"""
