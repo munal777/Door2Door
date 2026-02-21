@@ -73,9 +73,6 @@ class CourierProvider(models.Model):
         help_text=_("Maximum number of riders allowed (subscription tier limit)")
     )
     
-    # Note: Rider registration is now handled via invitation system
-    # See RiderInvitation model for the new approach
-    
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

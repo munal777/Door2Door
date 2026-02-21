@@ -192,7 +192,6 @@ class RiderRegistrationSerializer(serializers.Serializer):
                     document_type=doc_data['document_type'],
                     document_number=doc_data.get('document_number', ''),
                     uploaded_file=doc_data['uploaded_file'],
-                    uploaded_by=user_instance,
                     status=DocumentVerification.VerificationStatus.PENDING
                 )
         

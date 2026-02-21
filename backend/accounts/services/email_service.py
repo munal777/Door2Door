@@ -107,9 +107,6 @@ def send_provider_approval_email(courier_provider, admin_email, admin_password):
             <h3>Next Steps:</h3>
             <ol>
                 <li>Log in to your admin dashboard using the credentials above</li>
-                <li>Complete your company profile</li>
-                <li>Generate registration keys for your riders</li>
-                <li>Start onboarding your delivery riders</li>
             </ol>
             
             <p style="margin-top: 30px;">If you have any questions or need assistance, please contact our support team.</p>
@@ -390,24 +387,7 @@ def send_otp_email_service(email, otp_code):
     </head>
     <body>
         <div class="header">
-            <h1>🔐 Verification Code</h1>
-        </div>
-        <div class="content">
-            <p>Hello,</p>
-            
-            <p>You have requested a verification code for your Door2Door account.</p>
-            
-            <div class="otp-box">
-                <p style="margin: 0; color: #666;">Your verification code is:</p>
-                <div class="otp-code">{otp_code}</div>
-                <p style="margin: 10px 0 0 0; color: #666; font-size: 14px;">Valid for 10 minutes</p>
-            </div>
-            
-            <p>Please enter this code to complete your verification process.</p>
-            
-            <div class="warning">
-                <strong>⚠️ Security Notice:</strong>
-                Verification Code</h1>
+            <h1>Verification OTP Code</h1>
         </div>
         <div class="content">
             <p>Hello,</p>
@@ -427,10 +407,10 @@ def send_otp_email_service(email, otp_code):
                 <ul style="margin: 10px 0;">
                     <li>Never share this code with anyone</li>
                     <li>Door2Door staff will never ask for your OTP</li>
-                    <li>This code expires in 10 minutes</li>
+                    <li>This code expires in 5 minutes</li>
                 </ul>
             </div>
-            
+
             <p>If you didn't request this code, please ignore this email or contact our support team.</p>
             
             <p>Best regards,<br>
@@ -461,7 +441,7 @@ def send_otp_email_service(email, otp_code):
     SECURITY NOTICE:
     - Never share this code with anyone
     - Door2Door staff will never ask for your OTP
-    - This code expires in 10 minutes
+    - This code expires in 5 minutes
     
     If you didn't request this code, please ignore this email or contact our support team.
     

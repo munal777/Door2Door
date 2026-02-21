@@ -14,6 +14,9 @@ from accounts.views.admin import (
     ApproveCourierProviderView,
     CourierProviderListView,
     CourierProviderDetailView,
+    ApproveCourierRiderView,
+    RiderListView,
+    RiderDetailView,
 )
 from accounts.views.rider import (
     RiderRegistrationView,
@@ -41,6 +44,11 @@ urlpatterns = [
     path('provider/', CourierProviderListView.as_view(), name='provider-list'),
     path('provider/<int:pk>/', CourierProviderDetailView.as_view(), name='provider-detail'),
     path('provider/<int:provider_id>/approve/', ApproveCourierProviderView.as_view(), name='provider-approve'),
+    
+    # Admin endpoints for managing riders
+    path('admin/riders/', RiderListView.as_view(), name='admin-rider-list'),
+    path('admin/riders/<int:pk>/', RiderDetailView.as_view(), name='admin-rider-detail'),
+    path('admin/riders/<int:rider_id>/approve/', ApproveCourierRiderView.as_view(), name='admin-rider-approve'),
     
     # Rider Invitation URLs
     path('invitations/send/', SendRiderInvitationView.as_view(), name='send-rider-invitation'),

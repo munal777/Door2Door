@@ -9,7 +9,7 @@ from accounts.serializers.rider import (
     RiderRegistrationSerializer,
     RiderDetailSerializer,
 )
-
+from accounts.parsers import NestedMultipartParser
 
 class RiderRegistrationView(generics.CreateAPIView):
     """
@@ -18,6 +18,7 @@ class RiderRegistrationView(generics.CreateAPIView):
     """
     serializer_class = RiderRegistrationSerializer
     permission_classes = [AllowAny]
+    parser_classes = [NestedMultipartParser]
 
     def create(self, request, *args, **kwargs):
         """Handle rider registration"""
