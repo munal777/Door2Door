@@ -191,6 +191,7 @@ class CourierRiderApprovalSerializer(serializers.Serializer):
         rider.save()
 
         return {
+            'rider': rider,
             'message': 'Courier Rider registration approved successfully.',
         }
 
@@ -212,6 +213,7 @@ class CourierRiderApprovalSerializer(serializers.Serializer):
         rider.save()
 
         return {
+            'rider': rider,
             'message': 'Courier Rider registration rejected.',
         }
 

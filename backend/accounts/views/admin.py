@@ -4,10 +4,11 @@ from django.shortcuts import get_object_or_404
 from myproject.permissions import IsSystemAdmin
 from myproject.utils import api_response
 
-from accounts.models.provider import CourierProvider
+from accounts.models import CourierProvider, Rider
 from accounts.serializers.admin import (
     CourierProviderApprovalSerializer,
-    CourierProviderDetailSerializer
+    CourierProviderDetailSerializer,
+    CourierRiderApprovalSerializer
 )
 
 
@@ -141,3 +142,79 @@ class CourierProviderDetailView(generics.RetrieveAPIView):
             is_success=True,
             status_code=status.HTTP_200_OK
         )
+
+
+class ApproveCourierRiderView(generics.CreateAPIView):
+    """
+    API endpoint for admin to approve/reject courier rider registration.
+    """
+    permission_classes = [IsSystemAdmin]
+    serializer_class = CourierRiderApprovalSerializer
+
+    def create(self, request, *args, **kwargs):
+        rider_id = self.kwargs.get('rider_id')
+        rider = get_object_or_404(Rider, id=rider_id)
+        
+        # Check if rider is in correct status
+        if rider.operational_status not in [
+            Rider.OperationalStatus.UNDER_REVIEW,
+            Rider.OperationalStatus.PENDING_DOCUMENTS
+        ]:
+            return api_response(
+                error_message=f'Cannot process rider with status: {rider.operational_status}',
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        serializer = self.get_serializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return api_response(
+                error_message=serializer.errors,
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        action = serializer.validated_data['action']
+        
+        try:
+            if action == 'approve':
+                result = serializer.approve_rider(rider, request.user)
+                rider_obj = result['rider']
+                
+                return api_response(
+                    result={
+                        'rider_id': rider_obj.id,
+                        'rider_name': f"{rider_obj.user.first_name} {rider_obj.user.last_name}",
+                        'email': rider_obj.user.email,
+                        'operational_status': rider_obj.operational_status,
+                        'message': result['message']
+                    },
+                    is_success=True,
+                    status_code=status.HTTP_200_OK
+                )
+            
+            elif action == 'reject':
+                rejection_reason = serializer.validated_data.get('rejection_reason', '')
+                result = serializer.reject_rider(rider, request.user, rejection_reason)
+                rider_obj = result['rider']
+                
+                return api_response(
+                    result={
+                        'rider_id': rider_obj.id,
+                        'rider_name': f"{rider_obj.user.first_name} {rider_obj.user.last_name}",
+                        'email': rider_obj.user.email,
+                        'operational_status': rider_obj.operational_status,
+                        'rejection_reason': rejection_reason,
+                        'message': result['message']
+                    },
+                    is_success=True,
+                    status_code=status.HTTP_200_OK
+                )
+        
+        except Exception as e:
+            return api_response(
+                error_message=f'An error occurred: {str(e)}',
+                is_success=False,
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
