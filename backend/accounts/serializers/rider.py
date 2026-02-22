@@ -8,7 +8,6 @@ from rest_framework import serializers
 
 from accounts.models.rider import Rider
 from accounts.models.invitation import RiderInvitation
-from accounts.models.provider import CourierProvider
 from accounts.models.document import DocumentVerification
 from .auth import UserRegisrationSerializer
 

@@ -22,6 +22,11 @@ export const API_ENDPOINTS = {
       DETAIL: (id: number) => `/accounts/provider/${id}/`,
       APPROVE: (id: number) => `/accounts/provider/${id}/approve/`,
     },
+    RIDERS: {
+      LIST: '/accounts/admin/riders/',
+      DETAIL: (id: number) => `/accounts/admin/riders/${id}/`,
+      APPROVE: (id: number) => `/accounts/admin/riders/${id}/approve/`,
+    },
   },
 
   // Pricing endpoints

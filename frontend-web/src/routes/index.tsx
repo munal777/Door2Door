@@ -10,6 +10,8 @@ import AdminDashboard from "@/pages/system-admin/Dashboard";
 import AdminSettings from "@/pages/system-admin/Settings";
 import CourierProviders from "@/pages/system-admin/CourierProviders";
 import CourierProviderDetail from "@/pages/system-admin/CourierProviderDetail";
+import CourierRiders from "@/pages/system-admin/CourierRiders";
+import CourierRiderDetail from "@/pages/system-admin/CourierRiderDetail";
 import PricingManagement from "@/pages/system-admin/PricingManagement";
 import WeightSlabForm from "@/pages/system-admin/WeightSlabForm";
 import ServiceTypeForm from "@/pages/system-admin/ServiceTypeForm";
@@ -80,6 +82,14 @@ export const router = createBrowserRouter([
       {
         path: "providers/:providerId",
         element: <CourierProviderDetail />,
+      },
+      {
+        path: "riders",
+        element: <CourierRiders />,
+      },
+      {
+        path: "riders/:riderId",
+        element: <CourierRiderDetail />,
       },
       {
         path: "pricing",

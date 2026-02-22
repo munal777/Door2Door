@@ -34,7 +34,6 @@ import {
   Clock,
   Loader2,
   Users,
-  AlertCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -243,48 +242,59 @@ export default function CourierProviderDetail() {
     provider.operational_status === "pending_documents";
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl">
+    <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 max-w-7xl">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3 sm:gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate("/admin/providers")}
+            className="mt-1"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold">{provider.name}</h1>
-            <p className="text-muted-foreground mt-1">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold truncate">
+              {provider.name}
+            </h1>
+            <p className="text-muted-foreground mt-1 text-sm sm:text-base">
               Provider Details & Verification
             </p>
           </div>
         </div>
-        {getStatusBadge(provider.operational_status)}
+        <div className="w-full sm:w-auto">
+          {getStatusBadge(provider.operational_status)}
+        </div>
       </div>
 
       {/* Action Buttons */}
       {canApproveReject && (
         <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold mb-1">Action Required</h3>
-                <p className="text-sm text-muted-foreground">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex-1">
+                <h3 className="font-semibold mb-1 text-sm sm:text-base">
+                  Action Required
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground">
                   Review the provider information and take appropriate action
                 </p>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
                 <Button
-                  className="cursor-pointer"
+                  className="cursor-pointer w-full sm:w-auto"
                   variant="destructive"
                   onClick={() => setShowRejectDialog(true)}
                   disabled={processing}
                 >
                   Reject
                 </Button>
-                <Button className="cursor-pointer" onClick={handleApprove} disabled={processing}>
+                <Button
+                  className="cursor-pointer w-full sm:w-auto"
+                  onClick={handleApprove}
+                  disabled={processing}
+                >
                   {processing ?? (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   )}
@@ -298,40 +308,48 @@ export default function CourierProviderDetail() {
 
       {/* Company Information */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
             <Building2 className="h-5 w-5" />
             Company Information
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-4">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 p-4 sm:p-6 pt-0">
+          <div className="space-y-3 md:space-y-4">
             <div>
-              <Label className="text-muted-foreground">Company Name</Label>
-              <p className="font-medium">{provider.name}</p>
+              <Label className="text-muted-foreground text-xs sm:text-sm">
+                Company Name
+              </Label>
+              <p className="font-medium text-sm sm:text-base wrap-break-word">
+                {provider.name}
+              </p>
             </div>
             <div>
-              <Label className="text-muted-foreground flex items-center gap-2">
+              <Label className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm">
                 <Mail className="h-4 w-4" />
                 Email
               </Label>
-              <p className="font-medium">{provider.company_email}</p>
+              <p className="font-medium text-sm sm:text-base break-all">
+                {provider.company_email}
+              </p>
             </div>
             <div>
-              <Label className="text-muted-foreground flex items-center gap-2">
+              <Label className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm">
                 <Phone className="h-4 w-4" />
                 Phone
               </Label>
-              <p className="font-medium">{provider.company_phone}</p>
+              <p className="font-medium text-sm sm:text-base">
+                {provider.company_phone}
+              </p>
             </div>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3 md:space-y-4">
             <div>
-              <Label className="text-muted-foreground flex items-center gap-2">
+              <Label className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm">
                 <MapPin className="h-4 w-4" />
                 Address
               </Label>
-              <p className="font-medium">
+              <p className="font-medium text-sm sm:text-base wrap-break-word">
                 {provider.address_line}
                 <br />
                 {provider.city}, {provider.state} {provider.postal_code}
@@ -340,11 +358,11 @@ export default function CourierProviderDetail() {
               </p>
             </div>
             <div>
-              <Label className="text-muted-foreground flex items-center gap-2">
+              <Label className="text-muted-foreground flex items-center gap-2 text-xs sm:text-sm">
                 <Users className="h-4 w-4" />
                 Riders
               </Label>
-              <p className="font-medium">
+              <p className="font-medium text-sm sm:text-base">
                 {provider.total_riders} / {provider.max_riders} riders
               </p>
             </div>
@@ -354,38 +372,40 @@ export default function CourierProviderDetail() {
 
       {/* Documents */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
             <FileText className="h-5 w-5" />
             Submitted Documents
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-xs sm:text-sm">
             Verify all documents before approving the provider
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3 md:space-y-4 p-4 sm:p-6 pt-0">
           {provider.documents.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">
+            <p className="text-muted-foreground text-center py-8 text-sm">
               No documents uploaded yet
             </p>
           ) : (
             provider.documents.map((doc) => (
               <div
                 key={doc.id}
-                className="flex items-center justify-between p-4 border rounded-lg"
+                className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-3 sm:p-4 border rounded-lg gap-3"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
                   {getDocumentStatusIcon(doc.status)}
-                  <div>
-                    <p className="font-medium">{doc.document_type}</p>
-                    <p className="text-sm text-muted-foreground">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm sm:text-base">
+                      {doc.document_type}
+                    </p>
+                    <p className="text-xs sm:text-sm text-muted-foreground truncate">
                       {doc.document_number}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
                       Uploaded: {new Date(doc.uploaded_at).toLocaleString()}
                     </p>
                     {doc.rejection_reason && (
-                      <p className="text-sm text-red-600 mt-1">
+                      <p className="text-xs sm:text-sm text-red-600 mt-1 wrap-break-word">
                         Reason: {doc.rejection_reason}
                       </p>
                     )}
@@ -395,6 +415,7 @@ export default function CourierProviderDetail() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="w-full sm:w-auto text-xs sm:text-sm"
                     onClick={() => window.open(doc.uploaded_file!, "_blank")}
                   >
                     View Document

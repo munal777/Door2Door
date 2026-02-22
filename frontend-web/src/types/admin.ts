@@ -29,6 +29,36 @@ export interface Document {
   rejection_reason: string | null;
 }
 
+export interface CourierRider {
+  id: number;
+  user_details: {
+    id: number;
+    email: string;
+    first_name: string;
+    last_name: string;
+    full_name: string;
+    phone_number: string;
+    is_active: boolean;
+  };
+  company_details: {
+    id: number;
+    name: string;
+    company_email: string;
+    company_phone: string;
+  };
+  date_of_birth: string;
+  emergency_contact_name: string;
+  emergency_contact_phone: string;
+  vehicle_type: string;
+  vehicle_number: string;
+  vehicle_model: string;
+  vehicle_color: string;
+  operational_status: string;
+  documents: Document[];
+  created_at: string;
+  updated_at: string;
+}
+
 export interface ApprovalRequest {
   action: 'approve' | 'reject';
   rejection_reason?: string;
