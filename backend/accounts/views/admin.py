@@ -145,6 +145,7 @@ class CourierProviderDetailView(generics.RetrieveAPIView):
         )
 
 
+# Admin rider APIViews
 class ApproveCourierRiderView(generics.CreateAPIView):
     """
     API endpoint for admin to approve/reject courier rider registration.

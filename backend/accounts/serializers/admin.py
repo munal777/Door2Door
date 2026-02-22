@@ -157,7 +157,7 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
         return format_datetime(obj.updated_at)
 
 
-
+# Admin works for Rider serializers
 class CourierRiderApprovalSerializer(serializers.Serializer):
     """
     Serializer for admin to approve/reject courier rider registration.
