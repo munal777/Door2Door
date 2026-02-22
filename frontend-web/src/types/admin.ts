@@ -39,7 +39,6 @@ export interface CourierRider {
     full_name: string;
     phone_number: string;
     is_active: boolean;
-    is_verified: boolean;
   };
   company_details: {
     id: number;
@@ -55,7 +54,6 @@ export interface CourierRider {
   vehicle_model: string;
   vehicle_color: string;
   operational_status: string;
-  is_verified: boolean;
   documents: Document[];
   created_at: string;
   updated_at: string;

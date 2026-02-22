@@ -32,8 +32,6 @@ import {
   Filter,
   Loader2,
   UserCheck,
-  CheckCircle,
-  Clock,
   Building2,
   Phone,
   Car,
@@ -143,20 +141,6 @@ export default function CourierRiders() {
     );
   };
 
-  const getVerificationBadge = (isVerified: boolean) => {
-    return isVerified ? (
-      <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200">
-        <CheckCircle className="h-3 w-3 mr-1" />
-        Verified
-      </Badge>
-    ) : (
-      <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 border-slate-200">
-        <Clock className="h-3 w-3 mr-1" />
-        Pending
-      </Badge>
-    );
-  };
-
   return (
     <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 max-w-7xl mx-auto">
       {/* Header */}
@@ -173,7 +157,7 @@ export default function CourierRiders() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
         <Card>
           <CardHeader className="pb-2 px-4 pt-4">
             <CardDescription className="text-xs sm:text-sm">
@@ -204,16 +188,6 @@ export default function CourierRiders() {
                 riders.filter((r) => r.operational_status === "under_review")
                   .length
               }
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2 px-4 pt-4">
-            <CardDescription className="text-xs sm:text-sm">
-              Verified Riders
-            </CardDescription>
-            <CardTitle className="text-xl sm:text-2xl">
-              {riders.filter((r) => r.is_verified).length}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -277,7 +251,6 @@ export default function CourierRiders() {
                       <TableHead>Company</TableHead>
                       <TableHead>Vehicle</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Verification</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -311,9 +284,6 @@ export default function CourierRiders() {
                         </TableCell>
                         <TableCell>
                           {getStatusBadge(rider.operational_status)}
-                        </TableCell>
-                        <TableCell>
-                          {getVerificationBadge(rider.is_verified)}
                         </TableCell>
                         <TableCell className="text-right">
                           <Button
@@ -349,9 +319,8 @@ export default function CourierRiders() {
                               {rider.user_details.email}
                             </p>
                           </div>
-                          <div className="flex flex-col gap-1 items-end shrink-0">
+                          <div className="shrink-0">
                             {getStatusBadge(rider.operational_status)}
-                            {getVerificationBadge(rider.is_verified)}
                           </div>
                         </div>
 

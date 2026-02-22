@@ -279,7 +279,7 @@ export default function CourierRiderDetail() {
               {rider.user_details.full_name}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Rider ID: #{rider.id}
+              Rider ID: #00{rider.id}
             </p>
           </div>
         </div>
@@ -312,11 +312,6 @@ export default function CourierRiderDetail() {
                   className="border-red-300 text-red-700 hover:bg-red-50 w-full sm:w-auto"
                   size="sm"
                 >
-                  {processing ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <XCircle className="h-4 w-4 mr-2" />
-                  )}
                   Reject
                 </Button>
                 <Button
@@ -325,11 +320,6 @@ export default function CourierRiderDetail() {
                   className="bg-emerald-600 hover:bg-emerald-700 w-full sm:w-auto"
                   size="sm"
                 >
-                  {processing ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <CheckCircle className="h-4 w-4 mr-2" />
-                  )}
                   Approve Rider
                 </Button>
               </div>
@@ -593,22 +583,6 @@ export default function CourierRiderDetail() {
                 </div>
               </div>
               <div>
-                <Label className="text-muted-foreground">Verification</Label>
-                <div className="mt-2">
-                  {rider.is_verified ? (
-                    <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200">
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      Verified
-                    </Badge>
-                  ) : (
-                    <Badge className="bg-slate-100 text-slate-600 hover:bg-slate-100 border-slate-200">
-                      <Clock className="h-3 w-3 mr-1" />
-                      Not Verified
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <div>
                 <Label className="text-muted-foreground">Account Status</Label>
                 <div className="mt-2">
                   {rider.user_details.is_active ? (
@@ -685,11 +659,6 @@ export default function CourierRiderDetail() {
               onClick={handleReject}
               disabled={processing || !rejectionReason.trim()}
             >
-              {processing ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <XCircle className="h-4 w-4 mr-2" />
-              )}
               Reject Registration
             </Button>
           </DialogFooter>
