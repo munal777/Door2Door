@@ -222,7 +222,6 @@ class RiderAdminDetailSerializer(serializers.ModelSerializer):
     """Detailed serializer for courier rider with document information (Admin view)"""
     
     documents = serializers.SerializerMethodField()
-    is_verified = serializers.ReadOnlyField()
     user_details = serializers.SerializerMethodField()
     company_details = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
@@ -242,7 +241,6 @@ class RiderAdminDetailSerializer(serializers.ModelSerializer):
             'vehicle_model',
             'vehicle_color',
             'operational_status',
-            'is_verified',
             'documents',
             'created_at',
             'updated_at',
@@ -258,7 +256,6 @@ class RiderAdminDetailSerializer(serializers.ModelSerializer):
             'full_name': f"{obj.user.first_name} {obj.user.last_name}",
             'phone_number': obj.user.phone_number,
             'is_active': obj.user.is_active,
-            'is_verified': obj.user.is_verified,
         }
     
     def get_company_details(self, obj):
