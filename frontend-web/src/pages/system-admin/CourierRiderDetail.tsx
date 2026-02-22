@@ -261,48 +261,56 @@ export default function CourierRiderDetail() {
     rider.operational_status === "pending_documents";
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+    <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 max-w-6xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate("/admin/riders")}
+            className="self-start"
           >
             <ArrowLeft className="h-4 w-4 mr-1" />
-            Back to Riders
+            Back
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold truncate">
               {rider.user_details.full_name}
             </h1>
-            <p className="text-muted-foreground mt-1">Rider ID: #{rider.id}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Rider ID: #{rider.id}
+            </p>
           </div>
         </div>
-        {getStatusBadge(rider.operational_status)}
+        <div className="self-start sm:self-auto">
+          {getStatusBadge(rider.operational_status)}
+        </div>
       </div>
 
       {/* Action Buttons */}
       {canApproveOrReject && (
         <Card className="border-amber-300 bg-amber-50">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600" />
-                <div>
-                  <p className="font-medium text-amber-900">Action Required</p>
-                  <p className="text-sm text-amber-700">
+          <CardContent className="pt-4 sm:pt-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="font-medium text-amber-900 text-sm sm:text-base">
+                    Action Required
+                  </p>
+                  <p className="text-xs sm:text-sm text-amber-700">
                     This rider registration requires your review and approval.
                   </p>
                 </div>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <Button
                   variant="outline"
                   onClick={() => setShowRejectDialog(true)}
                   disabled={processing}
-                  className="border-red-300 text-red-700 hover:bg-red-50"
+                  className="border-red-300 text-red-700 hover:bg-red-50 w-full sm:w-auto"
+                  size="sm"
                 >
                   {processing ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -314,7 +322,8 @@ export default function CourierRiderDetail() {
                 <Button
                   onClick={handleApprove}
                   disabled={processing}
-                  className="bg-emerald-600 hover:bg-emerald-700"
+                  className="bg-emerald-600 hover:bg-emerald-700 w-full sm:w-auto"
+                  size="sm"
                 >
                   {processing ? (
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -341,28 +350,38 @@ export default function CourierRiderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-muted-foreground">Full Name</Label>
-                  <p className="font-medium mt-1">
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Full Name
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
                     {rider.user_details.full_name}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Date of Birth</Label>
-                  <p className="font-medium mt-1">{rider.date_of_birth}</p>
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Date of Birth
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base">
+                    {rider.date_of_birth}
+                  </p>
                 </div>
-                <div>
-                  <Label className="text-muted-foreground">Email Address</Label>
-                  <p className="font-medium mt-1 flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
+                <div className="sm:col-span-2">
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Email Address
+                  </Label>
+                  <p className="font-medium mt-1 flex items-center gap-2 text-sm sm:text-base break-all">
+                    <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
                     {rider.user_details.email}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Phone Number</Label>
-                  <p className="font-medium mt-1 flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-muted-foreground" />
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Phone Number
+                  </Label>
+                  <p className="font-medium mt-1 flex items-center gap-2 text-sm sm:text-base">
+                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
                     {rider.user_details.phone_number}
                   </p>
                 </div>
@@ -379,17 +398,21 @@ export default function CourierRiderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-muted-foreground">Contact Name</Label>
-                  <p className="font-medium mt-1">
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Contact Name
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
                     {rider.emergency_contact_name}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Contact Phone</Label>
-                  <p className="font-medium mt-1 flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-muted-foreground" />
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Contact Phone
+                  </Label>
+                  <p className="font-medium mt-1 flex items-center gap-2 text-sm sm:text-base">
+                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
                     {rider.emergency_contact_phone}
                   </p>
                 </div>
@@ -406,24 +429,30 @@ export default function CourierRiderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground">Company Name</Label>
-                  <p className="font-medium mt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Company Name
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
                     {rider.company_details.name}
                   </p>
                 </div>
-                <div>
-                  <Label className="text-muted-foreground">Company Email</Label>
-                  <p className="font-medium mt-1 flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
+                <div className="sm:col-span-2">
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Company Email
+                  </Label>
+                  <p className="font-medium mt-1 flex items-center gap-2 text-sm sm:text-base break-all">
+                    <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
                     {rider.company_details.company_email}
                   </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Company Phone</Label>
-                  <p className="font-medium mt-1 flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-muted-foreground" />
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Company Phone
+                  </Label>
+                  <p className="font-medium mt-1 flex items-center gap-2 text-sm sm:text-base">
+                    <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
                     {rider.company_details.company_phone}
                   </p>
                 </div>
@@ -440,24 +469,38 @@ export default function CourierRiderDetail() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label className="text-muted-foreground">Vehicle Type</Label>
-                  <p className="font-medium mt-1">{rider.vehicle_type}</p>
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Vehicle Type
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
+                    {rider.vehicle_type}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
                     Vehicle Number
                   </Label>
-                  <p className="font-medium mt-1">{rider.vehicle_number}</p>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
+                    {rider.vehicle_number}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Vehicle Model</Label>
-                  <p className="font-medium mt-1">{rider.vehicle_model}</p>
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Vehicle Model
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
+                    {rider.vehicle_model}
+                  </p>
                 </div>
                 <div>
-                  <Label className="text-muted-foreground">Vehicle Color</Label>
-                  <p className="font-medium mt-1">{rider.vehicle_color}</p>
+                  <Label className="text-muted-foreground text-xs sm:text-sm">
+                    Vehicle Color
+                  </Label>
+                  <p className="font-medium mt-1 text-sm sm:text-base wrap-break-word">
+                    {rider.vehicle_color}
+                  </p>
                 </div>
               </div>
             </CardContent>

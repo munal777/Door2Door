@@ -142,18 +142,18 @@ export default function CourierProviders() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Courier Providers</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold">Courier Providers</h1>
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             Manage and review courier provider applications
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-full sm:w-45">
               <Filter className="h-4 w-4 mr-2" />
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
@@ -172,20 +172,20 @@ export default function CourierProviders() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
         <Card className="border-l-4 border-l-blue-500">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2 md:pb-3">
             <div className="flex items-center justify-between">
               <CardDescription className="text-xs font-medium">
                 Total Providers
               </CardDescription>
               <Building2 className="h-4 w-4 text-blue-500" />
             </div>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-xl sm:text-2xl font-bold">
               {providers.length}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-3">
             <p className="text-xs text-muted-foreground">
               All registered providers
             </p>
@@ -200,14 +200,14 @@ export default function CourierProviders() {
               </CardDescription>
               <Clock className="h-4 w-4 text-yellow-500" />
             </div>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-xl sm:text-2xl font-bold">
               {
                 providers.filter((p) => p.operational_status === "under_review")
                   .length
               }
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-3">
             <p className="text-xs text-muted-foreground">
               Awaiting verification
             </p>
@@ -215,21 +215,21 @@ export default function CourierProviders() {
         </Card>
 
         <Card className="border-l-4 border-l-green-500">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2 md:pb-3">
             <div className="flex items-center justify-between">
               <CardDescription className="text-xs font-medium">
                 Active
               </CardDescription>
               <CheckCircle className="h-4 w-4 text-green-500" />
             </div>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-xl sm:text-2xl font-bold">
               {
                 providers.filter((p) => p.operational_status === "active")
                   .length
               }
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-3">
             <p className="text-xs text-muted-foreground">
               Operational providers
             </p>
@@ -237,21 +237,21 @@ export default function CourierProviders() {
         </Card>
 
         <Card className="border-l-4 border-l-red-500">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-2 md:pb-3">
             <div className="flex items-center justify-between">
               <CardDescription className="text-xs font-medium">
                 Suspended
               </CardDescription>
               <XCircle className="h-4 w-4 text-red-500" />
             </div>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-xl sm:text-2xl font-bold">
               {
                 providers.filter((p) => p.operational_status === "suspended")
                   .length
               }
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-3">
             <p className="text-xs text-muted-foreground">
               Rejected or disabled
             </p>
@@ -261,13 +261,13 @@ export default function CourierProviders() {
 
       {/* Providers Table */}
       <Card>
-        <CardHeader>
-          <CardTitle>All Providers</CardTitle>
-          <CardDescription>
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="text-lg sm:text-xl">All Providers</CardTitle>
+          <CardDescription className="text-sm">
             Click on a provider to view details and take action
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 sm:p-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16">
               <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
@@ -288,69 +288,124 @@ export default function CourierProviders() {
               </p>
             </div>
           ) : (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/50">
-                    <TableHead className="font-semibold">
-                      Provider Name
-                    </TableHead>
-                    <TableHead className="font-semibold">Location</TableHead>
-                    <TableHead className="font-semibold">Status</TableHead>
-                    <TableHead className="font-semibold">Registered</TableHead>
-                    <TableHead className="text-right font-semibold">
-                      Actions
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {providers.map((provider) => (
-                    <TableRow
-                      key={provider.id}
-                      className="hover:bg-muted/50 transition-colors"
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="rounded-lg bg-primary/10 p-2">
-                            <Building2 className="h-4 w-4 text-primary" />
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden lg:block rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/50">
+                      <TableHead className="font-semibold">
+                        Provider Name
+                      </TableHead>
+                      <TableHead className="font-semibold">Location</TableHead>
+                      <TableHead className="font-semibold">Status</TableHead>
+                      <TableHead className="font-semibold">
+                        Registered
+                      </TableHead>
+                      <TableHead className="text-right font-semibold">
+                        Actions
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {providers.map((provider) => (
+                      <TableRow
+                        key={provider.id}
+                        className="hover:bg-muted/50 transition-colors"
+                      >
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <div className="rounded-lg bg-primary/10 p-2">
+                              <Building2 className="h-4 w-4 text-primary" />
+                            </div>
+                            <span className="font-medium">{provider.name}</span>
                           </div>
-                          <span className="font-medium">{provider.name}</span>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {provider.city}, {provider.state}
+                        </TableCell>
+                        <TableCell>
+                          {getStatusBadge(provider.operational_status)}
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {new Date(provider.created_at).toLocaleDateString(
+                            "en-US",
+                            {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            },
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              navigate(`/admin/providers/${provider.id}`)
+                            }
+                            className="hover:bg-primary/10"
+                          >
+                            <Eye className="h-4 w-4 mr-2" />
+                            View Details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="lg:hidden space-y-3">
+                {providers.map((provider) => (
+                  <Card
+                    key={provider.id}
+                    className="cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => navigate(`/admin/providers/${provider.id}`)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className="rounded-lg bg-primary/10 p-2">
+                            <Building2 className="h-5 w-5 text-primary" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm truncate">
+                              {provider.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {provider.city}, {provider.state}
+                            </p>
+                          </div>
                         </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {provider.city}, {provider.state}
-                      </TableCell>
-                      <TableCell>
                         {getStatusBadge(provider.operational_status)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(provider.created_at).toLocaleDateString(
-                          "en-US",
-                          {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          },
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">
+                          {new Date(provider.created_at).toLocaleDateString(
+                            "en-US",
+                            {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            },
+                          )}
+                        </span>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
-                            navigate(`/admin/providers/${provider.id}`)
-                          }
-                          className="hover:bg-primary/10"
+                          className="h-8 text-xs"
                         >
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Details
+                          <Eye className="h-3 w-3 mr-1" />
+                          View
                         </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -35,6 +35,8 @@ import {
   CheckCircle,
   Clock,
   Building2,
+  Phone,
+  Car,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -156,40 +158,48 @@ export default function CourierRiders() {
   };
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Courier Riders</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold">Courier Riders</h1>
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             Manage and review courier rider registrations
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <UserCheck className="h-6 w-6 text-primary" />
+          <UserCheck className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Total Riders</CardDescription>
-            <CardTitle className="text-2xl">{riders.length}</CardTitle>
+          <CardHeader className="pb-2 px-4 pt-4">
+            <CardDescription className="text-xs sm:text-sm">
+              Total Riders
+            </CardDescription>
+            <CardTitle className="text-xl sm:text-2xl">
+              {riders.length}
+            </CardTitle>
           </CardHeader>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Active Riders</CardDescription>
-            <CardTitle className="text-2xl">
+          <CardHeader className="pb-2 px-4 pt-4">
+            <CardDescription className="text-xs sm:text-sm">
+              Active Riders
+            </CardDescription>
+            <CardTitle className="text-xl sm:text-2xl">
               {riders.filter((r) => r.operational_status === "active").length}
             </CardTitle>
           </CardHeader>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Under Review</CardDescription>
-            <CardTitle className="text-2xl">
+          <CardHeader className="pb-2 px-4 pt-4">
+            <CardDescription className="text-xs sm:text-sm">
+              Under Review
+            </CardDescription>
+            <CardTitle className="text-xl sm:text-2xl">
               {
                 riders.filter((r) => r.operational_status === "under_review")
                   .length
@@ -198,9 +208,11 @@ export default function CourierRiders() {
           </CardHeader>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Verified Riders</CardDescription>
-            <CardTitle className="text-2xl">
+          <CardHeader className="pb-2 px-4 pt-4">
+            <CardDescription className="text-xs sm:text-sm">
+              Verified Riders
+            </CardDescription>
+            <CardTitle className="text-xl sm:text-2xl">
               {riders.filter((r) => r.is_verified).length}
             </CardTitle>
           </CardHeader>
@@ -210,17 +222,17 @@ export default function CourierRiders() {
       {/* Filters and Table */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <CardTitle>All Riders</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-lg sm:text-xl">All Riders</CardTitle>
+              <CardDescription className="text-sm">
                 View and manage courier rider accounts
               </CardDescription>
             </div>
-            <div className="flex items-center gap-3">
-              <Filter className="h-4 w-4 text-muted-foreground" />
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Filter className="h-4 w-4 text-muted-foreground hidden sm:block" />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[200px]">
+                <SelectTrigger className="w-full sm:w-45 md:w-50">
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -253,65 +265,142 @@ export default function CourierRiders() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Rider Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Company</TableHead>
-                    <TableHead>Vehicle</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Verification</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {riders.map((rider) => (
-                    <TableRow key={rider.id}>
-                      <TableCell className="font-medium">
-                        {rider.user_details.full_name}
-                      </TableCell>
-                      <TableCell>{rider.user_details.email}</TableCell>
-                      <TableCell>{rider.user_details.phone_number}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-muted-foreground" />
-                          {rider.company_details.name}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">
-                          <div className="font-medium">
-                            {rider.vehicle_type}
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden lg:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Rider Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Phone</TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Vehicle</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Verification</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {riders.map((rider) => (
+                      <TableRow key={rider.id}>
+                        <TableCell className="font-medium">
+                          {rider.user_details.full_name}
+                        </TableCell>
+                        <TableCell className="max-w-50 truncate">
+                          {rider.user_details.email}
+                        </TableCell>
+                        <TableCell>{rider.user_details.phone_number}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Building2 className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="truncate">
+                              {rider.company_details.name}
+                            </span>
                           </div>
-                          <div className="text-muted-foreground">
-                            {rider.vehicle_number}
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <div className="font-medium">
+                              {rider.vehicle_type}
+                            </div>
+                            <div className="text-muted-foreground">
+                              {rider.vehicle_number}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {getStatusBadge(rider.operational_status)}
+                        </TableCell>
+                        <TableCell>
+                          {getVerificationBadge(rider.is_verified)}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              navigate(`/admin/riders/${rider.id}`)
+                            }
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            View
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile/Tablet Card View */}
+              <div className="lg:hidden space-y-4">
+                {riders.map((rider) => (
+                  <Card key={rider.id} className="overflow-hidden">
+                    <CardContent className="p-4">
+                      <div className="space-y-3">
+                        {/* Header with name and status */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold text-base truncate">
+                              {rider.user_details.full_name}
+                            </h3>
+                            <p className="text-sm text-muted-foreground truncate">
+                              {rider.user_details.email}
+                            </p>
+                          </div>
+                          <div className="flex flex-col gap-1 items-end shrink-0">
+                            {getStatusBadge(rider.operational_status)}
+                            {getVerificationBadge(rider.is_verified)}
                           </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        {getStatusBadge(rider.operational_status)}
-                      </TableCell>
-                      <TableCell>
-                        {getVerificationBadge(rider.is_verified)}
-                      </TableCell>
-                      <TableCell className="text-right">
+
+                        {/* Contact Info */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Phone className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">
+                              {rider.user_details.phone_number}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Building2 className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">
+                              {rider.company_details.name}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Vehicle Info */}
+                        <div className="text-sm bg-slate-50 rounded p-2">
+                          <div className="flex items-center gap-2">
+                            <Car className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                            <span className="font-medium">
+                              {rider.vehicle_type}
+                            </span>
+                            <span className="text-muted-foreground">•</span>
+                            <span className="text-muted-foreground truncate">
+                              {rider.vehicle_number}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Action Button */}
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
+                          className="w-full"
                           onClick={() => navigate(`/admin/riders/${rider.id}`)}
                         >
-                          <Eye className="h-4 w-4 mr-1" />
+                          <Eye className="h-4 w-4 mr-2" />
                           View Details
                         </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

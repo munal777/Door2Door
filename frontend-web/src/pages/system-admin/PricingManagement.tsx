@@ -203,27 +203,30 @@ export default function PricingManagement() {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Pricing Management</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl sm:text-3xl font-bold">Pricing Management</h1>
+          <p className="text-muted-foreground text-sm sm:text-base">
             Manage weight slabs, service types, and location pricing
           </p>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={(value) => setSearchParams({ tab: value })}>
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="weight-slabs">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setSearchParams({ tab: value })}
+      >
+        <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto sm:h-10">
+          <TabsTrigger value="weight-slabs" className="text-xs sm:text-sm">
             <Package className="h-4 w-4 mr-2" />
             Weight Slabs
           </TabsTrigger>
-          <TabsTrigger value="service-types">
+          <TabsTrigger value="service-types" className="text-xs sm:text-sm">
             <Truck className="h-4 w-4 mr-2" />
             Service Types
           </TabsTrigger>
-          <TabsTrigger value="locations">
+          <TabsTrigger value="locations" className="text-xs sm:text-sm">
             <MapPin className="h-4 w-4 mr-2" />
             Locations
           </TabsTrigger>
@@ -232,88 +235,174 @@ export default function PricingManagement() {
         {/* Weight Slabs Tab */}
         <TabsContent value="weight-slabs" className="space-y-4">
           <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
+            <CardHeader className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <CardTitle>Weight Slabs</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-lg sm:text-xl">
+                    Weight Slabs
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
                     Manage weight-based pricing slabs for packages
                   </CardDescription>
                 </div>
                 <Button
-                  onClick={() => navigate("/admin/pricing/weight-slabs/new?returnTab=weight-slabs")}
+                  className="w-full sm:w-auto text-xs sm:text-sm"
+                  onClick={() =>
+                    navigate(
+                      "/admin/pricing/weight-slabs/new?returnTab=weight-slabs",
+                    )
+                  }
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Add Weight Slab
                 </Button>
               </div>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Package Type</TableHead>
-                    <TableHead>Up To Weight</TableHead>
-                    <TableHead>Dimensions</TableHead>
-                    <TableHead>Extra Charge</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {weightSlabs.length === 0 ? (
+            <CardContent className="p-3 sm:p-6">
+              {/* Desktop Table View */}
+              <div className="hidden lg:block">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8">
-                        No weight slabs found. Add one to get started.
-                      </TableCell>
+                      <TableHead>Package Type</TableHead>
+                      <TableHead>Up To Weight</TableHead>
+                      <TableHead>Dimensions</TableHead>
+                      <TableHead>Extra Charge</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ) : (
-                    weightSlabs.map((slab) => (
-                      <TableRow key={slab.id}>
-                        <TableCell className="font-medium capitalize">
-                          {slab.package_type}
+                  </TableHeader>
+                  <TableBody>
+                    {weightSlabs.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8">
+                          No weight slabs found. Add one to get started.
                         </TableCell>
-                        <TableCell>{slab.up_to_weight} kg</TableCell>
-                        <TableCell>
-                          {slab.length && slab.width && slab.height
-                            ? `${slab.length}×${slab.width}×${slab.height} cm`
-                            : "—"}
-                        </TableCell>
-                        <TableCell>NPR {slab.extra_charge}</TableCell>
-                        <TableCell>
+                      </TableRow>
+                    ) : (
+                      weightSlabs.map((slab) => (
+                        <TableRow key={slab.id}>
+                          <TableCell className="font-medium capitalize">
+                            {slab.package_type}
+                          </TableCell>
+                          <TableCell>{slab.up_to_weight} kg</TableCell>
+                          <TableCell>
+                            {slab.length && slab.width && slab.height
+                              ? `${slab.length}×${slab.width}×${slab.height} cm`
+                              : "—"}
+                          </TableCell>
+                          <TableCell>NPR {slab.extra_charge}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={slab.is_active ? "default" : "secondary"}
+                            >
+                              {slab.is_active ? "Active" : "Inactive"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  navigate(
+                                    `/admin/pricing/weight-slabs/${slab.id}/edit?returnTab=weight-slabs`,
+                                  )
+                                }
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => handleDeleteWeightSlab(slab.id)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="lg:hidden space-y-3">
+                {weightSlabs.length === 0 ? (
+                  <p className="text-center py-8 text-sm text-muted-foreground">
+                    No weight slabs found. Add one to get started.
+                  </p>
+                ) : (
+                  weightSlabs.map((slab) => (
+                    <Card key={slab.id} className="border">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <p className="font-semibold text-sm capitalize">
+                              {slab.package_type}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Up to {slab.up_to_weight} kg
+                            </p>
+                          </div>
                           <Badge
                             variant={slab.is_active ? "default" : "secondary"}
+                            className="text-xs"
                           >
                             {slab.is_active ? "Active" : "Inactive"}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                navigate(
-                                  `/admin/pricing/weight-slabs/${slab.id}/edit?returnTab=weight-slabs`,
-                                )
-                              }
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleDeleteWeightSlab(slab.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                        </div>
+                        <div className="space-y-2 mb-3 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                              Dimensions:
+                            </span>
+                            <span className="font-medium">
+                              {slab.length && slab.width && slab.height
+                                ? `${slab.length}×${slab.width}×${slab.height} cm`
+                                : "—"}
+                            </span>
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                              Extra Charge:
+                            </span>
+                            <span className="font-medium">
+                              NPR {slab.extra_charge}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() =>
+                              navigate(
+                                `/admin/pricing/weight-slabs/${slab.id}/edit?returnTab=weight-slabs`,
+                              )
+                            }
+                          >
+                            <Edit className="h-3 w-3 mr-1" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() => handleDeleteWeightSlab(slab.id)}
+                          >
+                            <Trash2 className="h-3 w-3 mr-1" />
+                            Delete
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -321,15 +410,18 @@ export default function PricingManagement() {
         {/* Service Types Tab */}
         <TabsContent value="service-types" className="space-y-4">
           <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
+            <CardHeader className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <CardTitle>Service Type Pricing</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-lg sm:text-xl">
+                    Service Type Pricing
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
                     Manage pricing multipliers for different service types
                   </CardDescription>
                 </div>
                 <Button
+                  className="w-full sm:w-auto text-xs sm:text-sm"
                   onClick={() => navigate("/admin/pricing/service-types/new")}
                 >
                   <Plus className="h-4 w-4 mr-2" />
@@ -337,72 +429,143 @@ export default function PricingManagement() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Service Type</TableHead>
-                    <TableHead>Delivery Hours</TableHead>
-                    <TableHead>Price Multiplier</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {serviceTypes.length === 0 ? (
+            <CardContent className="p-3 sm:p-6">
+              {/* Desktop Table View */}
+              <div className="hidden lg:block">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8">
-                        No service types found. Add one to get started.
-                      </TableCell>
+                      <TableHead>Service Type</TableHead>
+                      <TableHead>Delivery Hours</TableHead>
+                      <TableHead>Price Multiplier</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ) : (
-                    serviceTypes.map((service) => (
-                      <TableRow key={service.id}>
-                        <TableCell className="font-medium capitalize">
-                          {service.service_type}
+                  </TableHeader>
+                  <TableBody>
+                    {serviceTypes.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-8">
+                          No service types found. Add one to get started.
                         </TableCell>
-                        <TableCell>
-                          {service.estimated_delivery_hours} hours
-                        </TableCell>
-                        <TableCell>{service.price_multiplier}x</TableCell>
-                        <TableCell>
+                      </TableRow>
+                    ) : (
+                      serviceTypes.map((service) => (
+                        <TableRow key={service.id}>
+                          <TableCell className="font-medium capitalize">
+                            {service.service_type}
+                          </TableCell>
+                          <TableCell>
+                            {service.estimated_delivery_hours} hours
+                          </TableCell>
+                          <TableCell>{service.price_multiplier}x</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                service.is_active ? "default" : "secondary"
+                              }
+                            >
+                              {service.is_active ? "Active" : "Inactive"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  navigate(
+                                    `/admin/pricing/service-types/${service.id}/edit`,
+                                  )
+                                }
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() =>
+                                  handleDeleteServiceType(service.id)
+                                }
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="lg:hidden space-y-3">
+                {serviceTypes.length === 0 ? (
+                  <p className="text-center py-8 text-sm text-muted-foreground">
+                    No service types found. Add one to get started.
+                  </p>
+                ) : (
+                  serviceTypes.map((service) => (
+                    <Card key={service.id} className="border">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <p className="font-semibold text-sm capitalize">
+                              {service.service_type}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {service.estimated_delivery_hours} hours delivery
+                            </p>
+                          </div>
                           <Badge
                             variant={
                               service.is_active ? "default" : "secondary"
                             }
+                            className="text-xs"
                           >
                             {service.is_active ? "Active" : "Inactive"}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                navigate(
-                                  `/admin/pricing/service-types/${service.id}/edit`,
-                                )
-                              }
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() =>
-                                handleDeleteServiceType(service.id)
-                              }
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                        </div>
+                        <div className="mb-3 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                              Price Multiplier:
+                            </span>
+                            <span className="font-medium">
+                              {service.price_multiplier}x
+                            </span>
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() =>
+                              navigate(
+                                `/admin/pricing/service-types/${service.id}/edit`,
+                              )
+                            }
+                          >
+                            <Edit className="h-3 w-3 mr-1" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() => handleDeleteServiceType(service.id)}
+                          >
+                            <Trash2 className="h-3 w-3 mr-1" />
+                            Delete
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -410,15 +573,18 @@ export default function PricingManagement() {
         {/* Locations Tab */}
         <TabsContent value="locations" className="space-y-4">
           <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
+            <CardHeader className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div>
-                  <CardTitle>Location Pricing</CardTitle>
-                  <CardDescription>
+                  <CardTitle className="text-lg sm:text-xl">
+                    Location Pricing
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
                     Manage location-based pricing
                   </CardDescription>
                 </div>
                 <Button
+                  className="w-full sm:w-auto text-xs sm:text-sm"
                   onClick={() => navigate("/admin/pricing/locations/new")}
                 >
                   <Plus className="h-4 w-4 mr-2" />
@@ -426,74 +592,155 @@ export default function PricingManagement() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>City</TableHead>
-                    <TableHead>State</TableHead>
-                    <TableHead>Area Type</TableHead>
-                    <TableHead>Base Price</TableHead>
-                    <TableHead>Price Multiplier</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {locations.length === 0 ? (
+            <CardContent className="p-3 sm:p-6">
+              {/* Desktop Table View */}
+              <div className="hidden lg:block">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-8">
-                        No locations found. Add one to get started.
-                      </TableCell>
+                      <TableHead>City</TableHead>
+                      <TableHead>State</TableHead>
+                      <TableHead>Area Type</TableHead>
+                      <TableHead>Base Price</TableHead>
+                      <TableHead>Price Multiplier</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ) : (
-                    locations.map((location) => (
-                      <TableRow key={location.id}>
-                        <TableCell className="font-medium">
-                          {location.city}
+                  </TableHeader>
+                  <TableBody>
+                    {locations.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-8">
+                          No locations found. Add one to get started.
                         </TableCell>
-                        <TableCell>{location.state}</TableCell>
-                        <TableCell className="capitalize">
-                          {location.area_type}
-                        </TableCell>
-                        <TableCell>NPR {location.base_price}</TableCell>
-                        <TableCell>{location.price_multiplier}x</TableCell>
-                        <TableCell>
+                      </TableRow>
+                    ) : (
+                      locations.map((location) => (
+                        <TableRow key={location.id}>
+                          <TableCell className="font-medium">
+                            {location.city}
+                          </TableCell>
+                          <TableCell>{location.state}</TableCell>
+                          <TableCell className="capitalize">
+                            {location.area_type}
+                          </TableCell>
+                          <TableCell>NPR {location.base_price}</TableCell>
+                          <TableCell>{location.price_multiplier}x</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                location.is_active ? "default" : "secondary"
+                              }
+                            >
+                              {location.is_active ? "Active" : "Inactive"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  navigate(
+                                    `/admin/pricing/locations/${location.id}/edit`,
+                                  )
+                                }
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={() =>
+                                  handleDeleteLocation(location.id)
+                                }
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card View */}
+              <div className="lg:hidden space-y-3">
+                {locations.length === 0 ? (
+                  <p className="text-center py-8 text-sm text-muted-foreground">
+                    No locations found. Add one to get started.
+                  </p>
+                ) : (
+                  locations.map((location) => (
+                    <Card key={location.id} className="border">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <p className="font-semibold text-sm">
+                              {location.city}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {location.state} • {location.area_type}
+                            </p>
+                          </div>
                           <Badge
                             variant={
                               location.is_active ? "default" : "secondary"
                             }
+                            className="text-xs"
                           >
                             {location.is_active ? "Active" : "Inactive"}
                           </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                navigate(
-                                  `/admin/pricing/locations/${location.id}/edit`,
-                                )
-                              }
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => handleDeleteLocation(location.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                        </div>
+                        <div className="space-y-2 mb-3 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                              Base Price:
+                            </span>
+                            <span className="font-medium">
+                              NPR {location.base_price}
+                            </span>
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                              Multiplier:
+                            </span>
+                            <span className="font-medium">
+                              {location.price_multiplier}x
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() =>
+                              navigate(
+                                `/admin/pricing/locations/${location.id}/edit`,
+                              )
+                            }
+                          >
+                            <Edit className="h-3 w-3 mr-1" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            className="flex-1 text-xs"
+                            onClick={() => handleDeleteLocation(location.id)}
+                          >
+                            <Trash2 className="h-3 w-3 mr-1" />
+                            Delete
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
