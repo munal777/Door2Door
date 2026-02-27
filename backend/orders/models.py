@@ -505,8 +505,6 @@ class BucketOrder(models.Model):
 class BucketTracking(models.Model):
     """
     Transport Bucket status tracking.
-    When bucket is scanned at a location, this records the event.
-    Bulk update: All orders inside get their status updated automatically.
     """
     class ScanAction(models.TextChoices):
         DEPARTED = 'departed', _('Departed from Location')
