@@ -26,15 +26,23 @@ export default function OrdersPage() {
     <div className="max-w-7xl mx-auto space-y-8">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Order Management</h1>
-          <p className="text-gray-500 mt-2">Create and manage walk-in orders</p>
+          <h1 className="text-3xl font-bold text-gray-900">Order Management</h1>
+          <p className="text-gray-600 mt-2">Create and manage walk-in orders</p>
         </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="list">All Orders</TabsTrigger>
-          <TabsTrigger value="create">
+        <TabsList className="bg-white border shadow-sm">
+          <TabsTrigger
+            value="list"
+            className="data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-colors"
+          >
+            All Orders
+          </TabsTrigger>
+          <TabsTrigger
+            value="create"
+            className="data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-colors"
+          >
             <Plus className="h-4 w-4 mr-2" />
             Create Order
           </TabsTrigger>

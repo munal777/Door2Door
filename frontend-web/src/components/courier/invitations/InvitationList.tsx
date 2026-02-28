@@ -27,15 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Loader2,
-  XCircle,
-  Clock,
-  CheckCircle,
-  Ban,
-  Mail,
-  User,
-} from "lucide-react";
+import { Loader2, Mail } from "lucide-react";
 import type { RiderInvitation, InvitationFilters } from "@/types/invitation";
 
 interface InvitationListProps {
@@ -45,19 +37,15 @@ interface InvitationListProps {
 const statusConfig = {
   pending: {
     color: "bg-yellow-100 text-yellow-800",
-    icon: Clock,
   },
   accepted: {
     color: "bg-green-100 text-green-800",
-    icon: CheckCircle,
   },
   expired: {
     color: "bg-gray-100 text-gray-800",
-    icon: XCircle,
   },
   revoked: {
     color: "bg-red-100 text-red-800",
-    icon: Ban,
   },
 };
 
@@ -159,7 +147,7 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
               })
             }
           >
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger className="w-50">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -201,22 +189,17 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
               </TableHeader>
               <TableBody>
                 {invitations.map((invitation) => {
-                  const StatusIcon = statusConfig[invitation.status].icon;
                   return (
                     <TableRow key={invitation.id}>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4 text-gray-500" />
-                          <span className="font-medium">
-                            {invitation.rider_email}
-                          </span>
-                        </div>
+                        <span className="font-medium">
+                          {invitation.rider_email}
+                        </span>
                       </TableCell>
                       <TableCell>
                         <Badge
                           className={statusConfig[invitation.status].color}
                         >
-                          <StatusIcon className="h-3 w-3 mr-1" />
                           {formatStatus(invitation.status)}
                         </Badge>
                       </TableCell>
@@ -244,7 +227,6 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
                             variant="destructive"
                             onClick={() => handleRevokeClick(invitation)}
                           >
-                            <XCircle className="h-4 w-4 mr-1" />
                             Revoke
                           </Button>
                         )}
@@ -265,7 +247,8 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
             <AlertDialogTitle>Revoke Invitation?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to revoke the invitation for{" "}
-              <strong>{selectedInvitation?.rider_email}</strong>? This action cannot be undone.
+              <strong>{selectedInvitation?.rider_email}</strong>? This action
+              cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

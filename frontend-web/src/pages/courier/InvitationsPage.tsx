@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, List } from "lucide-react";
 import SendInvitationForm from "@/components/courier/invitations/SendInvitationForm";
 import InvitationList from "@/components/courier/invitations/InvitationList";
 
@@ -30,14 +29,8 @@ export default function InvitationsPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="list">
-            <List className="h-4 w-4 mr-2" />
-            All Invitations
-          </TabsTrigger>
-          <TabsTrigger value="send">
-            <Mail className="h-4 w-4 mr-2" />
-            Send Invitation
-          </TabsTrigger>
+          <TabsTrigger value="list">All Invitations</TabsTrigger>
+          <TabsTrigger value="send">Send Invitation</TabsTrigger>
         </TabsList>
 
         <TabsContent value="list" className="mt-8">
