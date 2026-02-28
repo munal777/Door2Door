@@ -3,8 +3,6 @@ from rest_framework.views import APIView
 from django.utils import timezone
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-import uuid
-from datetime import datetime
 
 from .models import (
     Order, 
@@ -12,7 +10,6 @@ from .models import (
     TransportBucket, 
     BucketOrder, 
     BucketStop,
-    BucketTracking
 )
 from .serializers import (
     ManualOrderCreateSerializer,
@@ -21,12 +18,12 @@ from .serializers import (
     TransportBucketCreateSerializer,
     TransportBucketDetailSerializer,
     AddOrderToBucketSerializer,
-    BucketScanSerializer,
+    BucketLocationUpdateSerializer,
     BucketTrackingSerializer,
     PublicOrderDetailSerializer,
     OrderListSerializer,
 )
-from .services import BucketScanService
+from .services import BucketTrackingService
 from myproject.utils import api_response
 from myproject.permissions import HasOrderManagementPermission
 
@@ -49,9 +46,7 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
                 status_code=status.HTTP_400_BAD_REQUEST
             )
         
-        # Generate order number before saving
         order = serializer.save()
-        order.order_number = self.generate_order_number()
         order.confirmed_at = timezone.now()
         order.save()
         
@@ -63,14 +58,6 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
             is_success=True,
             status_code=status.HTTP_201_CREATED
         )
-    
-    @staticmethod
-    def generate_order_number():
-        """Generate unique order number: ORD-YYYYMMDD-XXXXXX"""
-        today = datetime.now().strftime('%Y%m%d')
-        unique_id = str(uuid.uuid4().hex[:6]).upper()
-        return f"ORD-{today}-{unique_id}"
-
 
 class ManualOrderListAPIView(generics.ListAPIView):
     """
@@ -180,8 +167,6 @@ class ManualOrderDetailAPIView(generics.RetrieveAPIView):
 class UpdateOrderPaymentStatusAPIView(APIView):
     """
     Update payment status of an order
-    
-    Permissions: Courier Staff with order management permission
     """
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     
@@ -280,8 +265,6 @@ class OrderStatsAPIView(APIView):
 class TransportBucketCreateAPIView(generics.CreateAPIView):
     """
     Create a new transport bucket for grouping orders
-    
-    Permissions: Courier Staff with order management permission
     """
     serializer_class = TransportBucketCreateSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
@@ -304,7 +287,6 @@ class TransportBucketCreateAPIView(generics.CreateAPIView):
         return api_response(
             result=detail_serializer.data,
             is_success=True,
-            message="Transport bucket created successfully",
             status_code=status.HTTP_201_CREATED
         )
 
@@ -312,8 +294,6 @@ class TransportBucketCreateAPIView(generics.CreateAPIView):
 class TransportBucketListAPIView(generics.ListAPIView):
     """
     List all transport buckets for courier provider
-    
-    Permissions: Courier Staff with order management permission
     """
     serializer_class = TransportBucketDetailSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
@@ -356,8 +336,6 @@ class TransportBucketListAPIView(generics.ListAPIView):
 class TransportBucketDetailAPIView(generics.RetrieveAPIView):
     """
     Get detailed information about a specific bucket
-    
-    Permissions: Courier Staff with order management permission
     """
     serializer_class = TransportBucketDetailSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
@@ -386,7 +364,7 @@ class TransportBucketDetailAPIView(generics.RetrieveAPIView):
         response_data['tracking_history'] = tracking_serializer.data
         
         # Include route progress
-        route_progress = BucketScanService.get_bucket_route_progress(instance)
+        route_progress = BucketTrackingService.get_bucket_route_progress(instance)
         response_data['route_progress'] = route_progress
         
         return api_response(
@@ -399,8 +377,6 @@ class TransportBucketDetailAPIView(generics.RetrieveAPIView):
 class AddOrdersToBucketAPIView(APIView):
     """
     Add multiple orders to a bucket
-    
-    Permissions: Courier Staff with order management permission
     """
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     
@@ -465,32 +441,25 @@ class AddOrdersToBucketAPIView(APIView):
                 order=order,
                 status=Order.OrderStatus.AT_ORIGIN_HUB,
                 location_city=bucket.origin_city,
-                remarks=f"Added to bucket {bucket.bucket_number}",
                 updated_by=request.user
             )
             
             added_count += 1
-        
-        message = f"Added {added_count} orders to bucket"
-        if already_in_bucket:
-            message += f". {len(already_in_bucket)} orders were already in buckets: {', '.join(already_in_bucket)}"
-        
+
         # Return updated bucket details
         detail_serializer = TransportBucketDetailSerializer(bucket)
         
         return api_response(
             result=detail_serializer.data,
             is_success=True,
-            message=message,
             status_code=status.HTTP_200_OK
         )
 
 
-class ScanBucketAPIView(APIView):
+class UpdateBucketLocationAPIView(APIView):
     """
-    Scan bucket QR code to update location and all orders inside
-    
-    Permissions: Courier Staff with order management permission
+    Update bucket location and status, which updates all orders inside
+    Supports both QR code scanning and manual entry
     """
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     
@@ -504,8 +473,8 @@ class ScanBucketAPIView(APIView):
             courier_provider=courier_provider
         )
         
-        # Validate scan data
-        serializer = BucketScanSerializer(data=request.data, context={'bucket': bucket})
+        # Validate location update data
+        serializer = BucketLocationUpdateSerializer(data=request.data, context={'bucket': bucket})
         
         if not serializer.is_valid():
             return api_response(
@@ -517,27 +486,24 @@ class ScanBucketAPIView(APIView):
         action = serializer.validated_data['action']
         location_city = serializer.validated_data['location_city']
         bucket_stop_id = serializer.validated_data.get('bucket_stop_id')
-        notes = serializer.validated_data.get('notes', '')
         
         # Get bucket stop if provided
         bucket_stop = None
         if bucket_stop_id:
             bucket_stop = BucketStop.objects.get(id=bucket_stop_id)
         
-        # Process scan using service
-        result = BucketScanService.process_bucket_scan(
+        # Record tracking event using service
+        result = BucketTrackingService.record_tracking_event(
             bucket=bucket,
             action=action,
             location_city=location_city,
-            scanned_by=request.user,
-            bucket_stop=bucket_stop,
-            notes=notes
+            updated_by=request.user,
+            bucket_stop=bucket_stop
         )
         
         return api_response(
             result=result,
             is_success=True,
-            message=f"Bucket scanned: {action} at {location_city}. {result['orders_updated']} orders updated.",
             status_code=status.HTTP_200_OK
         )
 
@@ -577,7 +543,6 @@ class CloseBucketAPIView(APIView):
         return api_response(
             result=detail_serializer.data,
             is_success=True,
-            message="Bucket closed successfully",
             status_code=status.HTTP_200_OK
         )
 
