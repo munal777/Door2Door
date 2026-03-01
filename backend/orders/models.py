@@ -307,7 +307,7 @@ class Order(models.Model):
     
     # Created by (for manual orders - tracks which staff member created the order)
     created_by = models.ForeignKey(
-        'accounts.CourierStaff',
+        'accounts.User',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -358,15 +358,8 @@ class OrderTracking(models.Model):
         on_delete=models.CASCADE,
         related_name='tracking_history'
     )
+    location_city = models.CharField(max_length=50)
     status = models.CharField(max_length=30, choices=Order.OrderStatus.choices)
-    updated_by = models.ForeignKey(
-        'accounts.User',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='tracking_updates',
-        help_text=_('Staff member or rider who updated the order status')
-    )
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
@@ -374,6 +367,7 @@ class OrderTracking(models.Model):
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['order', 'created_at']),
+            models.Index(fields=['location_city']),
         ]
 
     def __str__(self):
@@ -421,7 +415,6 @@ class TransportBucket(models.Model):
     closed_at = models.DateTimeField(null=True, blank=True)
     
     class Meta:
-        db_table = 'transport_buckets'
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['courier_provider', 'created_at']),
@@ -502,7 +495,6 @@ class BucketOrder(models.Model):
     )
 
     class Meta:
-        db_table = 'bucket_orders'
         unique_together = ('bucket', 'order')
         indexes = [
             models.Index(fields=['bucket']),
@@ -562,7 +554,6 @@ class BucketTracking(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
-        db_table = 'bucket_tracking'
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['bucket', 'created_at']),
