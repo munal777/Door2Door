@@ -408,7 +408,6 @@ class TransportBucket(models.Model):
         blank=True,
         related_name='created_buckets'
     )
-    notes = models.TextField(blank=True)
     
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
@@ -446,9 +445,6 @@ class TransportBucket(models.Model):
 class BucketStop(models.Model):
     """
     Defines multi-stop route for a bucket.
-    Example: Bucket from Kathmandu stops at Pokhara (stop 1), then Butwal (stop 2)
-    Orders with receiver_city = Pokhara get unloaded at stop 1
-    Orders with receiver_city = Butwal continue to stop 2
     """
     bucket = models.ForeignKey(
         TransportBucket,
