@@ -2,15 +2,31 @@ from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from django.utils import timezone
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 import uuid
 from datetime import datetime
 
-from .models import Order, OrderTracking
+from .models import (
+    Order, 
+    OrderTracking, 
+    TransportBucket, 
+    BucketOrder, 
+    BucketStop,
+    BucketTracking
+)
 from .serializers import (
     ManualOrderCreateSerializer,
     ManualOrderDetailSerializer,
     OrderTrackingSerializer,
+    TransportBucketCreateSerializer,
+    TransportBucketDetailSerializer,
+    AddOrderToBucketSerializer,
+    BucketScanSerializer,
+    BucketTrackingSerializer,
+    PublicOrderDetailSerializer,
+    OrderListSerializer,
 )
+from .services import BucketScanService
 from myproject.utils import api_response
 from myproject.permissions import HasOrderManagementPermission
 
@@ -258,3 +274,405 @@ class OrderStatsAPIView(APIView):
             status_code=status.HTTP_200_OK
         )
 
+
+# ===== BUCKET MANAGEMENT VIEWS =====
+
+class TransportBucketCreateAPIView(generics.CreateAPIView):
+    """
+    Create a new transport bucket for grouping orders
+    
+    Permissions: Courier Staff with order management permission
+    """
+    serializer_class = TransportBucketCreateSerializer
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        
+        if not serializer.is_valid():
+            return api_response(
+                is_success=False,
+                error_message=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        bucket = serializer.save()
+        
+        # Return detailed bucket info
+        detail_serializer = TransportBucketDetailSerializer(bucket)
+        
+        return api_response(
+            result=detail_serializer.data,
+            is_success=True,
+            message="Transport bucket created successfully",
+            status_code=status.HTTP_201_CREATED
+        )
+
+
+class TransportBucketListAPIView(generics.ListAPIView):
+    """
+    List all transport buckets for courier provider
+    
+    Permissions: Courier Staff with order management permission
+    """
+    serializer_class = TransportBucketDetailSerializer
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    
+    def get_queryset(self):
+        courier_provider = self.request.courier
+        
+        queryset = TransportBucket.objects.filter(
+            courier_provider=courier_provider
+        ).prefetch_related(
+            'stops',
+            'bucket_orders__order'
+        ).select_related('created_by')
+        
+        # Filter by origin city
+        origin_city = self.request.query_params.get('origin_city')
+        if origin_city:
+            queryset = queryset.filter(origin_city__icontains=origin_city)
+        
+        # Filter closed vs active
+        is_closed = self.request.query_params.get('is_closed')
+        if is_closed == 'true':
+            queryset = queryset.exclude(closed_at__isnull=True)
+        elif is_closed == 'false':
+            queryset = queryset.filter(closed_at__isnull=True)
+        
+        return queryset
+    
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        
+        return api_response(
+            result=serializer.data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
+
+
+class TransportBucketDetailAPIView(generics.RetrieveAPIView):
+    """
+    Get detailed information about a specific bucket
+    
+    Permissions: Courier Staff with order management permission
+    """
+    serializer_class = TransportBucketDetailSerializer
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    lookup_field = 'bucket_number'
+    
+    def get_queryset(self):
+        courier_provider = self.request.courier
+        
+        return TransportBucket.objects.filter(
+            courier_provider=courier_provider
+        ).prefetch_related(
+            'stops',
+            'bucket_orders__order',
+            'tracking_history'
+        ).select_related('created_by')
+    
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        
+        # Include tracking history
+        tracking_history = instance.tracking_history.all()
+        tracking_serializer = BucketTrackingSerializer(tracking_history, many=True)
+        
+        response_data = serializer.data
+        response_data['tracking_history'] = tracking_serializer.data
+        
+        # Include route progress
+        route_progress = BucketScanService.get_bucket_route_progress(instance)
+        response_data['route_progress'] = route_progress
+        
+        return api_response(
+            result=response_data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
+
+
+class AddOrdersToBucketAPIView(APIView):
+    """
+    Add multiple orders to a bucket
+    
+    Permissions: Courier Staff with order management permission
+    """
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    
+    def post(self, request, bucket_number):
+        courier_provider = request.courier
+        
+        # Get bucket
+        bucket = get_object_or_404(
+            TransportBucket,
+            bucket_number=bucket_number,
+            courier_provider=courier_provider
+        )
+        
+        # Check bucket is not closed
+        if bucket.closed_at:
+            return api_response(
+                is_success=False,
+                error_message="Cannot add orders to a closed bucket",
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Validate order numbers
+        serializer = AddOrderToBucketSerializer(data=request.data, context={'request': request})
+        
+        if not serializer.is_valid():
+            return api_response(
+                is_success=False,
+                error_message=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        order_numbers = serializer.validated_data['order_numbers']
+        
+        # Get orders
+        orders = Order.objects.filter(
+            order_number__in=order_numbers,
+            courier_provider=courier_provider
+        )
+        
+        # Add orders to bucket
+        added_count = 0
+        already_in_bucket = []
+        
+        for order in orders:
+            # Check if order is already in any bucket
+            if order.bucket_links.exists():
+                already_in_bucket.append(order.order_number)
+                continue
+            
+            BucketOrder.objects.create(
+                bucket=bucket,
+                order=order,
+                added_by=request.user
+            )
+            
+            # Update order status to AT_ORIGIN_HUB
+            order.status = Order.OrderStatus.AT_ORIGIN_HUB
+            order.save(update_fields=['status'])
+            
+            # Create tracking entry
+            OrderTracking.objects.create(
+                order=order,
+                status=Order.OrderStatus.AT_ORIGIN_HUB,
+                location_city=bucket.origin_city,
+                remarks=f"Added to bucket {bucket.bucket_number}",
+                updated_by=request.user
+            )
+            
+            added_count += 1
+        
+        message = f"Added {added_count} orders to bucket"
+        if already_in_bucket:
+            message += f". {len(already_in_bucket)} orders were already in buckets: {', '.join(already_in_bucket)}"
+        
+        # Return updated bucket details
+        detail_serializer = TransportBucketDetailSerializer(bucket)
+        
+        return api_response(
+            result=detail_serializer.data,
+            is_success=True,
+            message=message,
+            status_code=status.HTTP_200_OK
+        )
+
+
+class ScanBucketAPIView(APIView):
+    """
+    Scan bucket QR code to update location and all orders inside
+    
+    Permissions: Courier Staff with order management permission
+    """
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    
+    def post(self, request, bucket_number):
+        courier_provider = request.courier
+        
+        # Get bucket
+        bucket = get_object_or_404(
+            TransportBucket,
+            bucket_number=bucket_number,
+            courier_provider=courier_provider
+        )
+        
+        # Validate scan data
+        serializer = BucketScanSerializer(data=request.data, context={'bucket': bucket})
+        
+        if not serializer.is_valid():
+            return api_response(
+                is_success=False,
+                error_message=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        action = serializer.validated_data['action']
+        location_city = serializer.validated_data['location_city']
+        bucket_stop_id = serializer.validated_data.get('bucket_stop_id')
+        notes = serializer.validated_data.get('notes', '')
+        
+        # Get bucket stop if provided
+        bucket_stop = None
+        if bucket_stop_id:
+            bucket_stop = BucketStop.objects.get(id=bucket_stop_id)
+        
+        # Process scan using service
+        result = BucketScanService.process_bucket_scan(
+            bucket=bucket,
+            action=action,
+            location_city=location_city,
+            scanned_by=request.user,
+            bucket_stop=bucket_stop,
+            notes=notes
+        )
+        
+        return api_response(
+            result=result,
+            is_success=True,
+            message=f"Bucket scanned: {action} at {location_city}. {result['orders_updated']} orders updated.",
+            status_code=status.HTTP_200_OK
+        )
+
+
+class CloseBucketAPIView(APIView):
+    """
+    Close a bucket when all deliveries are complete
+    
+    Permissions: Courier Staff with order management permission
+    """
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    
+    def post(self, request, bucket_number):
+        courier_provider = request.courier
+        
+        # Get bucket
+        bucket = get_object_or_404(
+            TransportBucket,
+            bucket_number=bucket_number,
+            courier_provider=courier_provider
+        )
+        
+        # Check if already closed
+        if bucket.closed_at:
+            return api_response(
+                is_success=False,
+                error_message="Bucket is already closed",
+                status_code=status.HTTP_400_BAD_REQUEST
+            )
+        
+        # Close bucket
+        bucket.closed_at = timezone.now()
+        bucket.save(update_fields=['closed_at'])
+        
+        detail_serializer = TransportBucketDetailSerializer(bucket)
+        
+        return api_response(
+            result=detail_serializer.data,
+            is_success=True,
+            message="Bucket closed successfully",
+            status_code=status.HTTP_200_OK
+        )
+
+
+# ===== COURIER ORDER MANAGEMENT VIEWS =====
+
+class OrderListAPIView(generics.ListAPIView):
+    """
+    List all orders for courier provider with filtering
+    
+    Permissions: Courier Staff with order management permission
+    """
+    serializer_class = OrderListSerializer
+    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    
+    def get_queryset(self):
+        courier_provider = self.request.courier
+        
+        queryset = Order.objects.filter(
+            courier_provider=courier_provider
+        ).select_related('courier_provider')
+        
+        # Filter by status
+        order_status = self.request.query_params.get('status')
+        if order_status:
+            queryset = queryset.filter(status=order_status)
+        
+        # Filter by order type
+        order_type = self.request.query_params.get('order_type')
+        if order_type:
+            queryset = queryset.filter(order_type=order_type)
+        
+        # Filter by city
+        city = self.request.query_params.get('city')
+        if city:
+            queryset = queryset.filter(
+                Q(sender_city__icontains=city) | Q(receiver_city__icontains=city)
+            )
+        
+        # Search
+        search = self.request.query_params.get('search')
+        if search:
+            queryset = queryset.filter(
+                Q(order_number__icontains=search) |
+                Q(sender_name__icontains=search) |
+                Q(receiver_name__icontains=search) |
+                Q(sender_phone__icontains=search) |
+                Q(receiver_phone__icontains=search)
+            )
+        
+        return queryset.order_by('-created_at')
+    
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        
+        # Pagination
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        
+        serializer = self.get_serializer(queryset, many=True)
+        
+        return api_response(
+            result=serializer.data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
+
+
+# ===== PUBLIC CUSTOMER TRACKING VIEWS =====
+
+class PublicOrderTrackingAPIView(APIView):
+    """
+    Public API for customers to track their orders by order number
+    No authentication required
+    """
+    permission_classes = [permissions.AllowAny]
+    
+    def get(self, request, order_number):
+        try:
+            order = Order.objects.prefetch_related(
+                'tracking_history'
+            ).get(order_number=order_number)
+        except Order.DoesNotExist:
+            return api_response(
+                is_success=False,
+                error_message="Order not found. Please check your order number and try again.",
+                status_code=status.HTTP_404_NOT_FOUND
+            )
+        
+        serializer = PublicOrderDetailSerializer(order)
+        
+        return api_response(
+            result=serializer.data,
+            is_success=True,
+            status_code=status.HTTP_200_OK
+        )
