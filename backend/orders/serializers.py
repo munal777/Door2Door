@@ -1,7 +1,14 @@
 from rest_framework import serializers
 from decimal import Decimal
 from django.db import transaction
-from .models import Order, OrderTracking
+from .models import (
+    Order, 
+    OrderTracking, 
+    TransportBucket, 
+    BucketStop, 
+    BucketOrder,
+    BucketTracking
+)
 from pricings.services import PricingEstimationService, PricingEstimationError
 from myproject.utils import format_datetime
 
@@ -247,3 +254,319 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
     
     def get_created_at(self, obj):
         return format_datetime(obj.created_at)
+
+
+# ===== BUCKET MANAGEMENT SERIALIZERS =====
+
+class BucketStopSerializer(serializers.ModelSerializer):
+    """Serializer for bucket stop information"""
+    orders_count = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = BucketStop
+        fields = ['id', 'city', 'stop_order', 'orders_count']
+        read_only_fields = ['id']
+    
+    def get_orders_count(self, obj):
+        return obj.orders_for_this_stop.count()
+
+
+class BucketOrderSerializer(serializers.ModelSerializer):
+    """Serializer for orders in a bucket"""
+    order_number = serializers.CharField(source='order.order_number', read_only=True)
+    receiver_city = serializers.CharField(source='order.receiver_city', read_only=True)
+    receiver_name = serializers.CharField(source='order.receiver_name', read_only=True)
+    package_type = serializers.CharField(source='order.get_package_type_display', read_only=True)
+    weight = serializers.DecimalField(source='order.weight', max_digits=10, decimal_places=2, read_only=True)
+    added_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = BucketOrder
+        fields = [
+            'id',
+            'order_number',
+            'receiver_city',
+            'receiver_name',
+            'package_type',
+            'weight',
+            'added_at'
+        ]
+        read_only_fields = ['id', 'added_at']
+    
+    def get_added_at(self, obj):
+        return format_datetime(obj.added_at)
+
+
+class TransportBucketCreateSerializer(serializers.ModelSerializer):
+    """Serializer for creating a transport bucket"""
+    stops = BucketStopSerializer(many=True, required=False)
+    
+    class Meta:
+        model = TransportBucket
+        fields = ['origin_city', 'stops']
+    
+    @transaction.atomic
+    def create(self, validated_data):
+        stops_data = validated_data.pop('stops', [])
+        request = self.context.get('request')
+        
+        # Create bucket
+        bucket = TransportBucket.objects.create(
+            **validated_data,
+            courier_provider=request.courier,
+            created_by=request.user
+        )
+        
+        # Create stops if provided
+        for stop_data in stops_data:
+            BucketStop.objects.create(bucket=bucket, **stop_data)
+        
+        return bucket
+
+
+class TransportBucketDetailSerializer(serializers.ModelSerializer):
+    """Detailed bucket information"""
+    stops = BucketStopSerializer(many=True, read_only=True)
+    orders = BucketOrderSerializer(source='bucket_orders', many=True, read_only=True)
+    order_count = serializers.IntegerField(read_only=True)
+    created_by_name = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
+    closed_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = TransportBucket
+        fields = [
+            'id',
+            'bucket_number',
+            'origin_city',
+            'stops',
+            'orders',
+            'order_count',
+            'notes',
+            'created_by_name',
+            'created_at',
+            'closed_at'
+        ]
+        read_only_fields = ['id', 'bucket_number', 'order_count']
+    
+    def get_created_by_name(self, obj):
+        if obj.created_by:
+            return obj.created_by.get_full_name() or obj.created_by.username
+        return None
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+    
+    def get_closed_at(self, obj):
+        return format_datetime(obj.closed_at)
+
+
+class AddOrderToBucketSerializer(serializers.Serializer):
+    """Serializer for adding orders to a bucket"""
+    order_numbers = serializers.ListField(
+        child=serializers.CharField(max_length=50),
+        min_length=1,
+        help_text="List of order numbers to add to bucket"
+    )
+    
+    def validate_order_numbers(self, value):
+        """Validate that all orders exist and can be added"""
+        request = self.context.get('request')
+        courier_provider = request.courier
+        
+        # Check all orders exist and belong to this courier
+        orders = Order.objects.filter(
+            order_number__in=value,
+            courier_provider=courier_provider
+        )
+        
+        if orders.count() != len(value):
+            found_numbers = set(orders.values_list('order_number', flat=True))
+            missing = set(value) - found_numbers
+            raise serializers.ValidationError(
+                f"Orders not found or don't belong to your company: {', '.join(missing)}"
+            )
+        
+        # Check orders are in valid status (not delivered, cancelled, etc.)
+        invalid_orders = orders.exclude(
+            status__in=[
+                Order.OrderStatus.CONFIRMED,
+                Order.OrderStatus.PICKED_UP,
+                Order.OrderStatus.AT_ORIGIN_HUB
+            ]
+        )
+        
+        if invalid_orders.exists():
+            invalid_numbers = invalid_orders.values_list('order_number', flat=True)
+            raise serializers.ValidationError(
+                f"Orders are not in valid status for bucket: {', '.join(invalid_numbers)}"
+            )
+        
+        return value
+
+
+class BucketTrackingSerializer(serializers.ModelSerializer):
+    """Serializer for bucket tracking events"""
+    action_display = serializers.CharField(source='get_action_display', read_only=True)
+    scanned_by_name = serializers.SerializerMethodField()
+    bucket_number = serializers.CharField(source='bucket.bucket_number', read_only=True)
+    stop_city = serializers.CharField(source='bucket_stop.city', read_only=True, allow_null=True)
+    created_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = BucketTracking
+        fields = [
+            'id',
+            'bucket_number',
+            'action',
+            'action_display',
+            'location_city',
+            'stop_city',
+            'orders_updated_count',
+            'notes',
+            'scanned_by_name',
+            'created_at'
+        ]
+        read_only_fields = ['id', 'orders_updated_count']
+    
+    def get_scanned_by_name(self, obj):
+        if obj.scanned_by:
+            return obj.scanned_by.get_full_name() or obj.scanned_by.username
+        return None
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+
+class BucketScanSerializer(serializers.Serializer):
+    """Serializer for scanning a bucket QR code"""
+    action = serializers.ChoiceField(choices=BucketTracking.ScanAction.choices)
+    location_city = serializers.CharField(max_length=100)
+    bucket_stop_id = serializers.IntegerField(required=False, allow_null=True)
+    notes = serializers.CharField(required=False, allow_blank=True)
+    
+    def validate(self, data):
+        """Validate bucket scan data"""
+        action = data.get('action')
+        bucket_stop_id = data.get('bucket_stop_id')
+        
+        # PARTIAL_UNLOAD requires a bucket_stop
+        if action == BucketTracking.ScanAction.PARTIAL_UNLOAD and not bucket_stop_id:
+            raise serializers.ValidationError({
+                'bucket_stop_id': 'Required for partial unload action'
+            })
+        
+        # Validate bucket_stop belongs to this bucket
+        if bucket_stop_id:
+            bucket = self.context.get('bucket')
+            if not bucket.stops.filter(id=bucket_stop_id).exists():
+                raise serializers.ValidationError({
+                    'bucket_stop_id': 'Stop does not belong to this bucket'
+                })
+        
+        return data
+
+
+# ===== CUSTOMER TRACKING SERIALIZERS =====
+
+class PublicOrderTrackingSerializer(serializers.ModelSerializer):
+    """Public-facing order tracking for customers"""
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    created_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = OrderTracking
+        fields = [
+            'status',
+            'status_display',
+            'location_city',
+            'remarks',
+            'created_at'
+        ]
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+
+class PublicOrderDetailSerializer(serializers.ModelSerializer):
+    """Public order details for customer tracking"""
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    tracking_history = PublicOrderTrackingSerializer(many=True, read_only=True)
+    created_at = serializers.SerializerMethodField()
+    estimated_delivery_date = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Order
+        fields = [
+            'order_number',
+            'status',
+            'status_display',
+            
+            # Limited sender info (privacy)
+            'sender_city',
+            'sender_state',
+            
+            # Receiver info
+            'receiver_name',
+            'receiver_city',
+            'receiver_state',
+            'receiver_phone',
+            
+            # Package info
+            'package_type',
+            'package_type_display',
+            'weight',
+            
+            # Service
+            'service_type',
+            'service_type_display',
+            'estimated_delivery_hours',
+            'estimated_delivery_date',
+            
+            # Tracking
+            'tracking_history',
+            'created_at',
+        ]
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+    
+    def get_estimated_delivery_date(self, obj):
+        """Calculate estimated delivery date"""
+        from datetime import timedelta
+        if obj.created_at and obj.estimated_delivery_hours:
+            estimated_date = obj.created_at + timedelta(hours=obj.estimated_delivery_hours)
+            return format_datetime(estimated_date)
+        return None
+
+
+# ===== ORDER LIST SERIALIZERS =====
+
+class OrderListSerializer(serializers.ModelSerializer):
+    """Compact serializer for order lists"""
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    created_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Order
+        fields = [
+            'id',
+            'order_number',
+            'status',
+            'status_display',
+            'sender_city',
+            'receiver_name',
+            'receiver_city',
+            'package_type',
+            'service_type',
+            'service_type_display',
+            'total_price',
+            'created_at'
+        ]
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
