@@ -123,9 +123,7 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
         OrderTracking.objects.create(
             order=order,
             status=Order.OrderStatus.CONFIRMED,
-            description=f"Manual order created at {courier_provider.name}",
             location=f"{validated_data['sender_city']}, {validated_data['sender_state']}",
-            updated_by=request.user if hasattr(request.user, 'courier_staff') else None,
         )
         
         return order
@@ -235,7 +233,6 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
     """
     Serializer for order tracking history
     """
-    updated_by_name = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
     
     class Meta:
@@ -243,19 +240,10 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'status',
-            'description',
-            'location',
-            'latitude',
-            'longitude',
-            'updated_by_name',
+            'location_city',
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
-    
-    def get_updated_by_name(self, obj):
-        if obj.updated_by:
-            return obj.updated_by.user.get_full_name() or obj.updated_by.user.username
-        return None
     
     def get_created_at(self, obj):
         return format_datetime(obj.created_at)
