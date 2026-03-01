@@ -55,7 +55,11 @@ class OrderRequest(models.Model):
         max_length=20,
         choices=PackageType.choices
     )
-    weight = models.DecimalField(max_digits=10, decimal_places=2)
+    weight = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))]
+    )
     length = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     width = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     height = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
@@ -109,10 +113,11 @@ class OrderRequest(models.Model):
 
     @staticmethod
     def generate_request_number():
-        """Generate unique request number: REQ-YYYYMMDD-XXXXXX"""
+        """Generate unique 12-digit request number: YYYYMMDD + 4 random digits"""
+        import random
         today = timezone.now().strftime('%Y%m%d')
-        unique_id = str(uuid.uuid4().hex[:6]).upper()
-        return f"REQ-{today}-{unique_id}"
+        random_digits = str(random.randint(1000, 9999))
+        return f"{today}{random_digits}"
 
 
 class Order(models.Model):
@@ -134,8 +139,11 @@ class Order(models.Model):
     class OrderStatus(models.TextChoices):
         PENDING = 'pending', _('Pending')
         CONFIRMED = 'confirmed', _('Confirmed')
+        PICKUP_ASSIGNED = 'pickup_assigned', _('Pickup Assigned')
         PICKED_UP = 'picked_up', _('Picked Up')
+        AT_ORIGIN_HUB = 'at_origin_hub', _('At Origin Hub')
         IN_TRANSIT = 'in_transit', _('In Transit')
+        AT_DESTINATION_HUB = 'at_destination_hub', _('At Destination Hub')
         OUT_FOR_DELIVERY = 'out_for_delivery', _('Out for Delivery')
         DELIVERED = 'delivered', _('Delivered')
         CANCELLED = 'cancelled', _('Cancelled')
@@ -279,15 +287,6 @@ class Order(models.Model):
         related_name='orders'
     )
     
-    # Transport Bucket (Union Bucket for hub-based logistics)
-    orders_bucket = models.ForeignKey(
-        'TransportBucket',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='orders',
-    )
-    
     # Order Status
     status = models.CharField(
         max_length=30,
@@ -329,8 +328,16 @@ class Order(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.order_number:
-            pass
+            self.order_number = self.generate_order_number()
         super().save(*args, **kwargs)
+    
+    @staticmethod
+    def generate_order_number():
+        """Generate unique 12-digit order number: YYYYMMDD + 5 random digits"""
+        import random
+        today = timezone.now().strftime('%Y%m%d')
+        random_digits = str(random.randint(10000, 99999))
+        return f"{today}{random_digits}"
 
     @property
     def is_online_order(self):
@@ -351,23 +358,9 @@ class OrderTracking(models.Model):
         on_delete=models.CASCADE,
         related_name='tracking_history'
     )
-    status = models.CharField(max_length=30)
-    description = models.TextField(blank=True)
-    location = models.CharField(max_length=200, blank=True)
-    latitude = models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        null=True,
-        blank=True
-    )
-    longitude = models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        null=True,
-        blank=True
-    )
+    status = models.CharField(max_length=30, choices=Order.OrderStatus.choices)
     updated_by = models.ForeignKey(
-        'accounts.CourierStaff',
+        'accounts.User',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -391,12 +384,6 @@ class TransportBucket(models.Model):
     """
     Union Bucket/Manifest for grouping orders on same route.
     """
-    class BucketStatus(models.TextChoices):
-        CREATED = 'created', _('Created')
-        IN_TRANSIT = 'in_transit', _('In Transit')
-        ARRIVED_AT_HUB = 'arrived_at_hub', _('Arrived at Hub')
-        CLOSED = 'closed', _('Closed/Delivered')
-    
     # Bucket Identification
     bucket_number = models.CharField(
         max_length=50,
@@ -406,14 +393,10 @@ class TransportBucket(models.Model):
         help_text=_('Unique bucket tracking code for QR scanning')
     )
     
-    # Route Information
-    origin_hub = models.CharField(
+    # Route Information - Multi-stop support via BucketStop model
+    origin_city = models.CharField(
         max_length=100,
-        help_text=_('Starting hub/city')
-    )
-    destination_hub = models.CharField(
-        max_length=100,
-        help_text=_('Destination hub/city')
+        help_text=_('Starting city for this bucket route')
     )
     
     # Courier Provider
@@ -423,16 +406,9 @@ class TransportBucket(models.Model):
         related_name='transport_buckets'
     )
     
-    # Status
-    status = models.CharField(
-        max_length=20,
-        choices=BucketStatus.choices,
-        default=BucketStatus.CREATED
-    )
-    
     # Metadata
     created_by = models.ForeignKey(
-        'accounts.CourierStaff',
+        'accounts.User',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
@@ -448,18 +424,25 @@ class TransportBucket(models.Model):
         db_table = 'transport_buckets'
         ordering = ['-created_at']
         indexes = [
-            models.Index(fields=['status', 'created_at']),
-            models.Index(fields=['courier_provider', 'status']),
-            models.Index(fields=['origin_hub', 'destination_hub']),
+            models.Index(fields=['courier_provider', 'created_at']),
+            models.Index(fields=['origin_city', 'created_at']),
         ]
     
     def __str__(self):
-        return f"Bucket {self.bucket_number}: {self.origin_hub} → {self.destination_hub}"
+        return f"Bucket {self.bucket_number} from {self.origin_city}"
     
     def save(self, *args, **kwargs):
         if not self.bucket_number:
-            pass
+            self.bucket_number = self.generate_bucket_number()
         super().save(*args, **kwargs)
+    
+    @staticmethod
+    def generate_bucket_number():
+        """Generate unique 12-digit bucket number: YYYYMMDD + 4 random digits"""
+        import random
+        today = timezone.now().strftime('%Y%m%d')
+        random_digits = str(random.randint(1000, 9999))
+        return f"{today}{random_digits}"
     
     @property
     def order_count(self):
@@ -467,15 +450,81 @@ class TransportBucket(models.Model):
         return self.orders.count()
 
 
+class BucketStop(models.Model):
+    """
+    Defines multi-stop route for a bucket.
+    Example: Bucket from Kathmandu stops at Pokhara (stop 1), then Butwal (stop 2)
+    Orders with receiver_city = Pokhara get unloaded at stop 1
+    Orders with receiver_city = Butwal continue to stop 2
+    """
+    bucket = models.ForeignKey(
+        TransportBucket,
+        on_delete=models.CASCADE,
+        related_name="stops"
+    )
+    city = models.CharField(
+        max_length=100,
+        help_text=_('City at this stop')
+    )
+    stop_order = models.PositiveIntegerField(
+        help_text=_('Sequence: 1=first stop, 2=second stop, etc.')
+    )
+    
+    class Meta:
+        ordering = ['bucket', 'stop_order']
+        indexes = [
+            models.Index(fields=['bucket', 'stop_order']),
+            models.Index(fields=['city']),
+        ]
+    
+    def __str__(self):
+        return f"{self.bucket.bucket_number} - Stop {self.stop_order}: {self.city}"
+    
+    @property
+    def orders_for_this_stop(self):
+        """Get orders that should be unloaded at this city"""
+        return self.bucket.bucket_orders.filter(
+            order__receiver_city__iexact=self.city
+        )
+
+
+
+class BucketOrder(models.Model):
+    bucket = models.ForeignKey(TransportBucket, on_delete=models.CASCADE, related_name='bucket_orders')
+    order = models.ForeignKey('Order', on_delete=models.CASCADE, related_name='bucket_links')
+    added_at = models.DateTimeField(auto_now_add=True)
+    added_by = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='loaded_orders'
+    )
+
+    class Meta:
+        db_table = 'bucket_orders'
+        unique_together = ('bucket', 'order')
+        indexes = [
+            models.Index(fields=['bucket']),
+            models.Index(fields=['order']),
+        ]
+
+    def __str__(self):
+        return f"{self.order.order_number} in {self.bucket.bucket_number}"
+
+
+
+
 class BucketTracking(models.Model):
     """
-    Transport Bucket status tracking at hubs.
-    When bucket is scanned at a hub, this records the event
-    and all orders inside the bucket get their status updated automatically.
+    Transport Bucket status tracking.
+    When bucket is scanned at a location, this records the event.
+    Bulk update: All orders inside get their status updated automatically.
     """
     class ScanAction(models.TextChoices):
-        DEPARTED = 'departed', _('Departed from Hub')
-        ARRIVED = 'arrived', _('Arrived at Hub')
+        DEPARTED = 'departed', _('Departed from Location')
+        ARRIVED = 'arrived', _('Arrived at Location')
+        PARTIAL_UNLOAD = 'partial_unload', _('Partial Unload (multi-stop)')
     
     bucket = models.ForeignKey(
         TransportBucket,
@@ -486,29 +535,30 @@ class BucketTracking(models.Model):
         max_length=20,
         choices=ScanAction.choices
     )
-    hub_location = models.CharField(
-        max_length=200,
-        help_text=_('Hub name/city where scan occurred')
+    location_city = models.CharField(
+        max_length=100,
+        help_text=_('City where scan occurred')
     )
-    latitude = models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
+    bucket_stop = models.ForeignKey(
+        BucketStop,
+        on_delete=models.SET_NULL,
         null=True,
-        blank=True
-    )
-    longitude = models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        null=True,
-        blank=True
+        blank=True,
+        related_name='tracking_events',
+        help_text=_('Related bucket stop if applicable')
     )
     scanned_by = models.ForeignKey(
-        'accounts.CourierStaff',
+        'accounts.User',
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name='bucket_scans'
     )
+    orders_updated_count = models.IntegerField(
+        default=0,
+        help_text=_('Number of orders updated by this scan')
+    )
+    notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
@@ -516,8 +566,8 @@ class BucketTracking(models.Model):
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['bucket', 'created_at']),
-            models.Index(fields=['hub_location', 'created_at']),
+            models.Index(fields=['location_city', 'created_at']),
         ]
     
     def __str__(self):
-        return f"{self.bucket.bucket_number} - {self.get_action_display()} at {self.hub_location}"
+        return f"{self.bucket.bucket_number} - {self.get_action_display()} at {self.location_city}"
