@@ -1,7 +1,3 @@
-/**
- * Home Screen (Main Consumer Dashboard)
- */
-
 import React from "react";
 import {
   View,

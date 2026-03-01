@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus } from "lucide-react";
+import { Plus, Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import CreateOrderForm from "@/components/courier/orders/CreateOrderForm";
 import OrderList from "@/components/courier/orders/OrderList";
 import OrderDetail from "@/components/courier/orders/OrderDetail";
@@ -23,41 +24,54 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Order Management</h1>
-          <p className="text-gray-600 mt-2">Create and manage walk-in orders</p>
-        </div>
-      </div>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="bg-white border shadow-sm">
-          <TabsTrigger
-            value="list"
-            className="data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-colors"
-          >
-            All Orders
-          </TabsTrigger>
-          <TabsTrigger
-            value="create"
-            className="data-[state=active]:bg-blue-600 data-[state=active]:text-white transition-colors"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Create Order
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="list" className="mt-8">
-          <OrderList key={refreshTrigger} onViewOrder={handleViewOrder} />
-        </TabsContent>
-
-        <TabsContent value="create" className="mt-8">
-          <div className="max-w-4xl mx-auto">
-            <CreateOrderForm onSuccess={handleOrderCreated} />
+    <div className="h-full bg-gray-50/30">
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Professional Header */}
+        <div className="mb-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-600 rounded-lg">
+              <Package className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-semibold text-gray-900">Orders</h1>
+              <p className="text-gray-500 text-sm">
+                Manage and track all your orders
+              </p>
+            </div>
           </div>
-        </TabsContent>
-      </Tabs>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          {/* Tabs with integrated action button */}
+          <div className="flex items-center justify-between border-b border-gray-200 mb-6">
+            <TabsList className="bg-transparent rounded-none h-auto p-0 space-x-8">
+              <TabsTrigger
+                value="list"
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-600 data-[state=active]:text-blue-600 data-[state=inactive]:text-gray-600 bg-transparent px-1 pb-3 pt-0 font-medium hover:text-gray-900 transition-colors shadow-none"
+              >
+                All Orders
+              </TabsTrigger>
+            </TabsList>
+            <Button
+              onClick={() => setActiveTab("create")}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 h-9 mb-3"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              New Order
+            </Button>
+          </div>
+
+          <TabsContent value="list" className="mt-0">
+            <OrderList key={refreshTrigger} onViewOrder={handleViewOrder} />
+          </TabsContent>
+
+          <TabsContent value="create" className="mt-0">
+            <div className="bg-white rounded-lg border border-gray-200">
+              <CreateOrderForm onSuccess={handleOrderCreated} />
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
 
       {selectedOrder && (
         <OrderDetail
