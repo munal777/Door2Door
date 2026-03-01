@@ -18,7 +18,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Eye, Search, X, Package } from "lucide-react";
+import {
+  Loader2,
+  Eye,
+  Search,
+  X,
+  Package,
+  Filter,
+  CreditCard,
+  ListFilter,
+} from "lucide-react";
 import type { Order, OrderFilters } from "@/types/order";
 
 interface OrderListProps {
@@ -121,83 +130,184 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
 
   return (
     <div className="space-y-4">
-      {/* Professional Filter Bar */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          {/* Search */}
-          <div className="md:col-span-5">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search orders..."
-                value={filters.search}
-                onChange={(e) =>
-                  setFilters({ ...filters, search: e.target.value })
-                }
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-9 h-10 border-gray-300 focus-visible:ring-blue-600"
-              />
+      {/* Enhanced Filter Bar */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
+        {/* Header */}
+        <div className="px-5 py-3 border-b border-gray-200 bg-gray-50/50">
+          <div className="flex items-center gap-2">
+            <Filter className="h-4 w-4 text-gray-600" />
+            <h3 className="text-sm font-semibold text-gray-700">
+              Search & Filter Orders
+            </h3>
+          </div>
+        </div>
+
+        {/* Filter Controls */}
+        <div className="p-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Search Input */}
+            <div className="lg:col-span-6">
+              <label className="block text-xs font-medium text-gray-700 mb-2">
+                Search Orders
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Order number, sender, receiver, phone..."
+                  value={filters.search}
+                  onChange={(e) =>
+                    setFilters({ ...filters, search: e.target.value })
+                  }
+                  onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  className="pl-10 h-10 border-gray-300 focus-visible:ring-blue-600 focus-visible:border-blue-600"
+                />
+              </div>
+            </div>
+
+            {/* Status Filter */}
+            <div className="lg:col-span-3">
+              <label className="block text-xs font-medium text-gray-700 mb-2">
+                Order Status
+              </label>
+              <div className="relative">
+                <ListFilter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 z-10 pointer-events-none" />
+                <Select
+                  value={filters.status || "all"}
+                  onValueChange={(value) =>
+                    setFilters({
+                      ...filters,
+                      status: value === "all" ? "" : value,
+                    })
+                  }
+                >
+                  <SelectTrigger className="h-10 pl-10 border-gray-300 focus:ring-blue-600 focus:border-blue-600">
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="confirmed">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+                        Confirmed
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="picked_up">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-purple-500"></div>
+                        Picked Up
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="in_transit">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+                        In Transit
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="out_for_delivery">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                        Out for Delivery
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="delivered">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                        Delivered
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="cancelled">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                        Cancelled
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Payment Filter */}
+            <div className="lg:col-span-3">
+              <label className="block text-xs font-medium text-gray-700 mb-2">
+                Payment Status
+              </label>
+              <div className="relative">
+                <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 z-10 pointer-events-none" />
+                <Select
+                  value={filters.payment_status || "all"}
+                  onValueChange={(value) =>
+                    setFilters({
+                      ...filters,
+                      payment_status: value === "all" ? "" : value,
+                    })
+                  }
+                >
+                  <SelectTrigger className="h-10 pl-10 border-gray-300 focus:ring-blue-600 focus:border-blue-600">
+                    <SelectValue placeholder="All Payments" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Payments</SelectItem>
+                    <SelectItem value="pending">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
+                        Pending
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="paid">
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                        Paid
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
 
-          {/* Status Filter */}
-          <div className="md:col-span-3">
-            <Select
-              value={filters.status || "all"}
-              onValueChange={(value) =>
-                setFilters({ ...filters, status: value === "all" ? "" : value })
-              }
-            >
-              <SelectTrigger className="h-10 border-gray-300 focus:ring-blue-600">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="confirmed">Confirmed</SelectItem>
-                <SelectItem value="picked_up">Picked Up</SelectItem>
-                <SelectItem value="in_transit">In Transit</SelectItem>
-                <SelectItem value="out_for_delivery">
-                  Out for Delivery
-                </SelectItem>
-                <SelectItem value="delivered">Delivered</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Payment Filter */}
-          <div className="md:col-span-3">
-            <Select
-              value={filters.payment_status || "all"}
-              onValueChange={(value) =>
-                setFilters({
-                  ...filters,
-                  payment_status: value === "all" ? "" : value,
-                })
-              }
-            >
-              <SelectTrigger className="h-10 border-gray-300 focus:ring-blue-600">
-                <SelectValue placeholder="Payment" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Payments</SelectItem>
-                <SelectItem value="pending">Pending</SelectItem>
-                <SelectItem value="paid">Paid</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Clear Filters */}
+          {/* Active Filters & Actions */}
           {hasActiveFilters && (
-            <div className="md:col-span-1 flex items-center">
-              <Button
-                onClick={clearFilters}
-                variant="ghost"
-                size="sm"
-                className="text-gray-600 hover:text-gray-900 h-10 px-3"
-              >
-                <X className="h-4 w-4" />
-              </Button>
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-medium text-gray-600">
+                    Active Filters:
+                  </span>
+                  {filters.search && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-blue-50 text-blue-700 border border-blue-200 text-xs px-2 py-0.5"
+                    >
+                      Search: "{filters.search}"
+                    </Badge>
+                  )}
+                  {filters.status && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-purple-50 text-purple-700 border border-purple-200 text-xs px-2 py-0.5"
+                    >
+                      Status: {formatStatus(filters.status)}
+                    </Badge>
+                  )}
+                  {filters.payment_status && (
+                    <Badge
+                      variant="secondary"
+                      className="bg-green-50 text-green-700 border border-green-200 text-xs px-2 py-0.5"
+                    >
+                      Payment: {formatStatus(filters.payment_status)}
+                    </Badge>
+                  )}
+                </div>
+                <Button
+                  onClick={clearFilters}
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs border-gray-300 text-gray-700 hover:bg-gray-50"
+                >
+                  <X className="h-3 w-3 mr-1" />
+                  Clear All
+                </Button>
+              </div>
             </div>
           )}
         </div>
