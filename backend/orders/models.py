@@ -3,7 +3,7 @@ from django.core.validators import MinValueValidator
 from django.utils.translation import gettext_lazy as _
 from decimal import Decimal
 import uuid
-from datetime import datetime
+from django.utils import timezone
 
 
 class OrderRequest(models.Model):
@@ -110,7 +110,7 @@ class OrderRequest(models.Model):
     @staticmethod
     def generate_request_number():
         """Generate unique request number: REQ-YYYYMMDD-XXXXXX"""
-        today = datetime.now().strftime('%Y%m%d')
+        today = timezone.now().strftime('%Y%m%d')
         unique_id = str(uuid.uuid4().hex[:6]).upper()
         return f"REQ-{today}-{unique_id}"
 
