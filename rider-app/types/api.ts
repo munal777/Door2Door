@@ -55,3 +55,52 @@ export interface ErrorDetail {
   field?: string;
   message: string;
 }
+
+// Rider Registration Types
+export interface RiderDocument {
+  document_type: 'rider_driving_license' | 'rider_id_proof';
+  document_number?: string;
+  uploaded_file: File | { uri: string; name: string; type: string };
+}
+
+export interface RiderRegistrationData {
+  invitation_token: string;
+  user: {
+    email: string;
+    first_name: string;
+    last_name: string;
+    phone_number: string;
+    password: string;
+    confirm_password: string;
+  };
+  date_of_birth?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  vehicle_type: 'bike' | 'scooter' | 'car' | 'van';
+  vehicle_number: string;
+  vehicle_model?: string;
+  vehicle_color?: string;
+  documents: RiderDocument[];
+}
+
+export interface RiderRegistrationResponse {
+  message: string;
+}
+
+// Rider Profile Types
+export interface RiderProfile extends User {
+  date_of_birth?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  vehicle_type: 'bike' | 'scooter' | 'car' | 'van';
+  vehicle_number: string;
+  vehicle_model?: string;
+  vehicle_color?: string;
+  operational_status: 'under_review' | 'active' | 'suspended' | 'inactive';
+  availability_status: 'available' | 'busy' | 'offline';
+  company_name?: string;
+}
+
+export interface AvailabilityUpdateRequest {
+  status: 'available' | 'busy' | 'offline';
+}
