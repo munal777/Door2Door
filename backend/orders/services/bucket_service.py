@@ -10,34 +10,22 @@ from ..models import (
 )
 
 
-class BucketScanService:
+class BucketTrackingService:
     """
-    Service for processing bucket scans and bulk updating orders
+    Service for recording bucket location tracking events and bulk updating orders
     """
     
     @staticmethod
     @transaction.atomic
-    def process_bucket_scan(
+    def record_tracking_event(
         bucket: TransportBucket,
         action: str,
         location_city: str,
-        scanned_by,
-        bucket_stop=None,
-        notes: str = ""
+        updated_by,
+        bucket_stop=None
     ) -> Dict:
         """
-        Process bucket QR scan and bulk update all orders inside
-        
-        Args:
-            bucket: TransportBucket instance
-            action: One of BucketTracking.ScanAction choices
-            location_city: City where scan occurred
-            scanned_by: User who scanned the bucket
-            bucket_stop: Optional BucketStop instance for multi-stop routes
-            notes: Optional notes about this scan
-            
-        Returns:
-            Dict with scan results and orders updated
+        Record bucket location tracking event and bulk update all orders inside
         """
         # Create bucket tracking record
         bucket_tracking = BucketTracking.objects.create(
@@ -45,8 +33,8 @@ class BucketScanService:
             action=action,
             location_city=location_city,
             bucket_stop=bucket_stop,
-            scanned_by=scanned_by,
-            notes=notes
+            scanned_by=updated_by,
+            notes=""
         )
         
         # Determine which orders to update based on scan action
@@ -117,7 +105,7 @@ class BucketScanService:
                             status=new_order_status,
                             location_city=location_city,
                             remarks=f"Bucket {bucket.bucket_number} {action} from {location_city}",
-                            updated_by=scanned_by
+                            updated_by=updated_by
                         )
                     )
             else:
@@ -142,7 +130,7 @@ class BucketScanService:
                             status=status,
                             location_city=location_city,
                             remarks=remarks,
-                            updated_by=scanned_by
+                            updated_by=updated_by
                         )
                     )
         
@@ -167,9 +155,9 @@ class BucketScanService:
         """
         Get the last known location of a bucket based on tracking history
         """
-        latest_scan = bucket.tracking_history.first()  # ordered by -created_at
+        latest_tracking = bucket.tracking_history.first()  # ordered by -created_at
         
-        if not latest_scan:
+        if not latest_tracking:
             return {
                 'location_city': bucket.origin_city,
                 'action': 'created',
@@ -177,9 +165,9 @@ class BucketScanService:
             }
         
         return {
-            'location_city': latest_scan.location_city,
-            'action': latest_scan.action,
-            'timestamp': latest_scan.created_at
+            'location_city': latest_tracking.location_city,
+            'action': latest_tracking.action,
+            'timestamp': latest_tracking.created_at
         }
     
     @staticmethod

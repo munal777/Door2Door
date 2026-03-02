@@ -11,7 +11,7 @@ from .views import (
     TransportBucketListAPIView,
     TransportBucketDetailAPIView,
     AddOrdersToBucketAPIView,
-    ScanBucketAPIView,
+    UpdateBucketLocationAPIView,
     CloseBucketAPIView,
     # Order Management Views
     OrderListAPIView,
@@ -38,7 +38,7 @@ urlpatterns = [
     path('buckets/list/', TransportBucketListAPIView.as_view(), name='bucket-list'),
     path('buckets/<str:bucket_number>/', TransportBucketDetailAPIView.as_view(), name='bucket-detail'),
     path('buckets/<str:bucket_number>/add-orders/', AddOrdersToBucketAPIView.as_view(), name='bucket-add-orders'),
-    path('buckets/<str:bucket_number>/scan/', ScanBucketAPIView.as_view(), name='bucket-scan'),
+    path('buckets/<str:bucket_number>/update-location/', UpdateBucketLocationAPIView.as_view(), name='bucket-update-location'),
     path('buckets/<str:bucket_number>/close/', CloseBucketAPIView.as_view(), name='bucket-close'),
     
     # ===== Order List & Search =====

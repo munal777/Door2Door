@@ -1,3 +1,3 @@
-from .bucket_service import BucketScanService
+from .bucket_service import BucketTrackingService
 
-__all__ = ['BucketScanService']
+__all__ = ['BucketTrackingService']

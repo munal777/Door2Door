@@ -217,7 +217,7 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
     
     def get_created_by_name(self, obj):
         if obj.created_by:
-            return obj.created_by.user.get_full_name() or obj.created_by.user.username
+            return obj.created_by.full_name
         return None
     
     def get_created_at(self, obj):
@@ -351,7 +351,7 @@ class TransportBucketDetailSerializer(serializers.ModelSerializer):
     
     def get_created_by_name(self, obj):
         if obj.created_by:
-            return obj.created_by.get_full_name() or obj.created_by.username
+            return obj.created_by.full_name
         return None
     
     def get_created_at(self, obj):
@@ -431,22 +431,21 @@ class BucketTrackingSerializer(serializers.ModelSerializer):
     
     def get_scanned_by_name(self, obj):
         if obj.scanned_by:
-            return obj.scanned_by.get_full_name() or obj.scanned_by.username
+            return obj.scanned_by.name
         return None
     
     def get_created_at(self, obj):
         return format_datetime(obj.created_at)
 
 
-class BucketScanSerializer(serializers.Serializer):
-    """Serializer for scanning a bucket QR code"""
+class BucketLocationUpdateSerializer(serializers.Serializer):
+    """Serializer for updating bucket location and tracking status"""
     action = serializers.ChoiceField(choices=BucketTracking.ScanAction.choices)
     location_city = serializers.CharField(max_length=100)
     bucket_stop_id = serializers.IntegerField(required=False, allow_null=True)
-    notes = serializers.CharField(required=False, allow_blank=True)
     
     def validate(self, data):
-        """Validate bucket scan data"""
+        """Validate bucket location update data"""
         action = data.get('action')
         bucket_stop_id = data.get('bucket_stop_id')
         
