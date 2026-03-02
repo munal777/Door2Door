@@ -217,7 +217,7 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
     
     def get_created_by_name(self, obj):
         if obj.created_by:
-            return obj.created_by.user.get_full_name() or obj.created_by.user.username
+            return obj.created_by.full_name
         return None
     
     def get_created_at(self, obj):
@@ -351,7 +351,7 @@ class TransportBucketDetailSerializer(serializers.ModelSerializer):
     
     def get_created_by_name(self, obj):
         if obj.created_by:
-            return obj.created_by.get_full_name() or obj.created_by.username
+            return obj.created_by.full_name
         return None
     
     def get_created_at(self, obj):

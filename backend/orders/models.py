@@ -362,8 +362,7 @@ class OrderTracking(models.Model):
     status = models.CharField(max_length=30, choices=Order.OrderStatus.choices)
     created_at = models.DateTimeField(auto_now_add=True)
     
-    class Meta:
-        db_table = 'order_tracking'
+    class Meta: 
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['order', 'created_at']),
