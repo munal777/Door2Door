@@ -34,7 +34,9 @@ export const API_CONFIG = {
     VALIDATE_OTP: '/accounts/auth/validate-otp/',
     
     // Rider endpoints
-    RIDER_PROFILE: '/riders/profile/',
+    RIDER_REGISTER: '/accounts/riders/register/',
+    RIDER_PROFILE: '/accounts/riders/profile/',
+    RIDER_AVAILABILITY: '/accounts/riders/availability/',
     RIDER_ORDERS: '/riders/orders/',
     RIDER_STATS: '/riders/stats/',
     

@@ -93,6 +93,15 @@ class ApiClient {
     }
   }
 
+  async postWithConfig<T>(endpoint: string, data?: any, config?: any): Promise<ApiResponse<T>> {
+    try {
+      const response = await this.axiosInstance.post<ApiResponse<T>>(endpoint, data, config);
+      return response.data;
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
   async put<T>(endpoint: string, data?: any): Promise<ApiResponse<T>> {
     try {
       const response = await this.axiosInstance.put<ApiResponse<T>>(endpoint, data);

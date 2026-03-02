@@ -10,8 +10,9 @@ import React, {
   useEffect,
   ReactNode,
 } from "react";
-import { User } from "@/types/api";
+import { User, RiderRegistrationData } from "@/types/api";
 import { authService } from "@/services/auth.service";
+import { riderService } from "@/services/rider.service";
 import { storage } from "@/services/storage.service";
 import { apiClient } from "@/services/api.client";
 
@@ -22,6 +23,9 @@ interface AuthContextType {
   login: (
     email: string,
     password: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  register: (
+    data: RiderRegistrationData,
   ) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
 }
@@ -85,6 +89,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const register = async (
+    data: RiderRegistrationData,
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const response = await riderService.register(data);
+
+      if (response.IsSuccess) {
+        return { success: true };
+      } else {
+        const errorMsg = Array.isArray(response.ErrorMessage)
+          ? response.ErrorMessage.join(", ")
+          : typeof response.ErrorMessage === "object"
+            ? Object.values(response.ErrorMessage).flat().join(", ")
+            : "Registration failed";
+
+        return { success: false, error: errorMsg };
+      }
+    } catch (error) {
+      return { success: false, error: "An unexpected error occurred" };
+    }
+  };
+
   const logout = async () => {
     try {
       authService.logout();
@@ -102,6 +128,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isLoading,
         isAuthenticated: !!user,
         login,
+        register,
         logout,
       }}
     >
