@@ -9,6 +9,7 @@ from ..models import (
     BucketStop
 )
 
+from myproject.utils import format_datetime
 
 class BucketTrackingService:
     """
@@ -25,8 +26,169 @@ class BucketTrackingService:
         bucket_stop=None
     ) -> Dict:
         """
-        Record bucket location tracking event and bulk update all orders inside
+        Record bucket location tracking event and bulk update all orders inside.
         """
+        # Check if the exact same tracking event already exists (same action + location)
+        latest_tracking = bucket.tracking_history.filter(
+            action=action,
+            location_city__iexact=location_city
+        ).first()
+        
+        if latest_tracking:
+            return {
+                'duplicate': True,
+                'message': 'Duplicate scan detected - same action already recorded at this location'
+            }
+        
+        # Fetch all bucket orders once with related order data to avoid N+1 queries
+        bucket_orders = bucket.bucket_orders.select_related('order').all()
+        
+        # Process orders based on scan action
+        tracking_records = []
+        updated_order_ids = []
+        
+        if action == BucketTracking.ScanAction.DEPARTED_ORIGIN:
+            # Bucket departing from origin hub - all orders go IN_TRANSIT
+            for bucket_order in bucket_orders:
+                order = bucket_order.order
+                
+                # Skip orders already out for delivery or delivered
+                if order.status in [Order.OrderStatus.OUT_FOR_DELIVERY, Order.OrderStatus.DELIVERED]:
+                    continue
+                
+                order.status = Order.OrderStatus.IN_TRANSIT
+                order.save(update_fields=['status'])
+                updated_order_ids.append(order.id)
+                
+                tracking_records.append(
+                    OrderTracking(
+                        order=order,
+                        status=Order.OrderStatus.IN_TRANSIT,
+                        location_city=location_city,
+                        remarks=f"Your package has departed from {location_city} and is on its way to {order.receiver_city}. It will be delivered soon."
+                    )
+                )
+            
+        elif action == BucketTracking.ScanAction.ARRIVED_TRANSIT:
+            # Bucket arrived at a transit hub - orders remain IN_TRANSIT (passing through)
+            for bucket_order in bucket_orders:
+                order = bucket_order.order
+                
+                # Skip orders already at destination or beyond
+                if order.status in [
+                    Order.OrderStatus.AT_DESTINATION_HUB,
+                    Order.OrderStatus.OUT_FOR_DELIVERY,
+                    Order.OrderStatus.DELIVERED
+                ]:
+                    continue
+                
+                order.status = Order.OrderStatus.IN_TRANSIT
+                order.save(update_fields=['status'])
+                updated_order_ids.append(order.id)
+                
+                tracking_records.append(
+                    OrderTracking(
+                        order=order,
+                        status=Order.OrderStatus.IN_TRANSIT,
+                        location_city=location_city,
+                        remarks=f"Your package has arrived at {location_city} transit facility and is being processed for onward delivery to {order.receiver_city}."
+                    )
+                )
+        
+        elif action == BucketTracking.ScanAction.DEPARTED_TRANSIT:
+            # Bucket departing from transit hub - orders continue IN_TRANSIT
+            for bucket_order in bucket_orders:
+                order = bucket_order.order
+                
+                # Skip orders already at destination or beyond
+                if order.status in [
+                    Order.OrderStatus.AT_DESTINATION_HUB,
+                    Order.OrderStatus.OUT_FOR_DELIVERY,
+                    Order.OrderStatus.DELIVERED
+                ]:
+                    continue
+                
+                order.status = Order.OrderStatus.IN_TRANSIT
+                order.save(update_fields=['status'])
+                updated_order_ids.append(order.id)
+                
+                tracking_records.append(
+                    OrderTracking(
+                        order=order,
+                        status=Order.OrderStatus.IN_TRANSIT,
+                        location_city=location_city,
+                        remarks=f"Your package has left {location_city} transit hub and is moving closer to your delivery location in {order.receiver_city}."
+                    )
+                )
+            
+        elif action == BucketTracking.ScanAction.ARRIVED_DESTINATION:
+            # Bucket arrived at destination hub - check each order's destination
+            for bucket_order in bucket_orders:
+                order = bucket_order.order
+                
+                # Skip orders already at destination (unloaded at previous stop), out for delivery, or delivered
+                if order.status in [Order.OrderStatus.AT_DESTINATION_HUB, Order.OrderStatus.OUT_FOR_DELIVERY, Order.OrderStatus.DELIVERED]:
+                    continue
+                
+                # Check if this location is the order's destination
+                if order.receiver_city.lower() == location_city.lower():
+                    # Order has reached its destination hub
+                    new_status = Order.OrderStatus.AT_DESTINATION_HUB
+                    remarks = f"Great news! Your package has arrived at {location_city} delivery hub. It will be out for delivery soon."
+                else:
+                    # Order at wrong destination (routing error or multi-leg)
+                    # Keep it IN_TRANSIT
+                    new_status = Order.OrderStatus.IN_TRANSIT
+                    remarks = f"Your package is currently at {location_city} hub and will continue its journey to {order.receiver_city}."
+                
+                order.status = new_status
+                order.save(update_fields=['status'])
+                updated_order_ids.append(order.id)
+                
+                tracking_records.append(
+                    OrderTracking(
+                        order=order,
+                        status=new_status,
+                        location_city=location_city,
+                        remarks=remarks
+                    )
+                )
+                    
+        elif action == BucketTracking.ScanAction.PARTIAL_UNLOAD:
+            # Partial unload at a specific stop - only update unloaded orders
+            if bucket_stop:
+                orders_for_stop = bucket_stop.orders_for_this_stop.select_related('order').all()
+                
+                for bucket_order in orders_for_stop:
+                    order = bucket_order.order
+                    
+                    # Skip orders already delivered
+                    if order.status == Order.OrderStatus.DELIVERED:
+                        continue
+                    
+                    # Orders being unloaded have reached their destination
+                    new_status = Order.OrderStatus.AT_DESTINATION_HUB
+                    remarks = f"Your package has been successfully received at {location_city} delivery center and is ready for final delivery."
+                    
+                    order.status = new_status
+                    order.save(update_fields=['status'])
+                    updated_order_ids.append(order.id)
+                    
+                    tracking_records.append(
+                        OrderTracking(
+                            order=order,
+                            status=new_status,
+                            location_city=location_city,
+                            remarks=remarks
+                        )
+                    )
+
+        if not tracking_records:
+            return {
+                'skipped': True,
+                'message': 'No orders to update - all orders already in correct status'
+            }
+        
         # Create bucket tracking record
         bucket_tracking = BucketTracking.objects.create(
             bucket=bucket,
@@ -34,121 +196,12 @@ class BucketTrackingService:
             location_city=location_city,
             bucket_stop=bucket_stop,
             scanned_by=updated_by,
-            notes=""
+            notes="",
+            orders_updated_count=len(tracking_records)
         )
         
-        # Determine which orders to update based on scan action
-        orders_to_update = []
-        new_order_status = None
-        
-        if action == BucketTracking.ScanAction.DEPARTED:
-            # Bucket departing from a location - all orders go IN_TRANSIT
-            orders_to_update = list(bucket.bucket_orders.all())
-            new_order_status = Order.OrderStatus.IN_TRANSIT
-            
-        elif action == BucketTracking.ScanAction.ARRIVED:
-            # Bucket arrived - check if orders have reached their destination
-            all_bucket_orders = bucket.bucket_orders.all()
-            
-            for bucket_order in all_bucket_orders:
-                order = bucket_order.order
-                
-                # If order's receiver city matches arrival location = DESTINATION
-                if order.receiver_city.lower() == location_city.lower():
-                    orders_to_update.append({
-                        'bucket_order': bucket_order,
-                        'order': order,
-                        'status': Order.OrderStatus.AT_DESTINATION_HUB
-                    })
-                else:
-                    # Still in transit to another city
-                    orders_to_update.append({
-                        'bucket_order': bucket_order,
-                        'order': order,
-                        'status': Order.OrderStatus.IN_TRANSIT
-                    })
-                    
-        elif action == BucketTracking.ScanAction.PARTIAL_UNLOAD:
-            # Partial unload at a specific stop
-            if bucket_stop:
-                # Only update orders for this specific stop
-                orders_for_stop = bucket_stop.orders_for_this_stop
-                
-                for bucket_order in orders_for_stop:
-                    orders_to_update.append({
-                        'bucket_order': bucket_order,
-                        'order': bucket_order.order,
-                        'status': Order.OrderStatus.AT_DESTINATION_HUB
-                    })
-        
-        # Bulk update orders and create tracking records
-        tracking_records = []
-        updated_order_ids = []
-        
-        if isinstance(orders_to_update, list) and len(orders_to_update) > 0:
-            # Handle different update scenarios
-            if new_order_status:
-                # Simple case: all orders get same status (DEPARTED scenario)
-                for bucket_order in orders_to_update:
-                    order = bucket_order.order
-                    
-                    # Check if the latest tracking entry already has the same status and location
-                    should_create_tracking = True
-                    latest_tracking = order.tracking_history.first()
-                    if latest_tracking and latest_tracking.status == new_order_status and latest_tracking.location_city.lower() == location_city.lower():
-                        should_create_tracking = False
-                    
-                    if should_create_tracking:
-                        order.status = new_order_status
-                        order.save(update_fields=['status'])
-                        updated_order_ids.append(order.id)
-                        
-                        tracking_records.append(
-                            OrderTracking(
-                                order=order,
-                                status=new_order_status,
-                                location_city=location_city,
-                                remarks=f"Your Order has been {action} from {location_city}"
-                            )
-                        )
-            else:
-                # Complex case: different statuses per order (ARRIVED/PARTIAL_UNLOAD)
-                for item in orders_to_update:
-                    order = item['order']
-                    status = item['status']
-                    
-                    # Check if the latest tracking entry already has the same status and location
-                    should_create_tracking = True
-                    latest_tracking = order.tracking_history.first()
-                    if latest_tracking and latest_tracking.status == status and latest_tracking.location_city.lower() == location_city.lower():
-                        should_create_tracking = False
-                    
-                    if should_create_tracking:
-                        order.status = status
-                        order.save(update_fields=['status'])
-                        updated_order_ids.append(order.id)
-                        
-                        # Add contextual remarks
-                        if status == Order.OrderStatus.AT_DESTINATION_HUB:
-                            remarks = f"Arrived at destination hub: {location_city}"
-                        else:
-                            remarks = f"In transit via {location_city}"
-                        
-                        tracking_records.append(
-                            OrderTracking(
-                                order=order,
-                                status=status,
-                                location_city=location_city,
-                                remarks=remarks
-                            )
-                        )
-        
-        # Bulk create all tracking records
+        # Bulk create all order tracking records
         OrderTracking.objects.bulk_create(tracking_records)
-        
-        # Update bucket tracking with count
-        bucket_tracking.orders_updated_count = len(tracking_records)
-        bucket_tracking.save(update_fields=['orders_updated_count'])
         
         return {
             'bucket_tracking_id': bucket_tracking.id,
@@ -156,7 +209,8 @@ class BucketTrackingService:
             'location_city': location_city,
             'orders_updated': len(tracking_records),
             'order_ids': updated_order_ids,
-            'timestamp': bucket_tracking.created_at
+            'duplicate': False,
+            'timestamp': format_datetime(bucket_tracking.created_at)
         }
     
     @staticmethod
