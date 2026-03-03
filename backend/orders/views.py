@@ -21,7 +21,6 @@ from .serializers import (
     BucketLocationUpdateSerializer,
     BucketTrackingSerializer,
     PublicOrderTrackingSerializer,
-    PublicOrderDetailSerializer,
     OrderListSerializer,
 )
 from .services import BucketTrackingService
@@ -198,12 +197,18 @@ class UpdateOrderPaymentStatusAPIView(APIView):
         order.payment_status = payment_status
         order.save()
         
-        # Add tracking entry
+        # Add tracking entry with customer-friendly message
+        payment_messages = {
+            Order.PaymentStatus.PAID: "Your payment has been confirmed. Thank you for your payment!",
+            Order.PaymentStatus.PENDING: "Payment is pending for this order.",
+            Order.PaymentStatus.REFUNDED: "Your payment has been refunded."
+        }
+        
         OrderTracking.objects.create(
             order=order,
             status=order.status,
             location_city=order.sender_city,
-            remarks=f"Payment status updated to {order.get_payment_status_display()}",
+            remarks=payment_messages.get(payment_status, f"Payment status updated to {order.get_payment_status_display()}."),
         )
         
         serializer = ManualOrderDetailSerializer(order)
@@ -495,6 +500,21 @@ class UpdateBucketLocationAPIView(APIView):
             updated_by=request.user,
             bucket_stop=bucket_stop
         )
+
+        # Handle duplicate or skipped scans
+        if result.get('duplicate'):
+            return api_response(
+                error_message=result.get('message'),
+                is_success=False,
+                status_code=status.HTTP_409_CONFLICT  # More appropriate for duplicates
+            )
+        
+        if result.get('skipped'):
+            return api_response(
+                error_message=result.get('message'),
+                is_success=False,
+                status_code=status.HTTP_200_OK  # Not an error, just no action taken
+            )
         
         return api_response(
             result=result,

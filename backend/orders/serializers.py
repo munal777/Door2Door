@@ -127,12 +127,12 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
             created_by=request.user if hasattr(request.user, 'courier_staff') else None,
         )
         
-        # Create initial tracking entry
+        # Create initial tracking entry with customer-friendly message
         OrderTracking.objects.create(
             order=order,
             status=Order.OrderStatus.CONFIRMED,
             location_city=validated_data['sender_city'],
-            remarks=f"Order has been confirmed and registered in our system at {validated_data['sender_city']}",
+            remarks=f"Your order has been confirmed! We have received your shipment at {validated_data['sender_city']} and it will be processed shortly.",
         )
         
         return order
@@ -508,14 +508,13 @@ class BucketLocationUpdateSerializer(serializers.Serializer):
 
 class PublicOrderTrackingSerializer(serializers.ModelSerializer):
     """Public-facing order tracking for customers"""
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    status = serializers.CharField(source='get_status_display', read_only=True)
     created_at = serializers.SerializerMethodField()
     
     class Meta:
         model = OrderTracking
         fields = [
             'status',
-            'status_display',
             'location_city',
             'remarks',
             'created_at'
@@ -525,58 +524,58 @@ class PublicOrderTrackingSerializer(serializers.ModelSerializer):
         return format_datetime(obj.created_at)
 
 
-class PublicOrderDetailSerializer(serializers.ModelSerializer):
-    """Public order details for customer tracking"""
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
-    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
-    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
-    tracking_history = PublicOrderTrackingSerializer(many=True, read_only=True)
-    created_at = serializers.SerializerMethodField()
-    estimated_delivery_date = serializers.SerializerMethodField()
+# class PublicOrderDetailSerializer(serializers.ModelSerializer):
+#     """Public order details for customer tracking"""
+#     status_display = serializers.CharField(source='get_status_display', read_only=True)
+#     package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+#     service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+#     tracking_history = PublicOrderTrackingSerializer(many=True, read_only=True)
+#     created_at = serializers.SerializerMethodField()
+#     estimated_delivery_date = serializers.SerializerMethodField()
     
-    class Meta:
-        model = Order
-        fields = [
-            'order_number',
-            'status',
-            'status_display',
+#     class Meta:
+#         model = Order
+#         fields = [
+#             'order_number',
+#             'status',
+#             'status_display',
             
-            # Limited sender info (privacy)
-            'sender_city',
-            'sender_state',
+#             # Limited sender info (privacy)
+#             'sender_city',
+#             'sender_state',
             
-            # Receiver info
-            'receiver_name',
-            'receiver_city',
-            'receiver_state',
-            'receiver_phone',
+#             # Receiver info
+#             'receiver_name',
+#             'receiver_city',
+#             'receiver_state',
+#             'receiver_phone',
             
-            # Package info
-            'package_type',
-            'package_type_display',
-            'weight',
+#             # Package info
+#             'package_type',
+#             'package_type_display',
+#             'weight',
             
-            # Service
-            'service_type',
-            'service_type_display',
-            'estimated_delivery_hours',
-            'estimated_delivery_date',
+#             # Service
+#             'service_type',
+#             'service_type_display',
+#             'estimated_delivery_hours',
+#             'estimated_delivery_date',
             
-            # Tracking
-            'tracking_history',
-            'created_at',
-        ]
+#             # Tracking
+#             'tracking_history',
+#             'created_at',
+#         ]
     
-    def get_created_at(self, obj):
-        return format_datetime(obj.created_at)
+#     def get_created_at(self, obj):
+#         return format_datetime(obj.created_at)
     
-    def get_estimated_delivery_date(self, obj):
-        """Calculate estimated delivery date"""
-        from datetime import timedelta
-        if obj.created_at and obj.estimated_delivery_hours:
-            estimated_date = obj.created_at + timedelta(hours=obj.estimated_delivery_hours)
-            return format_datetime(estimated_date)
-        return None
+#     def get_estimated_delivery_date(self, obj):
+#         """Calculate estimated delivery date"""
+#         from datetime import timedelta
+#         if obj.created_at and obj.estimated_delivery_hours:
+#             estimated_date = obj.created_at + timedelta(hours=obj.estimated_delivery_hours)
+#             return format_datetime(estimated_date)
+#         return None
 
 
 # ===== ORDER LIST SERIALIZERS =====
