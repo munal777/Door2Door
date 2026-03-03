@@ -20,6 +20,7 @@ from .serializers import (
     AddOrderToBucketSerializer,
     BucketLocationUpdateSerializer,
     BucketTrackingSerializer,
+    PublicOrderTrackingSerializer,
     PublicOrderDetailSerializer,
     OrderListSerializer,
 )
@@ -361,10 +362,6 @@ class TransportBucketDetailAPIView(generics.RetrieveAPIView):
         response_data = serializer.data
         response_data['tracking_history'] = tracking_serializer.data
         
-        # Include route progress
-        route_progress = BucketTrackingService.get_bucket_route_progress(instance)
-        response_data['route_progress'] = route_progress
-        
         return api_response(
             result=response_data,
             is_success=True,
@@ -439,7 +436,7 @@ class AddOrdersToBucketAPIView(APIView):
                 order=order,
                 status=Order.OrderStatus.AT_ORIGIN_HUB,
                 location_city=bucket.origin_city,
-                remarks=f"Order loaded into bucket {bucket.bucket_number} at origin hub"
+                remarks=f"Package received at {bucket.origin_city} sorting facility and your shipment is being prepared for dispatch to the destination hub."
             )
             
             added_count += 1
@@ -616,23 +613,23 @@ class OrderListAPIView(generics.ListAPIView):
 class PublicOrderTrackingAPIView(APIView):
     """
     Public API for customers to track their orders by order number
-    No authentication required
     """
     permission_classes = [permissions.AllowAny]
     
     def get(self, request, order_number):
-        try:
-            order = Order.objects.prefetch_related(
-                'tracking_history'
-            ).get(order_number=order_number)
-        except Order.DoesNotExist:
+        # Get all tracking history for the order
+        order_tracking = OrderTracking.objects.filter(
+            order__order_number=order_number
+        ).order_by('-created_at')
+        
+        if not order_tracking.exists():
             return api_response(
                 is_success=False,
                 error_message="Order not found. Please check your order number and try again.",
                 status_code=status.HTTP_404_NOT_FOUND
             )
-        
-        serializer = PublicOrderDetailSerializer(order)
+
+        serializer = PublicOrderTrackingSerializer(order_tracking, many=True)
         
         return api_response(
             result=serializer.data,

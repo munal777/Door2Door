@@ -9,6 +9,7 @@ from .models import (
     BucketOrder,
     BucketTracking
 )
+from pricings.models import LocationPricing
 from pricings.services import PricingEstimationService, PricingEstimationError
 from myproject.utils import format_datetime
 
@@ -131,7 +132,7 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
             order=order,
             status=Order.OrderStatus.CONFIRMED,
             location_city=validated_data['sender_city'],
-            remarks=f"Order confirmed at {validated_data['sender_city']}, {validated_data['sender_state']}",
+            remarks=f"Order has been confirmed and registered in our system at {validated_data['sender_city']}",
         )
         
         return order
@@ -271,6 +272,14 @@ class BucketStopSerializer(serializers.ModelSerializer):
     
     def get_orders_count(self, obj):
         return obj.orders_for_this_stop.count()
+    
+    def validate_city(self, value):
+        """Validate that city exists in LocationPricing (serviceable locations)"""
+        if not LocationPricing.objects.filter(city__iexact=value, is_active=True).exists():
+            raise serializers.ValidationError(
+                f"City '{value}' is not in our serviceable locations. Please add it to Location Pricing first."
+            )
+        return value
 
 
 class BucketOrderSerializer(serializers.ModelSerializer):
@@ -301,11 +310,39 @@ class BucketOrderSerializer(serializers.ModelSerializer):
 
 class TransportBucketCreateSerializer(serializers.ModelSerializer):
     """Serializer for creating a transport bucket"""
-    stops = BucketStopSerializer(many=True, required=False)
+    stops = BucketStopSerializer(many=True, required=True)
     
     class Meta:
         model = TransportBucket
         fields = ['origin_city', 'stops']
+    
+    def validate_origin_city(self, value):
+        """Validate that origin city exists in LocationPricing (serviceable locations)"""
+        if not LocationPricing.objects.filter(city__iexact=value, is_active=True).exists():
+            raise serializers.ValidationError(
+                f"Origin city '{value}' is not in our serviceable locations. Please add it to Location Pricing first."
+            )
+        return value
+    
+    def validate(self, data):
+        """Cross-field validation for bucket creation"""
+        origin_city = data.get('origin_city')
+        stops = data.get('stops', [])
+        
+        if not stops:
+            raise serializers.ValidationError({
+                'stops': 'At least one stop is required for the bucket route.'
+            })
+        
+        
+        # Check origin city is not in stops
+        stop_cities = [stop['city'].lower() for stop in stops]
+        if origin_city.lower() in stop_cities:
+            raise serializers.ValidationError({
+                'stops': f"Departing location '{origin_city}' should not be included in stops."
+            })
+        
+        return data
     
     @transaction.atomic
     def create(self, validated_data):

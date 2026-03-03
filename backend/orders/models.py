@@ -1,9 +1,11 @@
+import random
+
 from django.db import models
 from django.core.validators import MinValueValidator
 from django.utils.translation import gettext_lazy as _
-from decimal import Decimal
-import uuid
 from django.utils import timezone
+
+from decimal import Decimal
 
 
 class OrderRequest(models.Model):
@@ -430,11 +432,10 @@ class TransportBucket(models.Model):
     
     @staticmethod
     def generate_bucket_number():
-        """Generate unique 12-digit bucket number: YYYYMMDD + 4 random digits"""
-        import random
-        today = timezone.now().strftime('%Y%m%d')
+        """Generate unique 8-digit bucket number: MMDD + 4 random digits"""
+        today = timezone.now().strftime('%m%d')
         random_digits = str(random.randint(1000, 9999))
-        return f"{today}{random_digits}"
+        return f"{random_digits}{today}"
     
     @property
     def order_count(self):
@@ -504,7 +505,7 @@ class BucketOrder(models.Model):
 
 
 class BucketTracking(models.Model):
-    """
+    """ 
     Transport Bucket status tracking.
     """
     class ScanAction(models.TextChoices):
