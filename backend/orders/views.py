@@ -62,8 +62,6 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
 class ManualOrderListAPIView(generics.ListAPIView):
     """
     List all manual orders for the courier provider
-    
-    Permissions: Courier Staff with order management permission
     """
     serializer_class = ManualOrderDetailSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
@@ -77,7 +75,7 @@ class ManualOrderListAPIView(generics.ListAPIView):
             order_type=Order.OrderType.MANUAL
         ).select_related(
             'courier_provider',
-            'created_by__user'
+            'created_by'
         )
         
         # Filter by status
@@ -141,7 +139,7 @@ class ManualOrderDetailAPIView(generics.RetrieveAPIView):
             order_type=Order.OrderType.MANUAL
         ).select_related(
             'courier_provider',
-            'created_by__user'
+            'created_by'
         )
     
     def retrieve(self, request, *args, **kwargs):
