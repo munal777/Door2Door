@@ -506,12 +506,14 @@ class BucketOrder(models.Model):
 
 class BucketTracking(models.Model):
     """ 
-    Transport Bucket status tracking.
+    Transport Bucket status tracking with explicit action types for different journey stages.
     """
     class ScanAction(models.TextChoices):
-        DEPARTED = 'departed', _('Departed from Location')
-        ARRIVED = 'arrived', _('Arrived at Location')
-        PARTIAL_UNLOAD = 'partial_unload', _('Partial Unload (multi-stop)')
+        DEPARTED_ORIGIN = 'departed_origin', _('Departed from Origin Hub')
+        ARRIVED_TRANSIT = 'arrived_transit', _('Arrived at Transit Hub')
+        DEPARTED_TRANSIT = 'departed_transit', _('Departed from Transit Hub')
+        ARRIVED_DESTINATION = 'arrived_destination', _('Arrived at Destination Hub')
+        PARTIAL_UNLOAD = 'partial_unload', _('Partial Unload at Stop')
     
     bucket = models.ForeignKey(
         TransportBucket,
