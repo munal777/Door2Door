@@ -360,6 +360,7 @@ class OrderTracking(models.Model):
     )
     location_city = models.CharField(max_length=50)
     status = models.CharField(max_length=30, choices=Order.OrderStatus.choices)
+    remarks = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta: 
@@ -438,7 +439,7 @@ class TransportBucket(models.Model):
     @property
     def order_count(self):
         """Get number of orders currently in this bucket"""
-        return self.orders.count()
+        return self.bucket_orders.count()
 
 
 class BucketStop(models.Model):

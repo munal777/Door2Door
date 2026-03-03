@@ -203,8 +203,8 @@ class UpdateOrderPaymentStatusAPIView(APIView):
         OrderTracking.objects.create(
             order=order,
             status=order.status,
-            description=f"Payment status updated to {order.get_payment_status_display()}",
-            updated_by=request.user.courier_staff if hasattr(request.user, 'courier_staff') else None,
+            location_city=order.sender_city,
+            remarks=f"Payment status updated to {order.get_payment_status_display()}",
         )
         
         serializer = ManualOrderDetailSerializer(order)
@@ -441,7 +441,7 @@ class AddOrdersToBucketAPIView(APIView):
                 order=order,
                 status=Order.OrderStatus.AT_ORIGIN_HUB,
                 location_city=bucket.origin_city,
-                updated_by=request.user
+                remarks=f"Order loaded into bucket {bucket.bucket_number} at origin hub"
             )
             
             added_count += 1

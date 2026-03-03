@@ -130,7 +130,8 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
         OrderTracking.objects.create(
             order=order,
             status=Order.OrderStatus.CONFIRMED,
-            location=f"{validated_data['sender_city']}, {validated_data['sender_state']}",
+            location_city=validated_data['sender_city'],
+            remarks=f"Order confirmed at {validated_data['sender_city']}, {validated_data['sender_state']}",
         )
         
         return order
@@ -248,6 +249,7 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
             'id',
             'status',
             'location_city',
+            'remarks',
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
@@ -342,7 +344,6 @@ class TransportBucketDetailSerializer(serializers.ModelSerializer):
             'stops',
             'orders',
             'order_count',
-            'notes',
             'created_by_name',
             'created_at',
             'closed_at'
@@ -431,7 +432,7 @@ class BucketTrackingSerializer(serializers.ModelSerializer):
     
     def get_scanned_by_name(self, obj):
         if obj.scanned_by:
-            return obj.scanned_by.name
+            return obj.scanned_by.full_name
         return None
     
     def get_created_at(self, obj):

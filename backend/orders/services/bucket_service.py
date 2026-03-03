@@ -80,10 +80,6 @@ class BucketTrackingService:
                         'order': bucket_order.order,
                         'status': Order.OrderStatus.AT_DESTINATION_HUB
                     })
-                    
-                # Update stop arrival timestamp
-                bucket_stop.arrived_at = timezone.now()
-                bucket_stop.save(update_fields=['arrived_at'])
         
         # Bulk update orders and create tracking records
         tracking_records = []
@@ -104,8 +100,7 @@ class BucketTrackingService:
                             order=order,
                             status=new_order_status,
                             location_city=location_city,
-                            remarks=f"Bucket {bucket.bucket_number} {action} from {location_city}",
-                            updated_by=updated_by
+                            remarks=f"Bucket {bucket.bucket_number} {action} from {location_city}"
                         )
                     )
             else:
@@ -129,8 +124,7 @@ class BucketTrackingService:
                             order=order,
                             status=status,
                             location_city=location_city,
-                            remarks=remarks,
-                            updated_by=updated_by
+                            remarks=remarks
                         )
                     )
         
