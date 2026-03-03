@@ -80,10 +80,6 @@ class BucketTrackingService:
                         'order': bucket_order.order,
                         'status': Order.OrderStatus.AT_DESTINATION_HUB
                     })
-                    
-                # Update stop arrival timestamp
-                bucket_stop.arrived_at = timezone.now()
-                bucket_stop.save(update_fields=['arrived_at'])
         
         # Bulk update orders and create tracking records
         tracking_records = []
@@ -95,44 +91,57 @@ class BucketTrackingService:
                 # Simple case: all orders get same status (DEPARTED scenario)
                 for bucket_order in orders_to_update:
                     order = bucket_order.order
-                    order.status = new_order_status
-                    order.save(update_fields=['status'])
-                    updated_order_ids.append(order.id)
                     
-                    tracking_records.append(
-                        OrderTracking(
-                            order=order,
-                            status=new_order_status,
-                            location_city=location_city,
-                            remarks=f"Bucket {bucket.bucket_number} {action} from {location_city}",
-                            updated_by=updated_by
+                    # Check if the latest tracking entry already has the same status and location
+                    should_create_tracking = True
+                    latest_tracking = order.tracking_history.first()
+                    if latest_tracking and latest_tracking.status == new_order_status and latest_tracking.location_city.lower() == location_city.lower():
+                        should_create_tracking = False
+                    
+                    if should_create_tracking:
+                        order.status = new_order_status
+                        order.save(update_fields=['status'])
+                        updated_order_ids.append(order.id)
+                        
+                        tracking_records.append(
+                            OrderTracking(
+                                order=order,
+                                status=new_order_status,
+                                location_city=location_city,
+                                remarks=f"Your Order has been {action} from {location_city}"
+                            )
                         )
-                    )
             else:
                 # Complex case: different statuses per order (ARRIVED/PARTIAL_UNLOAD)
                 for item in orders_to_update:
                     order = item['order']
                     status = item['status']
                     
-                    order.status = status
-                    order.save(update_fields=['status'])
-                    updated_order_ids.append(order.id)
+                    # Check if the latest tracking entry already has the same status and location
+                    should_create_tracking = True
+                    latest_tracking = order.tracking_history.first()
+                    if latest_tracking and latest_tracking.status == status and latest_tracking.location_city.lower() == location_city.lower():
+                        should_create_tracking = False
                     
-                    # Add contextual remarks
-                    if status == Order.OrderStatus.AT_DESTINATION_HUB:
-                        remarks = f"Arrived at destination hub: {location_city}"
-                    else:
-                        remarks = f"In transit via {location_city}"
-                    
-                    tracking_records.append(
-                        OrderTracking(
-                            order=order,
-                            status=status,
-                            location_city=location_city,
-                            remarks=remarks,
-                            updated_by=updated_by
+                    if should_create_tracking:
+                        order.status = status
+                        order.save(update_fields=['status'])
+                        updated_order_ids.append(order.id)
+                        
+                        # Add contextual remarks
+                        if status == Order.OrderStatus.AT_DESTINATION_HUB:
+                            remarks = f"Arrived at destination hub: {location_city}"
+                        else:
+                            remarks = f"In transit via {location_city}"
+                        
+                        tracking_records.append(
+                            OrderTracking(
+                                order=order,
+                                status=status,
+                                location_city=location_city,
+                                remarks=remarks
+                            )
                         )
-                    )
         
         # Bulk create all tracking records
         OrderTracking.objects.bulk_create(tracking_records)
@@ -169,31 +178,3 @@ class BucketTrackingService:
             'action': latest_tracking.action,
             'timestamp': latest_tracking.created_at
         }
-    
-    @staticmethod
-    def get_bucket_route_progress(bucket: TransportBucket) -> List[Dict]:
-        """
-        Get full route progress for a bucket with all stops
-        """
-        stops = bucket.stops.all().order_by('stop_order')
-        tracking_history = bucket.tracking_history.all()
-        
-        route_progress = []
-        
-        for stop in stops:
-            # Find tracking events for this stop
-            stop_events = tracking_history.filter(bucket_stop=stop)
-            
-            arrived_event = stop_events.filter(action=BucketTracking.ScanAction.ARRIVED).first()
-            departed_event = stop_events.filter(action=BucketTracking.ScanAction.DEPARTED).first()
-            
-            route_progress.append({
-                'stop_order': stop.stop_order,
-                'city': stop.city,
-                'arrived_at': arrived_event.created_at if arrived_event else None,
-                'departed_at': departed_event.created_at if departed_event else None,
-                'status': 'completed' if departed_event else ('arrived' if arrived_event else 'pending'),
-                'orders_for_stop': stop.orders_for_this_stop.count()
-            })
-        
-        return route_progress
