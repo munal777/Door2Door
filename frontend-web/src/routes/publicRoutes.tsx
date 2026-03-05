@@ -3,6 +3,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
+import { OrderTrackingPage } from "@/pages/OrderTrackingPage";
 
 // System Admin Pages
 import SystemAdminLogin from "@/pages/system-admin/Login";
@@ -41,6 +42,10 @@ export const publicRoutes: RouteObject[] = [
   {
     path: "/",
     element: <Home />,
+  },
+  {
+    path: "/track",
+    element: <OrderTrackingPage />,
   },
   {
     element: <GuestGuard />,
