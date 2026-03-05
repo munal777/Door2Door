@@ -54,6 +54,17 @@ export const API_ENDPOINTS = {
     },
     PAYMENT: (orderNumber: string) => `/orders/${orderNumber}/payment/`,
     STATS: '/orders/stats/',
+    BUCKETS: {
+      CREATE: '/orders/buckets/',
+      LIST: '/orders/buckets/list/',
+      DETAIL: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/`,
+      ADD_ORDERS: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/add-orders/`,
+      UPDATE_LOCATION: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/update-location/`,
+      CLOSE: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/close/`,
+    },
+    TRACKING: {
+      PUBLIC: (orderNumber: string) => `/orders/track/${orderNumber}/`,
+    },
   },
 
   // Invitations endpoints
