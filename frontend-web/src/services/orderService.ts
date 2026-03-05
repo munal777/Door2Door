@@ -1,6 +1,6 @@
 import { api } from './api';
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
-import type { Order, CreateOrderData, OrderStats, OrderFilters, OrderTracking } from '../types/order';
+import type { Order, CreateOrderData, OrderStats, OrderFilters, OrderTracking, PublicOrderTracking } from '../types/order';
 
 interface ApiResponse<T> {
   StatusCode: number;
@@ -83,6 +83,20 @@ export const orderService = {
     
     if (!response.data.IsSuccess) {
       throw new Error(response.data.ErrorMessage || 'Failed to fetch order stats');
+    }
+    return response.data.Result;
+  },
+
+  /**
+   * Track order publicly (no authentication required)
+   */
+  trackOrder: async (orderNumber: string): Promise<PublicOrderTracking[]> => {
+    const response = await api.get<ApiResponse<PublicOrderTracking[]>>(
+      API_ENDPOINTS.ORDERS.TRACKING.PUBLIC(orderNumber)
+    );
+    
+    if (!response.data.IsSuccess) {
+      throw new Error(response.data.ErrorMessage || 'Order not found');
     }
     return response.data.Result;
   },
