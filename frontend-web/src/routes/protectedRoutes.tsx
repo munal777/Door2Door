@@ -20,6 +20,8 @@ import LocationPricingForm from "@/pages/system-admin/LocationPricingForm";
 import CourierDashboard from "@/pages/courier/CourierDashboard";
 import OrdersPage from "@/pages/courier/OrdersPage";
 import InvitationsPage from "@/pages/courier/InvitationsPage";
+import { BucketsPage } from "@/pages/courier/BucketsPage";
+import { BucketDetailPage } from "@/pages/courier/BucketDetailPage";
 
 function ProtectedGuard() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -66,6 +68,14 @@ export const protectedRoutes: RouteObject[] = [
           {
             path: "invitations",
             element: <InvitationsPage />,
+          },
+          {
+            path: "buckets",
+            element: <BucketsPage />,
+          },
+          {
+            path: "buckets/:bucketNumber",
+            element: <BucketDetailPage />,
           },
         ],
       },
