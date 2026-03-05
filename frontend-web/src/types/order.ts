@@ -100,7 +100,8 @@ export interface OrderTracking {
   id: number;
   order: number;
   status: string;
-  description: string;
+  location_city: string;
+  remarks: string;
   created_at: string;
   updated_by?: {
     id: number;
@@ -108,6 +109,14 @@ export interface OrderTracking {
       name: string;
     };
   };
+}
+
+export interface PublicOrderTracking {
+  order_number: string;
+  status: string;
+  location_city: string;
+  remarks: string;
+  created_at: string;
 }
 
 export interface OrderStats {
