@@ -42,6 +42,7 @@ export const API_ENDPOINTS = {
     LOCATIONS: {
       LIST: '/pricings/admin/locations/',
       DETAIL: (id: number) => `/pricings/admin/locations/${id}/`,
+      PUBLIC_LIST: '/pricings/locations/',
     },
   },
 
@@ -54,16 +55,17 @@ export const API_ENDPOINTS = {
     },
     PAYMENT: (orderNumber: string) => `/orders/${orderNumber}/payment/`,
     STATS: '/orders/stats/',
-    BUCKETS: {
-      CREATE: '/orders/buckets/',
-      LIST: '/orders/buckets/list/',
-      DETAIL: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/`,
-      ADD_ORDERS: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/add-orders/`,
-      UPDATE_LOCATION: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/update-location/`,
-      CLOSE: (bucketNumber: string) => `/orders/buckets/${bucketNumber}/close/`,
-    },
     TRACKING: {
       PUBLIC: (orderNumber: string) => `/orders/track/${orderNumber}/`,
+    },
+    // Shipping Batches (Transport Buckets)
+    SHIPPING: {
+      CREATE: '/orders/buckets/',
+      LIST: '/orders/buckets/list/',
+      DETAIL: (batchNumber: string) => `/orders/buckets/${batchNumber}/`,
+      ADD_ORDERS: (batchNumber: string) => `/orders/buckets/${batchNumber}/add-orders/`,
+      UPDATE_LOCATION: (batchNumber: string) => `/orders/buckets/${batchNumber}/update-location/`,
+      CLOSE: (batchNumber: string) => `/orders/buckets/${batchNumber}/close/`,
     },
   },
 

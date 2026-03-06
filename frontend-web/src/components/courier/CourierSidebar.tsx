@@ -38,9 +38,9 @@ export default function CourierSidebar() {
       path: "/courier/orders",
     },
     {
-      title: "Transport Buckets",
+      title: "Shipping Batches",
       icon: Archive,
-      path: "/courier/buckets",
+      path: "/courier/batches",
     },
     {
       title: "Invitations",

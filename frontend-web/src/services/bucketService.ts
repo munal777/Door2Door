@@ -22,7 +22,7 @@ export const bucketService = {
    */
   createBucket: async (bucketData: CreateBucketData): Promise<TransportBucket> => {
     const response = await api.post<ApiResponse<TransportBucket>>(
-      API_ENDPOINTS.ORDERS.BUCKETS.CREATE,
+      API_ENDPOINTS.ORDERS.SHIPPING.CREATE,
       bucketData
     );
     
@@ -46,7 +46,7 @@ export const bucketService = {
     if (filters?.date_to) params.append('date_to', filters.date_to);
 
     const response = await api.get<ApiResponse<TransportBucket[]>>(
-      `${API_ENDPOINTS.ORDERS.BUCKETS.LIST}?${params.toString()}`
+      `${API_ENDPOINTS.ORDERS.SHIPPING.LIST}?${params.toString()}`
     );
     
     if (!response.data.IsSuccess) {
@@ -60,7 +60,7 @@ export const bucketService = {
    */
   getBucketDetail: async (bucketNumber: string): Promise<TransportBucket> => {
     const response = await api.get<ApiResponse<TransportBucket>>(
-      API_ENDPOINTS.ORDERS.BUCKETS.DETAIL(bucketNumber)
+      API_ENDPOINTS.ORDERS.SHIPPING.DETAIL(bucketNumber)
     );
     
     if (!response.data.IsSuccess) {
@@ -77,7 +77,7 @@ export const bucketService = {
     data: AddOrdersToBucketData
   ): Promise<TransportBucket> => {
     const response = await api.post<ApiResponse<TransportBucket>>(
-      API_ENDPOINTS.ORDERS.BUCKETS.ADD_ORDERS(bucketNumber),
+      API_ENDPOINTS.ORDERS.SHIPPING.ADD_ORDERS(bucketNumber),
       data
     );
     
@@ -95,7 +95,7 @@ export const bucketService = {
     data: UpdateBucketLocationData
   ): Promise<TrackingEventResult> => {
     const response = await api.post<ApiResponse<TrackingEventResult>>(
-      API_ENDPOINTS.ORDERS.BUCKETS.UPDATE_LOCATION(bucketNumber),
+      API_ENDPOINTS.ORDERS.SHIPPING.UPDATE_LOCATION(bucketNumber),
       data
     );
     
@@ -110,7 +110,7 @@ export const bucketService = {
    */
   closeBucket: async (bucketNumber: string): Promise<TransportBucket> => {
     const response = await api.post<ApiResponse<TransportBucket>>(
-      API_ENDPOINTS.ORDERS.BUCKETS.CLOSE(bucketNumber)
+      API_ENDPOINTS.ORDERS.SHIPPING.CLOSE(bucketNumber)
     );
     
     if (!response.data.IsSuccess) {
