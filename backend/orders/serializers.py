@@ -267,7 +267,7 @@ class BucketStopSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = BucketStop
-        fields = ['id', 'city', 'stop_order', 'orders_count']
+        fields = ['id', 'city', 'state', 'stop_order', 'orders_count']
         read_only_fields = ['id']
     
     def get_orders_count(self, obj):
@@ -279,6 +279,12 @@ class BucketStopSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"City '{value}' is not in our serviceable locations. Please add it to Location Pricing first."
             )
+        return value
+    
+    def validate_state(self, value):
+        """Validate that state is provided"""
+        if not value or not value.strip():
+            raise serializers.ValidationError("State is required for each stop.")
         return value
 
 
@@ -314,7 +320,7 @@ class TransportBucketCreateSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = TransportBucket
-        fields = ['origin_city', 'stops']
+        fields = ['origin_city', 'origin_state', 'stops']
     
     def validate_origin_city(self, value):
         """Validate that origin city exists in LocationPricing (serviceable locations)"""
@@ -322,6 +328,12 @@ class TransportBucketCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"Origin city '{value}' is not in our serviceable locations. Please add it to Location Pricing first."
             )
+        return value
+    
+    def validate_origin_state(self, value):
+        """Validate that origin state is provided"""
+        if not value or not value.strip():
+            raise serializers.ValidationError("Origin state is required.")
         return value
     
     def validate(self, data):
@@ -378,6 +390,7 @@ class TransportBucketDetailSerializer(serializers.ModelSerializer):
             'id',
             'bucket_number',
             'origin_city',
+            'origin_state',
             'stops',
             'orders',
             'order_count',

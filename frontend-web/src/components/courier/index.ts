@@ -9,3 +9,6 @@ export { default as InvitationList } from './invitations/InvitationList';
 
 // Layout Components
 export { default as CourierSidebar } from './CourierSidebar';
+
+// Shipping Batch Components
+export { CreateShippingBatchModal } from './CreateShippingBatchModal';

@@ -15,22 +15,22 @@ const SCAN_ACTIONS = [
   {
     value: "departed_origin",
     label: "Departed from Origin",
-    description: "Bucket has left the origin hub",
+    description: "Shipping batch has left the origin hub",
   },
   {
     value: "arrived_transit",
     label: "Arrived at Transit Hub",
-    description: "Bucket reached a transit hub",
+    description: "Shipping batch reached a transit hub",
   },
   {
     value: "departed_transit",
     label: "Departed from Transit Hub",
-    description: "Bucket left the transit hub",
+    description: "Shipping batch left the transit hub",
   },
   {
     value: "arrived_destination",
     label: "Arrived at Destination",
-    description: "Bucket reached the destination hub",
+    description: "Shipping batch reached the destination hub",
   },
   {
     value: "partial_unload",
@@ -207,7 +207,7 @@ export const RecordTrackingEventForm: React.FC<
                   <option value="">Select a stop...</option>
                   {stops.map((stop) => (
                     <option key={stop.id} value={stop.id}>
-                      {stop.city_name} ({stop.orders_count} orders)
+                      {stop.city} ({stop.orders_count} orders)
                     </option>
                   ))}
                 </select>

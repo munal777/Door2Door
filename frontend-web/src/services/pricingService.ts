@@ -1,6 +1,7 @@
 import api from './api';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import type { ApiResponse } from '@/types/auth';
+import type { PublicLocation } from '@/types/pricing';
 import type {
   WeightSlab,
   ServiceTypePricing,
@@ -154,6 +155,18 @@ export const pricingService = {
   deleteLocationPricing: async (id: number): Promise<ApiResponse<null>> => {
     const response = await api.delete<ApiResponse<null>>(
       API_ENDPOINTS.PRICINGS.LOCATIONS.DETAIL(id)
+    );
+    return response.data;
+  },
+
+  // Public endpoint for location search (no auth required)
+  getPublicLocations: async (params?: {
+    search?: string;
+    state?: string;
+  }): Promise<ApiResponse<PublicLocation[]>> => {
+    const response = await api.get<ApiResponse<PublicLocation[]>>(
+      API_ENDPOINTS.PRICINGS.LOCATIONS.PUBLIC_LIST,
+      { params }
     );
     return response.data;
   },

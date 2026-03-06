@@ -29,6 +29,12 @@ export interface LocationPricing {
   is_active: boolean;
 }
 
+// Simplified type for public location autocomplete
+export interface PublicLocation {
+  city: string;
+  state: string;
+}
+
 export interface WeightSlabFormData {
   package_type: 'document' | 'package';
   up_to_weight: string;
