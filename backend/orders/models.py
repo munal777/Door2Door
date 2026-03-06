@@ -394,6 +394,7 @@ class TransportBucket(models.Model):
         max_length=100,
         help_text=_('Starting city for this bucket route')
     )
+    origin_state = models.CharField(max_length=100)
     
     # Courier Provider
     courier_provider = models.ForeignKey(
@@ -419,7 +420,7 @@ class TransportBucket(models.Model):
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['courier_provider', 'created_at']),
-            models.Index(fields=['origin_city', 'created_at']),
+            models.Index(fields=['origin_city', 'origin_state', 'created_at']),
         ]
     
     def __str__(self):
@@ -456,6 +457,10 @@ class BucketStop(models.Model):
         max_length=100,
         help_text=_('City at this stop')
     )
+    state = models.CharField(
+        max_length=100,
+        help_text=_('State of this stop')
+    )
     stop_order = models.PositiveIntegerField(
         help_text=_('Sequence: 1=first stop, 2=second stop, etc.')
     )
@@ -464,7 +469,7 @@ class BucketStop(models.Model):
         ordering = ['bucket', 'stop_order']
         indexes = [
             models.Index(fields=['bucket', 'stop_order']),
-            models.Index(fields=['city']),
+            models.Index(fields=['city', 'state']),
         ]
     
     def __str__(self):
