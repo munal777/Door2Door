@@ -152,6 +152,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.AllowAny',
     ),
+    'DEFAULT_PAGINATION_CLASS': 'orders.paginations.StandardResultsSetPagination',
 }
 
 SIMPLE_JWT = {
