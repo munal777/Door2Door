@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Search, Check } from "lucide-react";
 import { orderService } from "../../services/orderService";
 import { bucketService } from "../../services/bucketService";
-import type { Order } from "../../types/order";
+import { Pagination } from "@/components/ui/pagination";
+import type { OrderListItem, PaginationInfo } from "../../types/order";
 import { colors } from "../../constants/theme";
 
 export const SelectOrdersPage: React.FC = () => {
@@ -14,23 +15,39 @@ export const SelectOrdersPage: React.FC = () => {
   const originCity = searchParams.get("origin");
   const destinations = searchParams.get("destinations")?.split(",") || [];
 
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<OrderListItem[]>([]);
   const [selectedOrders, setSelectedOrders] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
+  const [pagination, setPagination] = useState<PaginationInfo>({
+    current_page: 1,
+    page_size: 20,
+    total_count: 0,
+    total_pages: 0,
+    has_next: false,
+    has_previous: false,
+  });
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+
   useEffect(() => {
     loadOrders();
-  }, []);
+  }, [currentPage, pageSize]);
 
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const allOrders = await orderService.getOrders({ status: "confirmed" });
+      const response = await orderService.getOrders({
+        status: "confirmed",
+        page: currentPage,
+        size: pageSize,
+      });
 
       // Filter orders matching the route
-      const filtered = allOrders.filter((order) => {
+      const filtered = response.results.filter((order) => {
         const matchesOrigin =
           order.sender_city.toLowerCase() === originCity?.toLowerCase();
         const matchesDestination = destinations.some(
@@ -40,6 +57,13 @@ export const SelectOrdersPage: React.FC = () => {
       });
 
       setOrders(filtered);
+
+      const paginationInfo = orderService.getPaginationInfo(
+        response,
+        currentPage,
+        pageSize,
+      );
+      setPagination(paginationInfo);
     } catch (error) {
       console.error("Failed to load orders:", error);
     } finally {
@@ -336,18 +360,18 @@ export const SelectOrdersPage: React.FC = () => {
                         fontSize: "0.75rem",
                         fontWeight: 500,
                         backgroundColor:
-                          order.package_type === "document"
+                          order.package_type_display.toLowerCase() ===
+                          "document"
                             ? colors.infoLight
                             : colors.warningLight,
                         color:
-                          order.package_type === "document"
+                          order.package_type_display.toLowerCase() ===
+                          "document"
                             ? colors.info
                             : colors.warning,
                       }}
                     >
-                      {order.package_type === "document"
-                        ? "Document"
-                        : "Package"}
+                      {order.package_type_display}
                     </span>
                   </div>
 
@@ -359,19 +383,19 @@ export const SelectOrdersPage: React.FC = () => {
                         borderRadius: "0.375rem",
                         fontSize: "0.75rem",
                         fontWeight: 500,
-                        backgroundColor:
-                          order.service_type === "express"
-                            ? colors.destructiveLight
-                            : colors.successLight,
-                        color:
-                          order.service_type === "express"
-                            ? colors.destructive
-                            : colors.success,
+                        backgroundColor: order.service_type_display
+                          .toLowerCase()
+                          .includes("express")
+                          ? colors.destructiveLight
+                          : colors.successLight,
+                        color: order.service_type_display
+                          .toLowerCase()
+                          .includes("express")
+                          ? colors.destructive
+                          : colors.success,
                       }}
                     >
-                      {order.service_type === "express"
-                        ? "Express"
-                        : "Standard"}
+                      {order.service_type_display}
                     </span>
                   </div>
 
@@ -382,6 +406,27 @@ export const SelectOrdersPage: React.FC = () => {
                 </div>
               );
             })
+          )}
+
+          {/* Pagination */}
+          {!loading && filteredOrders.length > 0 && (
+            <div style={{ borderTop: `1px solid ${colors.border}` }}>
+              <Pagination
+                currentPage={pagination.current_page}
+                totalPages={pagination.total_pages}
+                pageSize={pagination.page_size}
+                totalCount={pagination.total_count}
+                onPageChange={(page) => setCurrentPage(page)}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setCurrentPage(1);
+                }}
+                disabled={loading}
+                showPageSizeSelector={true}
+                showInfo={true}
+                pageSizeOptions={[10, 20, 50, 100]}
+              />
+            </div>
           )}
         </div>
       </div>
