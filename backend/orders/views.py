@@ -214,7 +214,7 @@ class UpdateOrderPaymentStatusAPIView(APIView):
             remarks=payment_messages.get(payment_status, f"Payment status updated to {order.get_payment_status_display()}."),
         )
         
-        serializer = ManualOrderDetailSerializer(order)
+        serializer = OrderDetailSerializer(order)
         
         return api_response(
             result=serializer.data,
