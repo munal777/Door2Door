@@ -118,8 +118,17 @@ class OrderListAPIView(generics.ListAPIView):
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)
-            return self.get_paginated_response(serializer.data)
+            # Get the paginated response data
+            paginated_response = self.paginator.get_paginated_response(serializer.data)
+            # Wrap in custom api_response format
+            return api_response(
+                result=paginated_response.data,
+                is_success=True,
+                status_code=status.HTTP_200_OK
+            )
         
+        # Non-paginated response
+        serializer = self.get_serializer(queryset, many=True)
         return api_response(
             result=serializer.data,
             is_success=True,
