@@ -1,10 +1,30 @@
-// Order Types
-export interface Order {
+export interface OrderListItem {
   id: number;
   order_number: string;
-  order_type: 'manual' | 'online';
-  courier_provider: number;
-  service_type: 'standard' | 'express';
+  status_display: string;
+  sender_name: string;
+  sender_city: string;
+  sender_phone: string;
+  receiver_name: string;
+  receiver_city: string;
+  receiver_phone: string;
+  package_type_display: string;
+  service_type_display: string;
+  payment_status_display: string;
+  total_price: number;
+  weight: number;
+  created_at: string;
+}
+
+/**
+ * Detailed order data for detail views
+ * Matches OrderDetailSerializer from backend
+ */
+export interface OrderDetail {
+  id: number;
+  order_number: string;
+  order_type_display: string;
+  status_display: string;
   
   // Sender Information
   sender_name: string;
@@ -13,8 +33,6 @@ export interface Order {
   sender_address: string;
   sender_city: string;
   sender_state: string;
-  sender_latitude?: number;
-  sender_longitude?: number;
   
   // Receiver Information
   receiver_name: string;
@@ -23,11 +41,9 @@ export interface Order {
   receiver_address: string;
   receiver_city: string;
   receiver_state: string;
-  receiver_latitude?: number;
-  receiver_longitude?: number;
   
   // Package Information
-  package_type: 'document' | 'package';
+  package_type_display: string;
   weight: number;
   length?: number;
   width?: number;
@@ -35,13 +51,17 @@ export interface Order {
   package_description?: string;
   
   // Service & Pricing
+  service_type_display: string;
   estimated_delivery_hours: number;
   total_price: number;
   
-  // Status & Payment
-  status: 'pending' | 'confirmed' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'returned';
-  payment_status: 'pending' | 'paid' | 'refunded';
-  payment_method: 'cod' | 'esewa';
+  // Payment
+  payment_method_display: string;
+  payment_status_display: string;
+  
+  // Courier Information
+  courier_provider_name: string;
+  created_by_name?: string;
   
   // Timestamps
   created_at: string;
@@ -49,19 +69,9 @@ export interface Order {
   confirmed_at?: string;
   picked_up_at?: string;
   delivered_at?: string;
-  cancelled_at?: string;
   
-  // Optional fields
-  cancellation_reason?: string;
-  
-  // Staff Reference
-  created_by?: {
-    id: number;
-    user: {
-      name: string;
-      email: string;
-    };
-  };
+  // Tracking History
+  tracking_history?: OrderTracking[];
 }
 
 export interface CreateOrderData {
@@ -148,4 +158,29 @@ export interface OrderFilters {
   search?: string;
   date_from?: string;
   date_to?: string;
+  page?: number;
+  size?: number;
+}
+
+/**
+ * Paginated response wrapper
+ * Matches Django REST Framework's PageNumberPagination response
+ */
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+/**
+ * Pagination metadata
+ */
+export interface PaginationInfo {
+  current_page: number;
+  page_size: number;
+  total_count: number;
+  total_pages: number;
+  has_next: boolean;
+  has_previous: boolean;
 }

@@ -1,6 +1,16 @@
 import { api } from './api';
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
-import type { Order, CreateOrderData, OrderStats, OrderFilters, OrderTracking, PublicOrderTracking } from '../types/order';
+import type { 
+  OrderListItem,
+  OrderDetail,
+  CreateOrderData, 
+  OrderStats, 
+  OrderFilters, 
+  OrderTracking, 
+  PublicOrderTracking,
+  PaginatedResponse,
+  PaginationInfo
+} from '../types/order';
 
 interface ApiResponse<T> {
   StatusCode: number;
@@ -13,8 +23,8 @@ export const orderService = {
   /**
    * Create a new manual order
    */
-  createOrder: async (orderData: CreateOrderData): Promise<Order> => {
-    const response = await api.post<ApiResponse<Order>>(API_ENDPOINTS.ORDERS.MANUAL.CREATE, orderData);
+  createOrder: async (orderData: CreateOrderData): Promise<OrderDetail> => {
+    const response = await api.post<ApiResponse<OrderDetail>>(API_ENDPOINTS.ORDERS.MANUAL.CREATE, orderData);
     if (!response.data.IsSuccess) {
       throw new Error(response.data.ErrorMessage || 'Failed to create order');
     }
@@ -22,9 +32,9 @@ export const orderService = {
   },
 
   /**
-   * Get list of manual orders with optional filters
+   * Get list of manual orders with optional filters (paginated)
    */
-  getOrders: async (filters?: OrderFilters): Promise<Order[]> => {
+  getOrders: async (filters?: OrderFilters): Promise<PaginatedResponse<OrderListItem>> => {
     const params = new URLSearchParams();
     
     if (filters?.status) params.append('status', filters.status);
@@ -32,8 +42,10 @@ export const orderService = {
     if (filters?.search) params.append('search', filters.search);
     if (filters?.date_from) params.append('date_from', filters.date_from);
     if (filters?.date_to) params.append('date_to', filters.date_to);
+    if (filters?.page) params.append('page', filters.page.toString());
+    if (filters?.size) params.append('size', filters.size.toString());
 
-    const response = await api.get<ApiResponse<Order[]>>(
+    const response = await api.get<ApiResponse<PaginatedResponse<OrderListItem>>>(
       `${API_ENDPOINTS.ORDERS.MANUAL.LIST}?${params.toString()}`
     );
     
@@ -46,8 +58,8 @@ export const orderService = {
   /**
    * Get order details by order number
    */
-  getOrderDetail: async (orderNumber: string): Promise<Order & { tracking_history: OrderTracking[] }> => {
-    const response = await api.get<ApiResponse<Order & { tracking_history: OrderTracking[] }>>(
+  getOrderDetail: async (orderNumber: string): Promise<OrderDetail> => {
+    const response = await api.get<ApiResponse<OrderDetail>>(
       API_ENDPOINTS.ORDERS.MANUAL.DETAIL(orderNumber)
     );
     
@@ -63,8 +75,8 @@ export const orderService = {
   updatePaymentStatus: async (
     orderNumber: string,
     paymentStatus: 'pending' | 'paid'
-  ): Promise<Order> => {
-    const response = await api.patch<ApiResponse<Order>>(
+  ): Promise<OrderDetail> => {
+    const response = await api.patch<ApiResponse<OrderDetail>>(
       API_ENDPOINTS.ORDERS.PAYMENT(orderNumber),
       { payment_status: paymentStatus }
     );
@@ -99,5 +111,26 @@ export const orderService = {
       throw new Error(response.data.ErrorMessage || 'Order not found');
     }
     return response.data.Result;
+  },
+
+  /**
+   * Helper function to extract pagination info from paginated response
+   */
+  getPaginationInfo: (
+    paginatedResponse: PaginatedResponse<any>,
+    currentPage: number,
+    pageSize: number
+  ): PaginationInfo => {
+    const totalCount = paginatedResponse.count;
+    const totalPages = Math.ceil(totalCount / pageSize);
+
+    return {
+      current_page: currentPage,
+      page_size: pageSize,
+      total_count: totalCount,
+      total_pages: totalPages,
+      has_next: paginatedResponse.next !== null,
+      has_previous: paginatedResponse.previous !== null,
+    };
   },
 };
