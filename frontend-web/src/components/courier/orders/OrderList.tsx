@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Pagination } from "@/components/ui/pagination";
 import {
   Loader2,
   Eye,
@@ -28,10 +29,14 @@ import {
   CreditCard,
   ListFilter,
 } from "lucide-react";
-import type { Order, OrderFilters } from "@/types/order";
+import type {
+  OrderListItem,
+  OrderFilters,
+  PaginationInfo,
+} from "@/types/order";
 
 interface OrderListProps {
-  onViewOrder?: (order: Order) => void;
+  onViewOrder?: (orderNumber: string) => void;
 }
 
 const statusColors: Record<string, string> = {
@@ -49,22 +54,40 @@ const paymentStatusColors: Record<string, string> = {
 };
 
 export default function OrderList({ onViewOrder }: OrderListProps) {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<OrderListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [pagination, setPagination] = useState<PaginationInfo>({
+    current_page: 1,
+    page_size: 10,
+    total_count: 0,
+    total_pages: 0,
+    has_next: false,
+    has_previous: false,
+  });
 
   const [filters, setFilters] = useState<OrderFilters>({
     search: "",
     status: "",
     payment_status: "",
+    page: 1,
+    size: 10,
   });
 
   const fetchOrders = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await orderService.getOrders(filters);
-      setOrders(data);
+      const response = await orderService.getOrders(filters);
+      setOrders(response.results);
+
+      const paginationInfo = orderService.getPaginationInfo(
+        response,
+        filters.page || 1,
+        filters.size || 10,
+      );
+      setPagination(paginationInfo);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch orders");
     } finally {
@@ -74,10 +97,20 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
 
   useEffect(() => {
     fetchOrders();
-  }, [filters.status, filters.payment_status]);
+  }, [filters.status, filters.payment_status, filters.page, filters.size]);
 
   const handleSearch = () => {
+    // Reset to page 1 when searching
+    setFilters({ ...filters, page: 1 });
     fetchOrders();
+  };
+
+  const handlePageChange = (page: number) => {
+    setFilters({ ...filters, page });
+  };
+
+  const handlePageSizeChange = (size: number) => {
+    setFilters({ ...filters, size, page: 1 });
   };
 
   const clearFilters = () => {
@@ -85,6 +118,8 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
       search: "",
       status: "",
       payment_status: "",
+      page: 1,
+      size: 10,
     });
   };
 
@@ -96,6 +131,21 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
       style: "currency",
       currency: "NPR",
     }).format(amount);
+  };
+
+  const getStatusColor = (status_display: string): string => {
+    const statusKey = status_display.toLowerCase().replace(/\s+/g, "_");
+    return (
+      statusColors[statusKey] || "bg-gray-100 text-gray-800 border-gray-200"
+    );
+  };
+
+  const getPaymentStatusColor = (payment_status_display: string): string => {
+    const statusKey = payment_status_display.toLowerCase().replace(/\s+/g, "_");
+    return (
+      paymentStatusColors[statusKey] ||
+      "bg-gray-100 text-gray-800 border-gray-200"
+    );
   };
 
   const formatStatus = (status: string) => {
@@ -389,7 +439,7 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
                       {order.order_number}
                     </TableCell>
                     <TableCell className="text-gray-600 text-sm">
-                      {formatStatus(order.service_type)}
+                      {order.service_type_display}
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
@@ -414,17 +464,17 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className={`text-xs font-medium ${statusColors[order.status]}`}
+                        className={`text-xs font-medium ${getStatusColor(order.status_display)}`}
                       >
-                        {formatStatus(order.status)}
+                        {order.status_display}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge
                         variant="outline"
-                        className={`text-xs font-medium ${paymentStatusColors[order.payment_status]}`}
+                        className={`text-xs font-medium ${getPaymentStatusColor(order.payment_status_display)}`}
                       >
-                        {formatStatus(order.payment_status)}
+                        {order.payment_status_display}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-semibold text-gray-900 text-sm">
@@ -437,7 +487,9 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => onViewOrder && onViewOrder(order)}
+                        onClick={() =>
+                          onViewOrder && onViewOrder(order.order_number)
+                        }
                         className="h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                       >
                         <Eye className="h-4 w-4 mr-1" />
@@ -449,6 +501,19 @@ export default function OrderList({ onViewOrder }: OrderListProps) {
               </TableBody>
             </Table>
           </div>
+
+          {/* Pagination */}
+          <Pagination
+            currentPage={pagination.current_page}
+            totalPages={pagination.total_pages}
+            pageSize={pagination.page_size}
+            totalCount={pagination.total_count}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+            disabled={isLoading}
+            showPageSizeSelector={true}
+            showInfo={true}
+          />
         </div>
       )}
     </div>
