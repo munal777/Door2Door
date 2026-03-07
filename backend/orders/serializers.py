@@ -152,15 +152,15 @@ class OrderListSerializer(serializers.ModelSerializer):
             'id',
             'order_number',
             'status_display',
-            'sender_name'
+            'sender_name',
             'sender_city',
-            'sender_phone'
+            'sender_phone',
             'receiver_name',
             'receiver_city',
-            'receiver_phone'
+            'receiver_phone',
             'package_type_display',
             'service_type_display',
-            'payment_status_display'
+            'payment_status_display',
             'total_price',
             'created_at'
         ]

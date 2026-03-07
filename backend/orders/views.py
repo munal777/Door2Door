@@ -62,7 +62,7 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
 
 class OrderListAPIView(generics.ListAPIView):
     """
-    List all manual orders for the courier provider
+    List all orders for the courier provider
     """
     serializer_class = OrderListSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
@@ -112,8 +112,13 @@ class OrderListAPIView(generics.ListAPIView):
         return queryset
     
     def list(self, request, *args, **kwargs):
-        queryset = self.get_queryset()
-        serializer = self.get_serializer(queryset, many=True)
+        queryset = self.filter_queryset(self.get_queryset())
+        
+        # Apply pagination
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
         
         return api_response(
             result=serializer.data,
