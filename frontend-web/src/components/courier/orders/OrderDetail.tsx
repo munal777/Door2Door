@@ -20,7 +20,10 @@ import {
   Mail,
   CreditCard,
 } from "lucide-react";
-import type { Order, OrderTracking } from "@/types/order";
+import type {
+  OrderDetail as OrderDetailType,
+  OrderTracking,
+} from "@/types/order";
 
 interface OrderDetailProps {
   orderNumber: string;
@@ -33,9 +36,7 @@ export default function OrderDetail({
   open,
   onClose,
 }: OrderDetailProps) {
-  const [order, setOrder] = useState<
-    (Order & { tracking_history?: OrderTracking[] }) | null
-  >(null);
+  const [order, setOrder] = useState<OrderDetailType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +71,7 @@ export default function OrderDetail({
         orderNumber,
         status,
       );
-      setOrder({ ...updatedOrder, tracking_history: order.tracking_history });
+      setOrder(updatedOrder);
     } catch (err) {
       alert(
         err instanceof Error ? err.message : "Failed to update payment status",
@@ -131,16 +132,16 @@ export default function OrderDetail({
                   <div>
                     <p className="text-sm text-gray-500">Service Type</p>
                     <Badge variant="outline">
-                      {formatStatus(order.service_type)}
+                      {order.service_type_display}
                     </Badge>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Order Status</p>
-                    <Badge>{formatStatus(order.status)}</Badge>
+                    <Badge>{order.status_display}</Badge>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Payment Status</p>
-                    <Badge>{formatStatus(order.payment_status)}</Badge>
+                    <Badge>{order.payment_status_display}</Badge>
                   </div>
                 </div>
               </CardContent>
@@ -236,9 +237,7 @@ export default function OrderDetail({
                   <div>
                     <p className="text-sm text-gray-500">Package Type</p>
                     <Badge variant="outline">
-                      {order.package_type === "document"
-                        ? "Document"
-                        : "Package"}
+                      {order.package_type_display}
                     </Badge>
                   </div>
                   <div>
@@ -280,16 +279,12 @@ export default function OrderDetail({
                     </p>
                   </div>
                   <Separator />
-                  {order.payment_method && (
-                    <div className="flex justify-between">
-                      <p className="text-gray-500">Payment Method</p>
-                      <Badge variant="outline">
-                        {order.payment_method === "cod"
-                          ? "Cash on Delivery"
-                          : "eSewa"}
-                      </Badge>
-                    </div>
-                  )}
+                  <div className="flex justify-between">
+                    <p className="text-gray-500">Payment Method</p>
+                    <Badge variant="outline">
+                      {order.payment_method_display}
+                    </Badge>
+                  </div>
                   <div className="pt-2 flex gap-2">
                     <Button
                       size="sm"
@@ -297,20 +292,24 @@ export default function OrderDetail({
                         order.payment_status === "paid" ? "outline" : "default"
                       }
                       onClick={() => handleUpdatePayment("paid")}
-                      disabled={isUpdating || order.payment_status === "paid"}
+                      disabled={
+                        isUpdating ||
+                        order.payment_status_display.toLowerCase() === "paid"
+                      }
                     >
                       Mark as Paid
                     </Button>
                     <Button
                       size="sm"
                       variant={
-                        order.payment_status === "pending"
+                        order.payment_status_display.toLowerCase() === "pending"
                           ? "outline"
                           : "default"
                       }
                       onClick={() => handleUpdatePayment("pending")}
                       disabled={
-                        isUpdating || order.payment_status === "pending"
+                        isUpdating ||
+                        order.payment_status_display.toLowerCase() === "pending"
                       }
                     >
                       Mark as Pending

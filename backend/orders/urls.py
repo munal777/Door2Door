@@ -20,25 +20,23 @@ from .views import (
 app_name = 'orders'
 
 urlpatterns = [
-    # Manual Order Management
+     # Order Management
     path('manual/', ManualOrderCreateAPIView.as_view(), name='manual-order-create'),
     path('list/', OrderListAPIView.as_view(), name='order-list'),
-    path('<str:order_number>/', OrderDetailAPIView.as_view(), name='order-detail'),
-    
-    # Payment Management
-    path('<str:order_number>/payment/', UpdateOrderPaymentStatusAPIView.as_view(), name='update-payment-status'),
-    
-    # Statistics 
     path('stats/', OrderStatsAPIView.as_view(), name='order-stats'),
-    
-    # Transport Bucket Management
-    path('buckets/', TransportBucketCreateAPIView.as_view(), name='bucket-create'),
+
+    # Bucket routes — most specific FIRST
     path('buckets/list/', TransportBucketListAPIView.as_view(), name='bucket-list'),
-    path('buckets/<str:bucket_number>/', TransportBucketDetailAPIView.as_view(), name='bucket-detail'),
     path('buckets/<str:bucket_number>/add-orders/', AddOrdersToBucketAPIView.as_view(), name='bucket-add-orders'),
     path('buckets/<str:bucket_number>/update-location/', UpdateBucketLocationAPIView.as_view(), name='bucket-update-location'),
     path('buckets/<str:bucket_number>/close/', CloseBucketAPIView.as_view(), name='bucket-close'),
-    
-    # Public Customer Tracking (No Authentication)
+    path('buckets/<str:bucket_number>/', TransportBucketDetailAPIView.as_view(), name='bucket-detail'),
+    path('buckets/', TransportBucketCreateAPIView.as_view(), name='bucket-create'),  # ← LAST among buckets
+
+    # Public tracking
     path('track/<str:order_number>/', PublicOrderTrackingAPIView.as_view(), name='public-order-tracking'),
+
+    # Order wildcards — MUST BE LAST
+    path('<str:order_number>/payment/', UpdateOrderPaymentStatusAPIView.as_view(), name='update-payment-status'),
+    path('<str:order_number>/', OrderDetailAPIView.as_view(), name='order-detail'),
 ]

@@ -162,6 +162,7 @@ class OrderListSerializer(serializers.ModelSerializer):
             'service_type_display',
             'payment_status_display',
             'total_price',
+            'weight',
             'created_at'
         ]
     

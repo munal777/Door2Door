@@ -10,14 +10,14 @@ export default function CourierLayout() {
   useEffect(() => {
     // Check authentication
     if (!isAuthenticated) {
-      navigate("/courier/login");
+      navigate("/");
       return;
     }
 
     // Check if user has courier privileges
     if (!user || user.user_type !== "courier_staff") {
       logout();
-      navigate("/courier/login");
+      navigate("/");
       return;
     }
   }, [navigate, isAuthenticated, user, logout]);

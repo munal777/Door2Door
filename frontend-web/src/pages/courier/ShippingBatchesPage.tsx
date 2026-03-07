@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search, Package, MapPin, Lock, Unlock } from "lucide-react";
+import { Plus, Search, Package, MapPin } from "lucide-react";
 import { bucketService } from "../../services/bucketService";
 import type { TransportBucket, BucketFilters } from "../../types/bucket";
 import { colors } from "../../constants/theme";

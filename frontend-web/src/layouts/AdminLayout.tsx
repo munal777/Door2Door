@@ -10,7 +10,7 @@ export default function AdminLayout() {
   useEffect(() => {
     // Check authentication
     if (!isAuthenticated) {
-      navigate("/admin/login");
+      navigate("/");
       return;
     }
 
@@ -20,7 +20,7 @@ export default function AdminLayout() {
       (user.user_type !== "admin" && user.user_type !== "superadmin")
     ) {
       logout();
-      navigate("/admin/login");
+      navigate("/");
       return;
     }
   }, [navigate, isAuthenticated, user, logout]);
