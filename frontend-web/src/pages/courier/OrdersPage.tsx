@@ -5,16 +5,17 @@ import { Button } from "@/components/ui/button";
 import CreateOrderForm from "@/components/courier/orders/CreateOrderForm";
 import OrderList from "@/components/courier/orders/OrderList";
 import OrderDetail from "@/components/courier/orders/OrderDetail";
-import type { Order } from "@/types/order";
 
 export default function OrdersPage() {
   const [activeTab, setActiveTab] = useState("list");
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
+    null,
+  );
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  const handleViewOrder = (order: Order) => {
-    setSelectedOrder(order);
+  const handleViewOrder = (orderNumber: string) => {
+    setSelectedOrderNumber(orderNumber);
     setShowDetailDialog(true);
   };
 
@@ -73,13 +74,13 @@ export default function OrdersPage() {
         </Tabs>
       </div>
 
-      {selectedOrder && (
+      {selectedOrderNumber && (
         <OrderDetail
-          orderNumber={selectedOrder.order_number}
+          orderNumber={selectedOrderNumber}
           open={showDetailDialog}
           onClose={() => {
             setShowDetailDialog(false);
-            setSelectedOrder(null);
+            setSelectedOrderNumber(null);
             setRefreshTrigger((prev) => prev + 1);
           }}
         />
