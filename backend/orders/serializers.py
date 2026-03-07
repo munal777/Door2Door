@@ -138,7 +138,39 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
         return order
 
 
-class ManualOrderDetailSerializer(serializers.ModelSerializer):
+class OrderListSerializer(serializers.ModelSerializer):
+    """Compact serializer for order lists"""
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    payment_status_display = serializers.CharField(source='get_payment_status_display', read_only=True)
+    created_at = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Order
+        fields = [
+            'id',
+            'order_number',
+            'status_display',
+            'sender_name'
+            'sender_city',
+            'sender_phone'
+            'receiver_name',
+            'receiver_city',
+            'receiver_phone'
+            'package_type_display',
+            'service_type_display',
+            'payment_status_display'
+            'total_price',
+            'created_at'
+        ]
+    
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+
+
+class OrderDetailSerializer(serializers.ModelSerializer):
     """
     Detailed serializer for manual order display
     """
@@ -162,9 +194,7 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'order_number',
-            'order_type',
             'order_type_display',
-            'status',
             'status_display',
             
             # Sender
@@ -184,7 +214,6 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
             'receiver_state',
             
             # Package
-            'package_type',
             'package_type_display',
             'weight',
             'length',
@@ -193,15 +222,12 @@ class ManualOrderDetailSerializer(serializers.ModelSerializer):
             'package_description',
             
             # Service
-            'service_type',
             'service_type_display',
             'estimated_delivery_hours',
             'total_price',
             
             # Payment
-            'payment_method',
             'payment_method_display',
-            'payment_status',
             'payment_status_display',
             
             # Courier
@@ -589,33 +615,3 @@ class PublicOrderTrackingSerializer(serializers.ModelSerializer):
 #             estimated_date = obj.created_at + timedelta(hours=obj.estimated_delivery_hours)
 #             return format_datetime(estimated_date)
 #         return None
-
-
-# ===== ORDER LIST SERIALIZERS =====
-
-class OrderListSerializer(serializers.ModelSerializer):
-    """Compact serializer for order lists"""
-    status_display = serializers.CharField(source='get_status_display', read_only=True)
-    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
-    created_at = serializers.SerializerMethodField()
-    
-    class Meta:
-        model = Order
-        fields = [
-            'id',
-            'order_number',
-            'status',
-            'status_display',
-            'sender_city',
-            'receiver_name',
-            'receiver_city',
-            'package_type',
-            'service_type',
-            'service_type_display',
-            'total_price',
-            'created_at'
-        ]
-    
-    def get_created_at(self, obj):
-        return format_datetime(obj.created_at)
-
