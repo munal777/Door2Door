@@ -111,7 +111,17 @@ export const CreateShippingBatchModal: React.FC<
       return;
     }
 
-    if (stops.length === 0) {
+    // Auto-add the selected destination if user hasn't clicked "Add Stop" yet
+    let finalStops = [...stops];
+    if (newStopCity.trim() && newStopState.trim()) {
+      finalStops.push({
+        city: newStopCity.trim(),
+        state: newStopState.trim(),
+        stopOrder: finalStops.length + 1,
+      });
+    }
+
+    if (finalStops.length === 0) {
       setError("At least one destination city is required");
       return;
     }
@@ -122,7 +132,7 @@ export const CreateShippingBatchModal: React.FC<
       const data: CreateBucketData = {
         origin_city: originCity.trim(),
         origin_state: originState.trim(),
-        stops: stops.map((s) => ({
+        stops: finalStops.map((s) => ({
           city: s.city,
           state: s.state,
           stop_order: s.stopOrder,
