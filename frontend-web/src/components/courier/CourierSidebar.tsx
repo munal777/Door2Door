@@ -58,7 +58,7 @@ export default function CourierSidebar() {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("user");
-    navigate("/courier/login");
+    navigate("/");
   };
 
   return (
