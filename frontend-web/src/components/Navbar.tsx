@@ -27,6 +27,16 @@ export default function Navbar() {
             >
               Home
             </Link>
+            <Link
+              to="/track"
+              className={
+                location.pathname === "/track"
+                  ? "text-primary font-medium hover:text-primary/80 transition"
+                  : "text-muted-foreground hover:text-foreground transition"
+              }
+            >
+              Track Order
+            </Link>
             <a
               href="#services"
               className="text-muted-foreground hover:text-foreground transition"
