@@ -13,7 +13,7 @@ from .models import (
 )
 from .serializers import (
     ManualOrderCreateSerializer,
-    ManualOrderDetailSerializer,
+    OrderDetailSerializer,
     OrderTrackingSerializer,
     TransportBucketCreateSerializer,
     TransportBucketDetailSerializer,
@@ -26,6 +26,7 @@ from .serializers import (
 from .services import BucketTrackingService
 from myproject.utils import api_response
 from myproject.permissions import HasOrderManagementPermission
+from .paginations import StandardResultsSetPagination
 
 
 class ManualOrderCreateAPIView(generics.CreateAPIView):
@@ -51,7 +52,7 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
         order.save()
         
         # Return detailed response
-        detail_serializer = ManualOrderDetailSerializer(order)
+        detail_serializer = OrderDetailSerializer(order)
         
         return api_response(
             result=detail_serializer.data,
@@ -59,20 +60,20 @@ class ManualOrderCreateAPIView(generics.CreateAPIView):
             status_code=status.HTTP_201_CREATED
         )
 
-class ManualOrderListAPIView(generics.ListAPIView):
+class OrderListAPIView(generics.ListAPIView):
     """
     List all manual orders for the courier provider
     """
-    serializer_class = ManualOrderDetailSerializer
+    serializer_class = OrderListSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
-    
+    pagination_class = StandardResultsSetPagination
+
     def get_queryset(self):
         courier_provider = self.request.courier
         
         # Base queryset - only manual orders for this courier
         queryset = Order.objects.filter(
             courier_provider=courier_provider,
-            order_type=Order.OrderType.MANUAL
         ).select_related(
             'courier_provider',
             'created_by'
@@ -121,13 +122,11 @@ class ManualOrderListAPIView(generics.ListAPIView):
         )
 
 
-class ManualOrderDetailAPIView(generics.RetrieveAPIView):
+class OrderDetailAPIView(generics.RetrieveAPIView):
     """
-    Get detailed information about a specific manual order
-    
-    Permissions: Courier Staff with order management permission
+    Get detailed information about a specific order
     """
-    serializer_class = ManualOrderDetailSerializer
+    serializer_class = OrderDetailSerializer
     permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
     lookup_field = 'order_number'
     
@@ -136,7 +135,6 @@ class ManualOrderDetailAPIView(generics.RetrieveAPIView):
         
         return Order.objects.filter(
             courier_provider=courier_provider,
-            order_type=Order.OrderType.MANUAL
         ).select_related(
             'courier_provider',
             'created_by'

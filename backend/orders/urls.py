@@ -2,8 +2,8 @@ from django.urls import path
 from .views import (
     # Manual Order Views
     ManualOrderCreateAPIView,
-    ManualOrderListAPIView,
-    ManualOrderDetailAPIView,
+    OrderListAPIView,
+    OrderDetailAPIView,
     UpdateOrderPaymentStatusAPIView,
     OrderStatsAPIView,
     # Bucket Management Views
@@ -22,8 +22,8 @@ app_name = 'orders'
 urlpatterns = [
     # Manual Order Management
     path('manual/', ManualOrderCreateAPIView.as_view(), name='manual-order-create'),
-    path('manual/list/', ManualOrderListAPIView.as_view(), name='manual-order-list'),
-    path('manual/<str:order_number>/', ManualOrderDetailAPIView.as_view(), name='manual-order-detail'),
+    path('list/', OrderListAPIView.as_view(), name='order-list'),
+    path('<str:order_number>/', OrderDetailAPIView.as_view(), name='order-detail'),
     
     # Payment Management
     path('<str:order_number>/payment/', UpdateOrderPaymentStatusAPIView.as_view(), name='update-payment-status'),
