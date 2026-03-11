@@ -68,3 +68,17 @@ class HasOrderManagementPermission(permissions.BasePermission):
             return False
     
     message = 'You do not have permission to manage orders.'
+
+
+class IsConsumer(permissions.BasePermission):
+    """
+    Permission for authenticated consumer users only.
+    """
+    def has_permission(self, request, view):
+        return (
+            request.user and
+            request.user.is_authenticated and
+            request.user.user_type == 'consumer'
+        )
+
+    message = 'Only consumer accounts can perform this action.'
