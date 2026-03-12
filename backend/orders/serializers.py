@@ -1,11 +1,14 @@
 from rest_framework import serializers
 from decimal import Decimal
+from datetime import timedelta
 from django.db import transaction
+from django.utils import timezone
 from .models import (
-    Order, 
-    OrderTracking, 
-    TransportBucket, 
-    BucketStop, 
+    Order,
+    OrderRequest,
+    OrderTracking,
+    TransportBucket,
+    BucketStop,
     BucketOrder,
     BucketTracking
 )
@@ -284,6 +287,155 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
     
     def get_created_at(self, obj):
         return format_datetime(obj.created_at)
+
+
+
+# ===== ONLINE ORDER REQUEST SERIALIZERS =====
+
+class OrderRequestCreateSerializer(serializers.ModelSerializer):
+    """
+    Serializer for consumer to submit an online order request.
+    The consumer provides all shipment details and the estimated price
+    (obtained beforehand from the /pricings/estimate/ endpoint).
+    """
+
+    class Meta:
+        model = OrderRequest
+        fields = [
+            # Pickup
+            'pickup_name',
+            'pickup_phone',
+            'pickup_address',
+            'pickup_city',
+            'pickup_state',
+            'pickup_latitude',
+            'pickup_longitude',
+            # Delivery
+            'delivery_name',
+            'delivery_phone',
+            'delivery_address',
+            'delivery_city',
+            'delivery_state',
+            'delivery_latitude',
+            'delivery_longitude',
+            # Package
+            'package_type',
+            'weight',
+            'length',
+            'width',
+            'height',
+            'package_description',
+            # Service & Pricing
+            'service_type',
+            'estimated_price',
+        ]
+
+    def validate_weight(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Weight must be greater than 0.")
+        return value
+
+    def validate_estimated_price(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Estimated price must be greater than 0.")
+        return value
+
+    def validate(self, data):
+        service_type = data.get('service_type')
+        weight = data.get('weight')
+        if service_type == OrderRequest.ServiceType.EXPRESS and weight > 25:
+            raise serializers.ValidationError({'weight': 'Express delivery cannot exceed 25 kg.'})
+        if service_type == OrderRequest.ServiceType.STANDARD and weight > 50:
+            raise serializers.ValidationError({'weight': 'Standard delivery cannot exceed 50 kg.'})
+        return data
+
+    @transaction.atomic
+    def create(self, validated_data):
+        request = self.context['request']
+        return OrderRequest.objects.create(
+            **validated_data,
+            consumer=request.user,
+            expires_at=timezone.now() + timedelta(hours=24),
+        )
+
+
+class OrderRequestDetailSerializer(serializers.ModelSerializer):
+    """
+    Read serializer for a consumer's order request, including resolved order number
+    when the request has been accepted.
+    """
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    accepted_by_name = serializers.SerializerMethodField()
+    order_number = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
+    expires_at = serializers.SerializerMethodField()
+    responded_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderRequest
+        fields = [
+            'id',
+            'request_number',
+            'status',
+            'status_display',
+            # Pickup
+            'pickup_name',
+            'pickup_phone',
+            'pickup_address',
+            'pickup_city',
+            'pickup_state',
+            'pickup_latitude',
+            'pickup_longitude',
+            # Delivery
+            'delivery_name',
+            'delivery_phone',
+            'delivery_address',
+            'delivery_city',
+            'delivery_state',
+            'delivery_latitude',
+            'delivery_longitude',
+            # Package
+            'package_type',
+            'package_type_display',
+            'weight',
+            'length',
+            'width',
+            'height',
+            'package_description',
+            # Service & Pricing
+            'service_type',
+            'service_type_display',
+            'estimated_price',
+            # Response info
+            'accepted_by_name',
+            'rejection_reason',
+            'order_number',
+            # Timestamps
+            'created_at',
+            'expires_at',
+            'responded_at',
+        ]
+        read_only_fields = fields
+
+    def get_accepted_by_name(self, obj):
+        return obj.accepted_by.name if obj.accepted_by else None
+
+    def get_order_number(self, obj):
+        """Return the resulting order number once the request has been accepted."""
+        if hasattr(obj, 'order') and obj.order:
+            return obj.order.order_number
+        return None
+
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+    def get_expires_at(self, obj):
+        return format_datetime(obj.expires_at)
+
+    def get_responded_at(self, obj):
+        return format_datetime(obj.responded_at)
 
 
 # ===== BUCKET MANAGEMENT SERIALIZERS =====
