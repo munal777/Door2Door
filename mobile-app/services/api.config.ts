@@ -1,19 +1,20 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-// **IMPORTANT**: When using Expo Go on a physical device, update PHYSICAL_DEVICE_IP
-// with your computer's local IP address. Find it by running: ipconfig (Windows) or ifconfig (Mac/Linux)
-const PHYSICAL_DEVICE_IP = '192.168.18.132'; // Update this if your IP changes
+const PHYSICAL_DEVICE_IP = '192.168.18.12'; // Update this if your IP changes
 
-const LOCAL_API_URL = 'http://localhost:8000/api'; // For iOS Simulator / Web
-const ANDROID_EMULATOR_URL = 'http://10.0.2.2:8000/api'; // For Android Emulator
-const PHYSICAL_DEVICE_URL = `http://${PHYSICAL_DEVICE_IP}:8000/api`; // For physical devices with Expo Go
+const LOCAL_API_URL = 'http://localhost:8000/api'; 
+const ANDROID_EMULATOR_URL = 'http://10.0.2.2:8000/api';
+const PHYSICAL_DEVICE_URL = `http://${PHYSICAL_DEVICE_IP}:8000/api`; 
 
 // Automatically select the correct base URL
 const getBaseUrl = () => {
-    // Check if running on a physical device (Expo Go)
-    const isRunningInExpoGo = Constants.appOwnership === 'expo';
-    
+    // Constants.executionEnvironment === 'storeClient' is the reliable check for Expo Go (SDK 50+)
+    // Constants.appOwnership === 'expo' is the legacy fallback (SDK < 50)
+    const isRunningInExpoGo =
+        Constants.executionEnvironment === 'storeClient' ||
+        Constants.appOwnership === 'expo';
+
     if (isRunningInExpoGo) {
         // Physical device using Expo Go - use computer's local IP
         return PHYSICAL_DEVICE_URL;
