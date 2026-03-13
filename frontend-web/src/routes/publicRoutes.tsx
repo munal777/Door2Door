@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
 import { OrderTrackingPage } from "@/pages/OrderTrackingPage";
+import { QRTrackingPage } from "@/pages/QRTrackingPage";
 
 // System Admin Pages
 import SystemAdminLogin from "@/pages/system-admin/Login";
@@ -46,6 +47,10 @@ export const publicRoutes: RouteObject[] = [
   {
     path: "/track",
     element: <OrderTrackingPage />,
+  },
+  {
+    path: "/qr-track/:orderNumber",
+    element: <QRTrackingPage />,
   },
   {
     element: <GuestGuard />,

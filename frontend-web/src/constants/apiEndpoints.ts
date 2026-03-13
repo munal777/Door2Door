@@ -49,9 +49,9 @@ export const API_ENDPOINTS = {
   // Orders endpoints
   ORDERS: {
     MANUAL: {
-      CREATE: '/orders/manual/',
-      LIST: '/orders/manual/list/',
-      DETAIL: (orderNumber: string) => `/orders/manual/${orderNumber}/`,
+      CREATE: '/orders/',
+      LIST: '/orders/list/',
+      DETAIL: (orderNumber: string) => `/orders/${orderNumber}/`,
     },
     PAYMENT: (orderNumber: string) => `/orders/${orderNumber}/payment/`,
     STATS: '/orders/stats/',

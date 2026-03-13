@@ -20,10 +20,8 @@ import {
   Mail,
   CreditCard,
 } from "lucide-react";
-import type {
-  OrderDetail as OrderDetailType,
-  OrderTracking,
-} from "@/types/order";
+import type { OrderDetail as OrderDetailType } from "@/types/order";
+import { OrderQRCode } from "./OrderQRCode";
 
 interface OrderDetailProps {
   orderNumber: string;
@@ -143,6 +141,20 @@ export default function OrderDetail({
                     <p className="text-sm text-gray-500">Payment Status</p>
                     <Badge>{order.payment_status_display}</Badge>
                   </div>
+                </div>
+
+                {/* QR Code Section */}
+                <Separator className="my-4" />
+                <div className="flex items-center justify-between bg-blue-50 rounded-lg p-4">
+                  <div>
+                    <p className="font-semibold text-gray-800 mb-1">
+                      Tracking QR Code
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Share this QR code with your customer for easy tracking
+                    </p>
+                  </div>
+                  <OrderQRCode orderNumber={order.order_number} />
                 </div>
               </CardContent>
             </Card>
@@ -289,7 +301,9 @@ export default function OrderDetail({
                     <Button
                       size="sm"
                       variant={
-                        order.payment_status === "paid" ? "outline" : "default"
+                        order.payment_status_display === "paid"
+                          ? "outline"
+                          : "default"
                       }
                       onClick={() => handleUpdatePayment("paid")}
                       disabled={
@@ -342,7 +356,7 @@ export default function OrderDetail({
                               {new Date(track.created_at).toLocaleString()}
                             </span>
                           </div>
-                          <p className="text-sm mt-1">{track.description}</p>
+                          <p className="text-sm mt-1">{track.remarks}</p>
                           {track.updated_by && (
                             <p className="text-xs text-gray-500 mt-1">
                               Updated by: {track.updated_by.user.name}

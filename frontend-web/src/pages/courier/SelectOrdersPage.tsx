@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Search, Check } from "lucide-react";
+import { ArrowLeft, Search, Check, Printer } from "lucide-react";
 import { orderService } from "../../services/orderService";
 import { bucketService } from "../../services/bucketService";
 import { Pagination } from "@/components/ui/pagination";
+import { useBulkLabelPrinter } from "@/components/courier/orders/BulkShippingLabels";
 import type { OrderListItem, PaginationInfo } from "../../types/order";
 import { colors } from "../../constants/theme";
 
@@ -32,6 +33,8 @@ export const SelectOrdersPage: React.FC = () => {
 
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+
+  const { printBulkLabels } = useBulkLabelPrinter();
 
   useEffect(() => {
     loadOrders();
@@ -98,6 +101,16 @@ export const SelectOrdersPage: React.FC = () => {
     }
   };
 
+  const handlePrintLabels = () => {
+    if (selectedOrders.size === 0) return;
+
+    const selectedOrdersData = orders.filter((order) =>
+      selectedOrders.has(order.order_number),
+    );
+
+    printBulkLabels(selectedOrdersData);
+  };
+
   const filteredOrders = orders.filter((order) => {
     const query = searchQuery.toLowerCase();
     return (
@@ -109,7 +122,13 @@ export const SelectOrdersPage: React.FC = () => {
   });
 
   return (
-    <div style={{ backgroundColor: "#FAFAFA", minHeight: "100vh" }}>
+    <div
+      style={{
+        backgroundColor: "#FAFAFA",
+        minHeight: "100vh",
+        paddingBottom: "2rem",
+      }}
+    >
       {/* Header */}
       <div
         style={{
@@ -123,42 +142,107 @@ export const SelectOrdersPage: React.FC = () => {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "1rem",
+              justifyContent: "space-between",
               marginBottom: "1rem",
             }}
           >
-            <button
-              onClick={() => navigate(`/courier/batches/${batchNumber}`)}
-              style={{
-                padding: "0.5rem",
-                border: "none",
-                background: "none",
-                cursor: "pointer",
-                color: colors.mutedForeground,
-              }}
-            >
-              <ArrowLeft size={24} />
-            </button>
-            <div>
-              <h1
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+              <button
+                onClick={() => navigate(`/courier/batches/${batchNumber}`)}
                 style={{
-                  margin: 0,
-                  fontSize: "1.5rem",
-                  fontWeight: 600,
-                  color: colors.text,
-                }}
-              >
-                Select Orders for Batch
-              </h1>
-              <p
-                style={{
-                  margin: "0.25rem 0 0 0",
-                  fontSize: "0.875rem",
+                  padding: "0.5rem",
+                  border: "none",
+                  background: "none",
+                  cursor: "pointer",
                   color: colors.mutedForeground,
                 }}
               >
-                {batchNumber} • {originCity} → {destinations.join(", ")}
-              </p>
+                <ArrowLeft size={24} />
+              </button>
+              <div>
+                <h1
+                  style={{
+                    margin: 0,
+                    fontSize: "1.5rem",
+                    fontWeight: 600,
+                    color: colors.text,
+                  }}
+                >
+                  Select Orders for Batch
+                </h1>
+                <p
+                  style={{
+                    margin: "0.25rem 0 0 0",
+                    fontSize: "0.875rem",
+                    color: colors.mutedForeground,
+                  }}
+                >
+                  {batchNumber} • {originCity} → {destinations.join(", ")}
+                </p>
+              </div>
+            </div>
+
+            {/* Action Buttons in Header */}
+            <div style={{ display: "flex", gap: "0.75rem" }}>
+              {selectedOrders.size > 0 && (
+                <button
+                  onClick={handlePrintLabels}
+                  style={{
+                    padding: "0.625rem 1.25rem",
+                    border: `1px solid ${colors.primary}`,
+                    borderRadius: "0.5rem",
+                    backgroundColor: colors.background,
+                    color: colors.primary,
+                    fontSize: "0.875rem",
+                    fontWeight: 500,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    transition: "all 0.2s",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = colors.secondary;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = colors.background;
+                  }}
+                >
+                  <Printer size={16} />
+                  Print Labels ({selectedOrders.size})
+                </button>
+              )}
+              <button
+                onClick={handleSubmit}
+                disabled={submitting || selectedOrders.size === 0}
+                style={{
+                  padding: "0.625rem 1.5rem",
+                  border: "none",
+                  borderRadius: "0.5rem",
+                  backgroundColor:
+                    selectedOrders.size === 0 ? colors.muted : colors.primary,
+                  color: colors.primaryForeground,
+                  fontSize: "0.875rem",
+                  fontWeight: 500,
+                  cursor: selectedOrders.size === 0 ? "not-allowed" : "pointer",
+                  opacity: selectedOrders.size === 0 ? 0.5 : 1,
+                  transition: "all 0.2s",
+                }}
+                onMouseEnter={(e) => {
+                  if (selectedOrders.size > 0 && !submitting) {
+                    e.currentTarget.style.opacity = "0.9";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (selectedOrders.size > 0) {
+                    e.currentTarget.style.opacity = "1";
+                  }
+                }}
+              >
+                {submitting
+                  ? "Adding..."
+                  : `Add ${selectedOrders.size} Order${selectedOrders.size !== 1 ? "s" : ""} to Batch`}
+              </button>
             </div>
           </div>
 
@@ -194,12 +278,19 @@ export const SelectOrdersPage: React.FC = () => {
             </div>
             <div
               style={{
-                padding: "0.625rem 1rem",
-                backgroundColor: colors.secondary,
+                padding: "0.625rem 1.25rem",
+                backgroundColor:
+                  selectedOrders.size > 0 ? colors.primary : colors.secondary,
                 borderRadius: "0.5rem",
                 fontSize: "0.875rem",
-                fontWeight: 500,
-                color: colors.primary,
+                fontWeight: 600,
+                color:
+                  selectedOrders.size > 0
+                    ? colors.primaryForeground
+                    : colors.mutedForeground,
+                minWidth: "120px",
+                textAlign: "center",
+                transition: "all 0.2s",
               }}
             >
               {selectedOrders.size} Selected
@@ -428,73 +519,6 @@ export const SelectOrdersPage: React.FC = () => {
               />
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Fixed Bottom Action Bar */}
-      <div
-        style={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          backgroundColor: colors.background,
-          borderTop: `1px solid ${colors.border}`,
-          padding: "1rem 2rem",
-          boxShadow: "0 -4px 6px -1px rgb(0 0 0 / 0.1)",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: "1400px",
-            margin: "0 auto",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ fontSize: "0.875rem", color: colors.mutedForeground }}>
-            {selectedOrders.size} order{selectedOrders.size !== 1 ? "s" : ""}{" "}
-            selected from {filteredOrders.length} available
-          </div>
-          <div style={{ display: "flex", gap: "0.75rem" }}>
-            <button
-              onClick={() => navigate(`/courier/batches/${batchNumber}`)}
-              disabled={submitting}
-              style={{
-                padding: "0.625rem 1.5rem",
-                border: `1px solid ${colors.border}`,
-                borderRadius: "0.5rem",
-                backgroundColor: colors.background,
-                color: colors.text,
-                fontSize: "0.875rem",
-                fontWeight: 500,
-                cursor: "pointer",
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleSubmit}
-              disabled={submitting || selectedOrders.size === 0}
-              style={{
-                padding: "0.625rem 1.5rem",
-                border: "none",
-                borderRadius: "0.5rem",
-                backgroundColor:
-                  selectedOrders.size === 0 ? colors.muted : colors.primary,
-                color: colors.primaryForeground,
-                fontSize: "0.875rem",
-                fontWeight: 500,
-                cursor: selectedOrders.size === 0 ? "not-allowed" : "pointer",
-                opacity: selectedOrders.size === 0 ? 0.5 : 1,
-              }}
-            >
-              {submitting
-                ? "Adding..."
-                : `Add ${selectedOrders.size} Order${selectedOrders.size !== 1 ? "s" : ""}`}
-            </button>
-          </div>
         </div>
       </div>
     </div>
