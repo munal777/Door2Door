@@ -15,6 +15,11 @@ from .views import (
     CloseBucketAPIView,
     # Public Tracking Views
     PublicOrderTrackingAPIView,
+    # Online Order Request Views (Consumer)
+    OrderRequestCreateAPIView,
+    ConsumerOrderRequestListAPIView,
+    ConsumerOrderRequestDetailAPIView,
+    CancelOrderRequestAPIView,
 )
 
 app_name = 'orders'
@@ -24,6 +29,12 @@ urlpatterns = [
     path('manual/', ManualOrderCreateAPIView.as_view(), name='manual-order-create'),
     path('list/', OrderListAPIView.as_view(), name='order-list'),
     path('stats/', OrderStatsAPIView.as_view(), name='order-stats'),
+
+    # Online Order Requests (Consumer)
+    path('requests/', OrderRequestCreateAPIView.as_view(), name='order-request-create'),
+    path('requests/list/', ConsumerOrderRequestListAPIView.as_view(), name='order-request-list'),
+    path('requests/<str:request_number>/cancel/', CancelOrderRequestAPIView.as_view(), name='order-request-cancel'),
+    path('requests/<str:request_number>/', ConsumerOrderRequestDetailAPIView.as_view(), name='order-request-detail'),
 
     # Bucket routes — most specific FIRST
     path('buckets/list/', TransportBucketListAPIView.as_view(), name='bucket-list'),
