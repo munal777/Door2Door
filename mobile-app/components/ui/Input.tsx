@@ -11,6 +11,7 @@ import {
   TextInputProps,
   TouchableOpacity,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Colors, BorderRadius, FontSizes, Spacing } from "@/constants/theme";
 
 interface InputProps extends TextInputProps {
@@ -62,9 +63,11 @@ export const Input = ({
             style={styles.eyeIcon}
             onPress={() => setIsPasswordVisible(!isPasswordVisible)}
           >
-            <Text style={{ color: Colors.mutedForeground }}>
-              {isPasswordVisible ? "👁️" : "👁️‍🗨️"}
-            </Text>
+            <Ionicons
+              name={isPasswordVisible ? "eye-outline" : "eye-off-outline"}
+              size={20}
+              color={Colors.mutedForeground}
+            />
           </TouchableOpacity>
         )}
       </View>

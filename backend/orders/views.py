@@ -5,16 +5,19 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
 from .models import (
-    Order, 
-    OrderTracking, 
-    TransportBucket, 
-    BucketOrder, 
+    Order,
+    OrderRequest,
+    OrderTracking,
+    TransportBucket,
+    BucketOrder,
     BucketStop,
 )
 from .serializers import (
     ManualOrderCreateSerializer,
     OrderDetailSerializer,
     OrderTrackingSerializer,
+    OrderRequestCreateSerializer,
+    OrderRequestDetailSerializer,
     TransportBucketCreateSerializer,
     TransportBucketDetailSerializer,
     AddOrderToBucketSerializer,
@@ -25,7 +28,7 @@ from .serializers import (
 )
 from .services import BucketTrackingService
 from myproject.utils import api_response
-from myproject.permissions import HasOrderManagementPermission
+from myproject.permissions import HasOrderManagementPermission, IsConsumer
 from .paginations import StandardResultsSetPagination
 
 
@@ -601,4 +604,123 @@ class PublicOrderTrackingAPIView(APIView):
             result=serializer.data,
             is_success=True,
             status_code=status.HTTP_200_OK
+        )
+
+
+# ===== ONLINE ORDER REQUEST VIEWS (CONSUMER) =====
+
+class OrderRequestCreateAPIView(generics.CreateAPIView):
+    """
+    Consumer submits an online delivery order request.
+    """
+    serializer_class = OrderRequestCreateSerializer
+    permission_classes = [permissions.IsAuthenticated, IsConsumer]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        if not serializer.is_valid():
+            return api_response(
+                is_success=False,
+                error_message=serializer.errors,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+        order_request = serializer.save()
+        return api_response(
+            result=OrderRequestDetailSerializer(order_request).data,
+            is_success=True,
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class ConsumerOrderRequestListAPIView(generics.ListAPIView):
+    """
+    Consumer lists their own order requests.
+    """
+    serializer_class = OrderRequestDetailSerializer
+    permission_classes = [permissions.IsAuthenticated, IsConsumer]
+    pagination_class = StandardResultsSetPagination
+
+    def get_queryset(self):
+        queryset = OrderRequest.objects.filter(consumer=self.request.user)
+        status_filter = self.request.query_params.get('status')
+        if status_filter:
+            queryset = queryset.filter(status=status_filter)
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            paginated_response = self.paginator.get_paginated_response(serializer.data)
+            return api_response(
+                result=paginated_response.data,
+                is_success=True,
+                status_code=status.HTTP_200_OK,
+            )
+        serializer = self.get_serializer(queryset, many=True)
+        return api_response(result=serializer.data, is_success=True, status_code=status.HTTP_200_OK)
+
+
+class ConsumerOrderRequestDetailAPIView(generics.RetrieveAPIView):
+    """
+    Consumer views details of a specific order request.
+    GET /orders/requests/<request_number>/
+
+    If the request was accepted, the response includes the resulting order_number.
+    """
+    serializer_class = OrderRequestDetailSerializer
+    permission_classes = [permissions.IsAuthenticated, IsConsumer]
+    lookup_field = 'request_number'
+
+    def get_queryset(self):
+        return OrderRequest.objects.filter(consumer=self.request.user).select_related('accepted_by', 'order')
+
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        return api_response(
+            result=self.get_serializer(instance).data,
+            is_success=True,
+            status_code=status.HTTP_200_OK,
+        )
+
+
+class CancelOrderRequestAPIView(APIView):
+    """
+    Consumer cancels a pending order request.
+    """
+    permission_classes = [permissions.IsAuthenticated, IsConsumer]
+
+    def patch(self, request, request_number):
+        try:
+            order_request = OrderRequest.objects.get(
+                request_number=request_number,
+                consumer=request.user,
+            )
+        except OrderRequest.DoesNotExist:
+            return api_response(
+                is_success=False,
+                error_message="Order request not found.",
+                status_code=status.HTTP_404_NOT_FOUND,
+            )
+
+        if order_request.status != OrderRequest.RequestStatus.PENDING:
+            return api_response(
+                is_success=False,
+                error_message=(
+                    f"Cannot cancel a request with status '{order_request.get_status_display()}'. "
+                    "Only pending requests can be cancelled."
+                ),
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        order_request.status = OrderRequest.RequestStatus.REJECTED
+        order_request.rejection_reason = "Cancelled by consumer."
+        order_request.responded_at = timezone.now()
+        order_request.save(update_fields=['status', 'rejection_reason', 'responded_at'])
+
+        return api_response(
+            result=OrderRequestDetailSerializer(order_request).data,
+            is_success=True,
+            status_code=status.HTTP_200_OK,
         )
