@@ -1,9 +1,11 @@
 from rest_framework import status, generics, permissions
 from rest_framework_simplejwt.views import TokenObtainPairView
+from django.utils import timezone
 
 from django.core.cache import cache
 
 from myproject.utils import api_response
+from accounts.models import UserPushToken
 from accounts.serializers.auth import (
     UserRegisrationSerializer,
     LoginUserSerializer,
@@ -11,6 +13,7 @@ from accounts.serializers.auth import (
     ValidateOTPSerializer, 
     ChangePasswordSerializer,
 )
+from accounts.serializers.push_token import UserPushTokenRegisterSerializer
 from accounts.utils import generate_otp
 from accounts.tasks import send_otp_email
 
@@ -136,4 +139,38 @@ class ChangePasswordAPIView(generics.CreateAPIView):
             error_message=serializer.errors,
             is_success=False,
             status_code=status.HTTP_400_BAD_REQUEST
+        )
+
+
+class RegisterPushTokenAPIView(generics.CreateAPIView):
+    serializer_class = UserPushTokenRegisterSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+
+        if not serializer.is_valid():
+            return api_response(
+                error_message=serializer.errors,
+                is_success=False,
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token = serializer.validated_data['token']
+        platform = serializer.validated_data['platform']
+
+        UserPushToken.objects.update_or_create(
+            token=token,
+            defaults={
+                'user': request.user,
+                'platform': platform,
+                'is_active': True,
+                'last_used_at': timezone.now(),
+            },
+        )
+
+        return api_response(
+            result={'message': 'Push token registered successfully.'},
+            is_success=True,
+            status_code=status.HTTP_200_OK,
         )

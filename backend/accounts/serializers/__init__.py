@@ -25,6 +25,7 @@ from .invitation import (
 from .consumer import (
     AddressSerializer,
 )
+from .push_token import UserPushTokenRegisterSerializer
 
 __all__ = [
     'DocumentUploadSerializer',
@@ -40,4 +41,5 @@ __all__ = [
     'SendRiderInvitationSerializer',
     'RiderInvitationDetailSerializer',
     'RiderInvitationListSerializer',
+    'UserPushTokenRegisterSerializer',
 ]

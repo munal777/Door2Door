@@ -6,6 +6,7 @@ from accounts.views.auth import (
     SendOTPView,
     ValidateOTPView,
     ChangePasswordAPIView,
+    RegisterPushTokenAPIView,
 )
 from accounts.views.provider import (
     CourierProviderRegistrationView,
@@ -40,6 +41,7 @@ urlpatterns = [
     path('auth/send-otp/', SendOTPView.as_view(), name='send-otp'),
     path('auth/validate-otp/', ValidateOTPView.as_view(), name='validate-otp'),
     path('auth/change-password/', ChangePasswordAPIView.as_view(), name='change-password'),
+    path('auth/push-token/', RegisterPushTokenAPIView.as_view(), name='register-push-token'),
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
