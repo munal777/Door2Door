@@ -29,6 +29,10 @@ from accounts.views.invitation import (
     RiderInvitationDetailView,
     revoke_invitation,
 )
+from accounts.views.consumer import (
+    AddressListCreateView,
+    AddressDetailView,
+)
 
 urlpatterns = [
     path('auth/register/', UserRegistrationView.as_view(), name='user-register'),
@@ -60,6 +64,10 @@ urlpatterns = [
     path('riders/register/', RiderRegistrationView.as_view(), name='rider-register'),
     path('riders/profile/', RiderProfileView.as_view(), name='rider-profile'),
     path('riders/availability/', update_availability_status, name='rider-availability'),
+
+    # Consumer saved address URLs
+    path('consumer/addresses/', AddressListCreateView.as_view(), name='consumer-address-list-create'),
+    path('consumer/addresses/<int:pk>/', AddressDetailView.as_view(), name='consumer-address-detail'),
 ]
 
     

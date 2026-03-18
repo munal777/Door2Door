@@ -33,11 +33,6 @@ class Address(models.Model):
         default=AddressType.OTHER,
         help_text=_("Address category")
     )
-    custom_label = models.CharField(
-        max_length=100,
-        blank=True,
-        help_text=_("Custom address label (e.g., 'Aunt's House', 'Office Branch')")
-    )
     
     # Address Details
     address_line = models.TextField(
@@ -82,8 +77,7 @@ class Address(models.Model):
         ]
 
     def __str__(self):
-        label = self.custom_label or self.get_label_display()
-        return f"{self.user.email} - {label}"
+        return f"{self.user.email} - {self.get_label_display()}"
 
     def save(self, *args, **kwargs):
         """
@@ -93,11 +87,6 @@ class Address(models.Model):
             # Set all other addresses of this user to non-default
             Address.objects.filter(user=self.user, is_default=True).exclude(pk=self.pk).update(is_default=False)
         super().save(*args, **kwargs)
-
-    @property
-    def display_name(self):
-        """Get display name for the address"""
-        return self.custom_label or self.get_label_display()
 
     @property
     def full_address(self):

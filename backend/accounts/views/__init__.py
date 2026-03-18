@@ -11,6 +11,10 @@ from .rider import (
     RiderProfileView,
     update_availability_status,
 )
+from .consumer import (
+    AddressListCreateView,
+    AddressDetailView,
+)
 
 __all__ = [
     'CourierProviderRegistrationView',
@@ -20,4 +24,6 @@ __all__ = [
     'RiderRegistrationView',
     'RiderProfileView',
     'update_availability_status',
+    'AddressListCreateView',
+    'AddressDetailView',
 ]

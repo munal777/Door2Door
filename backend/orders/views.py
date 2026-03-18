@@ -17,6 +17,7 @@ from .serializers import (
     OrderDetailSerializer,
     OrderTrackingSerializer,
     OrderRequestCreateSerializer,
+    OrderRequestHistorySerializer,
     OrderRequestDetailSerializer,
     TransportBucketCreateSerializer,
     TransportBucketDetailSerializer,
@@ -621,27 +622,31 @@ class OrderRequestCreateAPIView(generics.CreateAPIView):
         if not serializer.is_valid():
             return api_response(
                 is_success=False,
-                error_message=serializer.errors,
+                error_message={
+                    'message': 'Order request submission failed.',
+                    'errors': serializer.errors,
+                },
                 status_code=status.HTTP_400_BAD_REQUEST,
             )
-        order_request = serializer.save()
+        serializer.save()
         return api_response(
-            result=OrderRequestDetailSerializer(order_request).data,
+            result={
+                'message': 'Order request submitted successfully.',
+            },
             is_success=True,
             status_code=status.HTTP_201_CREATED,
         )
 
 
-class ConsumerOrderRequestListAPIView(generics.ListAPIView):
+class ConsumerOrderRequestHistoryAPIView(generics.ListAPIView):
     """
     Consumer lists their own order requests.
     """
-    serializer_class = OrderRequestDetailSerializer
+    serializer_class = OrderRequestHistorySerializer
     permission_classes = [permissions.IsAuthenticated, IsConsumer]
-    pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
-        queryset = OrderRequest.objects.filter(consumer=self.request.user)
+        queryset = OrderRequest.objects.filter(consumer=self.request.user).select_related('order')
         status_filter = self.request.query_params.get('status')
         if status_filter:
             queryset = queryset.filter(status=status_filter)
@@ -649,15 +654,6 @@ class ConsumerOrderRequestListAPIView(generics.ListAPIView):
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.get_serializer(page, many=True)
-            paginated_response = self.paginator.get_paginated_response(serializer.data)
-            return api_response(
-                result=paginated_response.data,
-                is_success=True,
-                status_code=status.HTTP_200_OK,
-            )
         serializer = self.get_serializer(queryset, many=True)
         return api_response(result=serializer.data, is_success=True, status_code=status.HTTP_200_OK)
 

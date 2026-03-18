@@ -22,6 +22,10 @@ from .invitation import (
     RiderInvitationDetailSerializer,
     RiderInvitationListSerializer,
 )
+from .consumer import (
+    AddressSerializer,
+    AddressDetailSerializer,
+)
 
 __all__ = [
     'DocumentUploadSerializer',
@@ -33,6 +37,8 @@ __all__ = [
     'RiderDocumentUploadSerializer',
     'RiderRegistrationSerializer',
     'RiderDetailSerializer',
+    'AddressSerializer',
+    'AddressDetailSerializer',
     'SendRiderInvitationSerializer',
     'RiderInvitationDetailSerializer',
     'RiderInvitationListSerializer',

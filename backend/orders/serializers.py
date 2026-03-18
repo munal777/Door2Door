@@ -295,8 +295,7 @@ class OrderTrackingSerializer(serializers.ModelSerializer):
 class OrderRequestCreateSerializer(serializers.ModelSerializer):
     """
     Serializer for consumer to submit an online order request.
-    The consumer provides all shipment details and the estimated price
-    (obtained beforehand from the /pricings/estimate/ endpoint).
+    The backend calculates the estimated price from the submitted shipment details.
     """
 
     class Meta:
@@ -359,15 +358,13 @@ class OrderRequestCreateSerializer(serializers.ModelSerializer):
         )
 
 
-class OrderRequestDetailSerializer(serializers.ModelSerializer):
+class OrderRequestHistorySerializer(serializers.ModelSerializer):
     """
-    Read serializer for a consumer's order request, including resolved order number
-    when the request has been accepted.
+    Lightweight serializer for the consumer's request history list.
     """
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
     service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
-    accepted_by_name = serializers.SerializerMethodField()
     order_number = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
     expires_at = serializers.SerializerMethodField()
@@ -378,7 +375,53 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'request_number',
-            'status',
+            'status_display',
+            'pickup_city',
+            'delivery_city',
+            'package_type_display',
+            'service_type_display',
+            'estimated_price',
+            'order_number',
+            'created_at',
+            'expires_at',
+            'responded_at',
+        ]
+        read_only_fields = fields
+
+    def get_order_number(self, obj):
+        if hasattr(obj, 'order') and obj.order:
+            return obj.order.order_number
+        return None
+
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+    def get_expires_at(self, obj):
+        return format_datetime(obj.expires_at)
+
+    def get_responded_at(self, obj):
+        return format_datetime(obj.responded_at)
+
+
+class OrderRequestDetailSerializer(serializers.ModelSerializer):
+    """
+    Read serializer for a consumer's order request, including resolved order number
+    when the request has been accepted.
+    """
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    accepted_by_courier_name = serializers.SerializerMethodField()
+    order_number = serializers.SerializerMethodField()
+    created_at = serializers.SerializerMethodField()
+    expires_at = serializers.SerializerMethodField()
+    responded_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderRequest
+        fields = [
+            'id',
+            'request_number',
             'status_display',
             # Pickup
             'pickup_name',
@@ -397,7 +440,6 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
             'delivery_latitude',
             'delivery_longitude',
             # Package
-            'package_type',
             'package_type_display',
             'weight',
             'length',
@@ -405,11 +447,10 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
             'height',
             'package_description',
             # Service & Pricing
-            'service_type',
             'service_type_display',
             'estimated_price',
             # Response info
-            'accepted_by_name',
+            'accepted_by_courier_name',
             'rejection_reason',
             'order_number',
             # Timestamps
@@ -419,7 +460,7 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_accepted_by_name(self, obj):
+    def get_accepted_by_courier_name(self, obj):
         return obj.accepted_by.name if obj.accepted_by else None
 
     def get_order_number(self, obj):

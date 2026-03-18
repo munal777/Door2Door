@@ -17,7 +17,7 @@ from .views import (
     PublicOrderTrackingAPIView,
     # Online Order Request Views (Consumer)
     OrderRequestCreateAPIView,
-    ConsumerOrderRequestListAPIView,
+    ConsumerOrderRequestHistoryAPIView,
     ConsumerOrderRequestDetailAPIView,
     CancelOrderRequestAPIView,
 )
@@ -32,7 +32,7 @@ urlpatterns = [
 
     # Online Order Requests (Consumer)
     path('requests/', OrderRequestCreateAPIView.as_view(), name='order-request-create'),
-    path('requests/list/', ConsumerOrderRequestListAPIView.as_view(), name='order-request-list'),
+    path('requests/list/', ConsumerOrderRequestHistoryAPIView.as_view(), name='order-request-list'),
     path('requests/<str:request_number>/cancel/', CancelOrderRequestAPIView.as_view(), name='order-request-cancel'),
     path('requests/<str:request_number>/', ConsumerOrderRequestDetailAPIView.as_view(), name='order-request-detail'),
 

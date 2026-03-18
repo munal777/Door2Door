@@ -115,9 +115,9 @@ class OrderRequest(models.Model):
 
     @staticmethod
     def generate_request_number():
-        """Generate unique 12-digit request number: YYYYMMDD + 4 random digits"""
+        """Generate unique 12-digit request number: MMDD + 4 random digits"""
         import random
-        today = timezone.now().strftime('%Y%m%d')
+        today = timezone.now().strftime('%m%d')
         random_digits = str(random.randint(1000, 9999))
         return f"{today}{random_digits}"
 
