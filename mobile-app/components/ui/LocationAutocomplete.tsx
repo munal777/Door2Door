@@ -72,7 +72,12 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        showSuggestions ? styles.containerActive : undefined,
+      ]}
+    >
       {/* Label */}
       {label && (
         <Text style={[styles.label, { color: Colors.text }]}>{label}</Text>
@@ -112,7 +117,7 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
           onBlur={() => {
             setIsFocused(false);
             // Delay hiding suggestions to allow tap on suggestion
-            setTimeout(() => setShowSuggestions(false), 200);
+            setTimeout(() => setShowSuggestions(false), 300);
           }}
           autoCapitalize="words"
           autoCorrect={false}
@@ -161,6 +166,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     position: "relative",
     zIndex: 1,
+  },
+  containerActive: {
+    zIndex: 2000,
+    elevation: 2000,
   },
   label: {
     fontSize: FontSizes.sm,

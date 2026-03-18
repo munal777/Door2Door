@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "config": {
+        "googleMapsApiKey": "AIzaSyCn-n7dzfyNrlK9Uy86Y1590Moq0wLSnss"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +22,12 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyCn-n7dzfyNrlK9Uy86Y1590Moq0wLSnss"
+        }
+      }
     },
     "web": {
       "output": "static",
@@ -27,6 +35,12 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Door2Door to access your location so the map opens at your current GPS location and you can pin pickup or delivery points."
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -43,6 +57,9 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "googleMapsApiKey": "AIzaSyCn-n7dzfyNrlK9Uy86Y1590Moq0wLSnss"
     }
   }
 }

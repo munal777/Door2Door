@@ -201,12 +201,12 @@ export default function EstimatePriceScreen() {
   return (
     <View style={[styles.container, { backgroundColor: Colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: Colors.primary }]}>
+      <View style={[styles.header, { backgroundColor: Colors.background }]}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <ArrowLeft size={24} color="#FFFFFF" strokeWidth={2} />
+          <ArrowLeft size={24} color={Colors.text} strokeWidth={2} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Estimate Price</Text>
         <View style={{ width: 40 }} />
@@ -420,19 +420,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
     paddingTop: Spacing.xl,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 3,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    backgroundColor: Colors.secondary,
     alignItems: "center",
     justifyContent: "center",
   },
   headerTitle: {
     fontSize: FontSizes.xl,
     fontWeight: "bold",
-    color: "#FFFFFF",
+    color: Colors.text,
   },
   scrollView: {
     flex: 1,

@@ -3,50 +3,187 @@
  * View all shipments
  */
 
-import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { ShipmentCard } from "@/components/ui/ShipmentCard";
-import { Colors, Spacing, FontSizes } from "@/constants/theme";
+import React, { useCallback, useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  TouchableOpacity,
+} from "react-native";
+import { useFocusEffect } from "expo-router";
+import { ArrowRight, CalendarDays, Package, Wallet } from "lucide-react-native";
+import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
+import { orderRequestService } from "@/services/order-request.service";
+import { dateTimeService } from "@/services/date-time.service";
+import { OrderRequestListItem } from "@/types/order-request";
 
 export default function ShipmentsScreen() {
-  // TODO: Fetch actual shipments from API
-  const shipments = [
-    {
-      id: "1",
-      trackingNumber: "D2D-7829-XKP",
-      location: "Lazimpat, Kathmandu",
-      status: "In Transit" as const,
-    },
-    {
-      id: "2",
-      trackingNumber: "D2D-5431-MNO",
-      location: "Thamel, Kathmandu",
-      status: "Delivered" as const,
-    },
-    {
-      id: "3",
-      trackingNumber: "D2D-2198-ABC",
-      location: "Patan, Lalitpur",
-      status: "Processing" as const,
-    },
-  ];
+  const [requests, setRequests] = useState<OrderRequestListItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const getStatusColor = (statusDisplay: string) => {
+    const normalized = statusDisplay.toLowerCase();
+
+    if (normalized === "accepted") return Colors.primary;
+    if (normalized === "rejected" || normalized === "expired") {
+      return Colors.destructive;
+    }
+
+    return Colors.mutedForeground;
+  };
+
+  const formatPrice = (value: number | string) => {
+    const numeric = typeof value === "number" ? value : Number(value);
+    if (Number.isNaN(numeric)) return String(value);
+    return `NPR ${numeric.toFixed(2)}`;
+  };
+
+  const loadRequests = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    const response = await orderRequestService.getOrderRequestList();
+
+    if (response.IsSuccess && response.Result) {
+      setRequests(response.Result);
+    } else {
+      setError("Unable to load request list.");
+      setRequests([]);
+    }
+
+    setIsLoading(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadRequests();
+    }, [loadRequests]),
+  );
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: Colors.background }]}
       contentContainerStyle={styles.content}
     >
-      <Text style={[styles.title, { color: Colors.text }]}>All Shipments</Text>
+      <Text style={[styles.title, { color: Colors.text }]}>My Requests</Text>
 
-      {shipments.map((shipment) => (
-        <ShipmentCard
-          key={shipment.id}
-          trackingNumber={shipment.trackingNumber}
-          location={shipment.location}
-          status={shipment.status}
-          onPress={() => console.log(`View ${shipment.trackingNumber}`)}
-        />
-      ))}
+      {isLoading ? (
+        <View style={styles.centerWrap}>
+          <ActivityIndicator color={Colors.primary} size="large" />
+        </View>
+      ) : null}
+
+      {!isLoading && error ? (
+        <View style={styles.centerWrap}>
+          <Text style={[styles.messageText, { color: Colors.destructive }]}>
+            {error}
+          </Text>
+        </View>
+      ) : null}
+
+      {!isLoading && !error && requests.length === 0 ? (
+        <View style={styles.centerWrap}>
+          <Text style={[styles.messageText, { color: Colors.mutedForeground }]}>
+            No requests found.
+          </Text>
+        </View>
+      ) : null}
+
+      {!isLoading &&
+        !error &&
+        requests.map((request) => (
+          <TouchableOpacity
+            key={String(request.id)}
+            style={[
+              styles.requestCard,
+              { backgroundColor: Colors.card, borderColor: Colors.border },
+            ]}
+            activeOpacity={0.8}
+            onPress={() => console.log(`View ${request.request_number}`)}
+          >
+            <View style={styles.cardTopRow}>
+              <Text style={[styles.routeText, { color: Colors.text }]}>
+                {request.pickup_city} → {request.delivery_city}
+              </Text>
+              <View
+                style={[
+                  styles.statusBadge,
+                  {
+                    backgroundColor: `${getStatusColor(request.status_display)}20`,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusText,
+                    { color: getStatusColor(request.status_display) },
+                  ]}
+                >
+                  {request.status_display}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.metaRow}>
+              <Wallet
+                size={16}
+                color={Colors.mutedForeground}
+                strokeWidth={2}
+              />
+              <Text
+                style={[styles.metaText, { color: Colors.mutedForeground }]}
+              >
+                {formatPrice(request.estimated_price)}
+              </Text>
+            </View>
+
+            <View style={styles.metaRow}>
+              <Package
+                size={16}
+                color={Colors.mutedForeground}
+                strokeWidth={2}
+              />
+              <Text
+                style={[styles.metaText, { color: Colors.mutedForeground }]}
+              >
+                {request.package_type_display} • {request.service_type_display}
+              </Text>
+            </View>
+
+            <View style={styles.metaRow}>
+              <CalendarDays
+                size={16}
+                color={Colors.mutedForeground}
+                strokeWidth={2}
+              />
+              <Text
+                style={[styles.metaText, { color: Colors.mutedForeground }]}
+              >
+                Created: {dateTimeService.formatDateTime(request.created_at)}
+              </Text>
+            </View>
+
+            <View
+              style={[styles.cardFooter, { borderTopColor: Colors.border }]}
+            >
+              <Text
+                style={[styles.footerText, { color: Colors.mutedForeground }]}
+              >
+                {request.order_number
+                  ? `Order: ${request.order_number}`
+                  : `Request Ref: ${request.request_number}`}
+              </Text>
+              <ArrowRight
+                size={16}
+                color={Colors.mutedForeground}
+                strokeWidth={2}
+              />
+            </View>
+          </TouchableOpacity>
+        ))}
     </ScrollView>
   );
 }
@@ -62,5 +199,63 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.xxl,
     fontWeight: "bold",
     marginBottom: Spacing.lg,
+  },
+  centerWrap: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.xl,
+  },
+  messageText: {
+    fontSize: FontSizes.md,
+    textAlign: "center",
+  },
+  requestCard: {
+    borderWidth: 1,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  cardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Spacing.sm,
+  },
+  routeText: {
+    fontSize: FontSizes.md,
+    fontWeight: "600",
+    flex: 1,
+  },
+  statusBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 4,
+    borderRadius: BorderRadius.sm,
+  },
+  statusText: {
+    fontSize: FontSizes.sm,
+    fontWeight: "600",
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
+  metaText: {
+    fontSize: FontSizes.sm,
+    flex: 1,
+  },
+  cardFooter: {
+    marginTop: Spacing.xs,
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  footerText: {
+    fontSize: FontSizes.sm,
+    fontWeight: "500",
+    flex: 1,
   },
 });

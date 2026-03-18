@@ -1,6 +1,6 @@
 import { Tabs } from "expo-router";
 import React from "react";
-import { Home, Package, MapPin, User } from "lucide-react-native";
+import { Home, Package, MapPin, Bell, User } from "lucide-react-native";
 
 import { Colors } from "@/constants/theme";
 
@@ -58,11 +58,21 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="notifications"
+        options={{
+          title: "Notifications",
+          headerTitle: "Notifications",
+          tabBarLabel: "Notifications",
+          tabBarIcon: ({ color, size }) => (
+            <Bell size={size} color={color} strokeWidth={2} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
-          title: "Profile",
+          href: null,
           headerTitle: "My Profile",
-          tabBarLabel: "Profile",
           tabBarIcon: ({ color, size }) => (
             <User size={size} color={color} strokeWidth={2} />
           ),

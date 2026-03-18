@@ -38,7 +38,7 @@ export const TrackingInput: React.FC<TrackingInputProps> = ({
         onPress={onScan}
         activeOpacity={0.8}
       >
-        <ScanBarcode size={24} color="#FFFFFF" strokeWidth={2.5} />
+        <ScanBarcode size={20} color="#FFFFFF" strokeWidth={2.4} />
       </TouchableOpacity>
 
       <TextInput
@@ -46,7 +46,7 @@ export const TrackingInput: React.FC<TrackingInputProps> = ({
           styles.input,
           { backgroundColor: "#FFFFFF", color: Colors.text },
         ]}
-        placeholder="Enter Tracking code"
+        placeholder="Enter order number"
         placeholderTextColor={Colors.mutedForeground}
         value={trackingCode}
         onChangeText={setTrackingCode}
@@ -60,7 +60,7 @@ export const TrackingInput: React.FC<TrackingInputProps> = ({
         onPress={handleSubmit}
         activeOpacity={0.8}
       >
-        <ArrowRight size={24} color="#FFFFFF" strokeWidth={2.5} />
+        <ArrowRight size={20} color="#FFFFFF" strokeWidth={2.4} />
       </TouchableOpacity>
     </View>
   );
@@ -70,11 +70,11 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.sm,
+    gap: Spacing.xs,
   },
   scanButton: {
-    width: 56,
-    height: 56,
+    width: 46,
+    height: 46,
     borderRadius: BorderRadius.md,
     alignItems: "center",
     justifyContent: "center",
@@ -92,10 +92,10 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    height: 56,
+    height: 46,
     borderRadius: BorderRadius.md,
-    paddingHorizontal: Spacing.md,
-    fontSize: FontSizes.md,
+    paddingHorizontal: Spacing.sm,
+    fontSize: FontSizes.sm,
     ...Platform.select({
       ios: {
         shadowColor: "#000",
@@ -109,8 +109,8 @@ const styles = StyleSheet.create({
     }),
   },
   submitButton: {
-    width: 56,
-    height: 56,
+    width: 46,
+    height: 46,
     borderRadius: BorderRadius.md,
     alignItems: "center",
     justifyContent: "center",

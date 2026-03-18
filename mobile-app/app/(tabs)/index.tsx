@@ -6,10 +6,11 @@ import {
   ScrollView,
   ImageBackground,
   TouchableOpacity,
-  Alert,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { router } from "expo-router";
-import { Bell, Calculator, Package2 } from "lucide-react-native";
+import { User, Calculator, Package2 } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { ActionCard } from "@/components/ui/ActionCard";
 import { ShipmentCard } from "@/components/ui/ShipmentCard";
@@ -18,15 +19,20 @@ import { Colors, Spacing, FontSizes } from "@/constants/theme";
 
 export default function HomeScreen() {
   const { user } = useAuth();
+  const tabBarHeight = useBottomTabBarHeight();
 
   const handleTrackingSubmit = (trackingCode: string) => {
-    Alert.alert("Track Shipment", `Tracking: ${trackingCode}`);
-    // TODO: Navigate to tracking screen with code
+    const normalizedOrderNumber = trackingCode.trim().toUpperCase();
+    if (!normalizedOrderNumber) return;
+
+    router.push({
+      pathname: "/(tabs)/track",
+      params: { orderNumber: normalizedOrderNumber },
+    });
   };
 
   const handleScanCode = () => {
-    Alert.alert("Scan Code", "Camera scanner would open here");
-    // TODO: Implement barcode scanner
+    router.push("/(tabs)/track");
   };
 
   const handleEstimatePrice = () => {
@@ -34,27 +40,39 @@ export default function HomeScreen() {
   };
 
   const handleCreateShipment = () => {
-    Alert.alert("Create Shipment", "Shipment creation coming soon");
-    // TODO: Navigate to create shipment screen
+    router.push("/order-request/create");
+  };
+
+  const handleOpenProfile = () => {
+    router.push("/(tabs)/profile");
   };
 
   const handleShipmentPress = (trackingNumber: string) => {
-    Alert.alert("Shipment Details", `View details for ${trackingNumber}`);
-    // TODO: Navigate to shipment details screen
+    router.push({
+      pathname: "/(tabs)/track",
+      params: { orderNumber: trackingNumber.trim().toUpperCase() },
+    });
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header with Brand Color */}
-      <View style={[styles.topHeader, { backgroundColor: Colors.primary }]}>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <View style={[styles.topHeader, { backgroundColor: Colors.background }]}>
         <Text style={styles.logo}>Door2Door</Text>
-        <TouchableOpacity style={styles.notificationButton}>
-          <Bell size={24} color="#FFFFFF" strokeWidth={2} />
+        <TouchableOpacity
+          style={styles.profileButton}
+          onPress={handleOpenProfile}
+          activeOpacity={0.8}
+        >
+          <User size={22} color={Colors.primary} strokeWidth={2.2} />
         </TouchableOpacity>
       </View>
 
       <ScrollView
         style={styles.scrollView}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: tabBarHeight + Spacing.lg },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Section with Background Image */}
@@ -124,7 +142,7 @@ export default function HomeScreen() {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -137,30 +155,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    paddingTop: Spacing.xl,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
   },
   logo: {
     fontSize: FontSizes.xxl,
     fontWeight: "bold",
-    color: "#FFFFFF",
+    color: Colors.text,
   },
-  notificationButton: {
+  profileButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
+    backgroundColor: Colors.secondary,
     alignItems: "center",
     justifyContent: "center",
   },
   scrollView: {
     flex: 1,
   },
-  heroSection: {
-    height: 320,
-    justifyContent: "flex-end",
+  scrollContent: {
     paddingBottom: Spacing.xl,
+  },
+  heroSection: {
+    height: 250,
+    justifyContent: "flex-end",
+    paddingBottom: Spacing.md,
   },
   heroImage: {
     resizeMode: "cover",
@@ -174,33 +194,33 @@ const styles = StyleSheet.create({
   },
   trackingCard: {
     backgroundColor: "rgba(60, 60, 60, 0.85)",
-    marginHorizontal: Spacing.lg,
-    padding: Spacing.lg,
-    borderRadius: 16,
+    marginHorizontal: Spacing.md,
+    padding: Spacing.md,
+    borderRadius: 14,
     backdropFilter: "blur(10px)",
   },
   trackingTitle: {
-    fontSize: FontSizes.lg,
+    fontSize: FontSizes.md,
     fontWeight: "600",
     color: "#FFFFFF",
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.xs,
   },
   trackingInputContainer: {
     width: "100%",
   },
   content: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    paddingBottom: Spacing.xxl,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xl,
   },
   section: {
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
   },
   sectionHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
   },
   sectionTitle: {
     fontSize: FontSizes.xl,

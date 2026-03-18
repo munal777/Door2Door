@@ -38,5 +38,15 @@ export const API_CONFIG = {
     // Pricing endpoints
     ESTIMATE_PRICE: '/pricings/estimate/',
     LOCATIONS: '/pricings/locations/',
+
+    // Order request endpoints
+    ORDER_REQUEST_CREATE: '/orders/requests/',
+    ORDER_REQUEST_LIST: '/orders/requests/list/',
+
+    // Saved addresses endpoints
+    SAVED_ADDRESSES: '/accounts/consumer/addresses/',
+
+    // Public tracking endpoint
+    ORDER_PUBLIC_TRACK: '/orders/track/',
   },
 };

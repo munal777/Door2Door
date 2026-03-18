@@ -11,6 +11,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
+import { useRouter } from "expo-router";
 import { User, Phone, Mail, LogOut, ChevronRight } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +19,7 @@ import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
+  const router = useRouter();
 
   const InfoRow = ({
     icon: Icon,
@@ -49,9 +51,11 @@ export default function ProfileScreen() {
 
   const MenuItem = ({
     title,
+    description,
     onPress,
   }: {
     title: string;
+    description?: string;
     onPress: () => void;
   }) => (
     <TouchableOpacity
@@ -59,7 +63,16 @@ export default function ProfileScreen() {
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <Text style={[styles.menuText, { color: Colors.text }]}>{title}</Text>
+      <View style={styles.menuCopy}>
+        <Text style={[styles.menuText, { color: Colors.text }]}>{title}</Text>
+        {description ? (
+          <Text
+            style={[styles.menuDescription, { color: Colors.mutedForeground }]}
+          >
+            {description}
+          </Text>
+        ) : null}
+      </View>
       <ChevronRight size={20} color={Colors.mutedForeground} />
     </TouchableOpacity>
   );
@@ -110,6 +123,11 @@ export default function ProfileScreen() {
         <Text style={[styles.sectionTitle, { color: Colors.text }]}>
           Settings
         </Text>
+        <MenuItem
+          title="Saved Addresses"
+          description="Manage your frequent pickup locations"
+          onPress={() => router.push("/settings/addresses")}
+        />
         <MenuItem
           title="Edit Profile"
           onPress={() => console.log("Edit profile")}
@@ -219,6 +237,15 @@ const styles = StyleSheet.create({
   menuText: {
     fontSize: FontSizes.md,
     fontWeight: "500",
+  },
+  menuCopy: {
+    flex: 1,
+    paddingRight: Spacing.md,
+  },
+  menuDescription: {
+    fontSize: FontSizes.sm,
+    marginTop: 4,
+    lineHeight: 18,
   },
   logoutSection: {
     paddingHorizontal: Spacing.lg,
