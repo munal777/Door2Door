@@ -21,6 +21,12 @@ class ApiClient {
         if (this.accessToken) {
           config.headers.Authorization = `Bearer ${this.accessToken}`;
         }
+        
+        // For FormData, remove Content-Type to let axios set it with boundary
+        if (config.data instanceof FormData) {
+          delete config.headers['Content-Type'];
+        }
+        
         return config;
       },
       (error) => {
@@ -87,6 +93,15 @@ class ApiClient {
   async post<T>(endpoint: string, data?: any): Promise<ApiResponse<T>> {
     try {
       const response = await this.axiosInstance.post<ApiResponse<T>>(endpoint, data);
+      return response.data;
+    } catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async postWithConfig<T>(endpoint: string, data?: any, config?: any): Promise<ApiResponse<T>> {
+    try {
+      const response = await this.axiosInstance.post<ApiResponse<T>>(endpoint, data, config);
       return response.data;
     } catch (error) {
       return this.handleError(error);
