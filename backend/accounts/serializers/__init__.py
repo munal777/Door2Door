@@ -24,7 +24,6 @@ from .invitation import (
 )
 from .consumer import (
     AddressSerializer,
-    AddressDetailSerializer,
 )
 
 __all__ = [
@@ -38,7 +37,6 @@ __all__ = [
     'RiderRegistrationSerializer',
     'RiderDetailSerializer',
     'AddressSerializer',
-    'AddressDetailSerializer',
     'SendRiderInvitationSerializer',
     'RiderInvitationDetailSerializer',
     'RiderInvitationListSerializer',

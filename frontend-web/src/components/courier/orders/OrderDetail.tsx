@@ -357,11 +357,6 @@ export default function OrderDetail({
                             </span>
                           </div>
                           <p className="text-sm mt-1">{track.remarks}</p>
-                          {track.updated_by && (
-                            <p className="text-xs text-gray-500 mt-1">
-                              Updated by: {track.updated_by.user.name}
-                            </p>
-                          )}
                         </div>
                       </div>
                     ))}

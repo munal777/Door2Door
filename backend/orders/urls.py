@@ -20,6 +20,10 @@ from .views import (
     ConsumerOrderRequestHistoryAPIView,
     ConsumerOrderRequestDetailAPIView,
     CancelOrderRequestAPIView,
+    # Online Order Request Views (Courier Nearby)
+    NearbyOrderRequestListAPIView,
+    NearbyOrderRequestDetailAPIView,
+    NearbyOrderRequestActionAPIView,
 )
 
 app_name = 'orders'
@@ -33,6 +37,9 @@ urlpatterns = [
     # Online Order Requests (Consumer)
     path('requests/', OrderRequestCreateAPIView.as_view(), name='order-request-create'),
     path('requests/list/', ConsumerOrderRequestHistoryAPIView.as_view(), name='order-request-list'),
+    path('requests/nearby/', NearbyOrderRequestListAPIView.as_view(), name='nearby-order-request-list'),
+    path('requests/nearby/<str:request_number>/', NearbyOrderRequestDetailAPIView.as_view(), name='nearby-order-request-detail'),
+    path('requests/nearby/<str:request_number>/action/', NearbyOrderRequestActionAPIView.as_view(), name='nearby-order-request-action'),
     path('requests/<str:request_number>/cancel/', CancelOrderRequestAPIView.as_view(), name='order-request-cancel'),
     path('requests/<str:request_number>/', ConsumerOrderRequestDetailAPIView.as_view(), name='order-request-detail'),
 

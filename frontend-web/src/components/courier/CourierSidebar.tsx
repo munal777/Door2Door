@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
   Package,
+  Bell,
   Mail,
   Settings,
   LogOut,
@@ -36,6 +37,11 @@ export default function CourierSidebar() {
       title: "Orders",
       icon: Package,
       path: "/courier/orders",
+    },
+    {
+      title: "Online Requests",
+      icon: Bell,
+      path: "/courier/order-requests",
     },
     {
       title: "Shipping Batches",
@@ -116,7 +122,7 @@ export default function CourierSidebar() {
                 collapsed && "justify-center px-2",
               )}
             >
-              <Icon className="h-5 w-5 flex-shrink-0" />
+              <Icon className="h-5 w-5 shrink-0" />
               {!collapsed && (
                 <span className="flex-1 text-left text-sm font-medium">
                   {item.title}
@@ -142,7 +148,7 @@ export default function CourierSidebar() {
             collapsed && "justify-center px-2",
           )}
         >
-          <LogOut className="h-5 w-5 flex-shrink-0" />
+          <LogOut className="h-5 w-5 shrink-0" />
           {!collapsed && <span className="ml-3">Logout</span>}
         </Button>
       </div>

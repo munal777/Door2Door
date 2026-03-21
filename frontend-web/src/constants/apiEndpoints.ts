@@ -53,6 +53,11 @@ export const API_ENDPOINTS = {
       LIST: '/orders/list/',
       DETAIL: (orderNumber: string) => `/orders/${orderNumber}/`,
     },
+    REQUESTS: {
+      NEARBY_LIST: '/orders/requests/nearby/',
+      NEARBY_DETAIL: (requestNumber: string) => `/orders/requests/nearby/${requestNumber}/`,
+      NEARBY_ACTION: (requestNumber: string) => `/orders/requests/nearby/${requestNumber}/action/`,
+    },
     PAYMENT: (orderNumber: string) => `/orders/${orderNumber}/payment/`,
     STATS: '/orders/stats/',
     TRACKING: {

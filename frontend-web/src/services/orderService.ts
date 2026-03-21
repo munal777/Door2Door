@@ -6,8 +6,11 @@ import type {
   CreateOrderData, 
   OrderStats, 
   OrderFilters, 
-  OrderTracking, 
   PublicOrderTracking,
+  NearbyOrderRequestListItem,
+  NearbyOrderRequestDetail,
+  NearbyOrderRequestAction,
+  NearbyOrderRequestActionResponse,
   PaginatedResponse,
   PaginationInfo
 } from '../types/order';
@@ -110,6 +113,61 @@ export const orderService = {
     if (!response.data.IsSuccess) {
       throw new Error(response.data.ErrorMessage || 'Order not found');
     }
+    return response.data.Result;
+  },
+
+  /**
+   * Get nearby online order requests for courier location
+   */
+  getNearbyOrderRequests: async (): Promise<NearbyOrderRequestListItem[]> => {
+    const response = await api.get<ApiResponse<NearbyOrderRequestListItem[]>>(
+      API_ENDPOINTS.ORDERS.REQUESTS.NEARBY_LIST
+    );
+
+    if (!response.data.IsSuccess) {
+      throw new Error(response.data.ErrorMessage || 'Failed to fetch nearby order requests');
+    }
+
+    return response.data.Result;
+  },
+
+  /**
+   * Get detail of one nearby online order request
+   */
+  getNearbyOrderRequestDetail: async (requestNumber: string): Promise<NearbyOrderRequestDetail> => {
+    const response = await api.get<ApiResponse<NearbyOrderRequestDetail>>(
+      API_ENDPOINTS.ORDERS.REQUESTS.NEARBY_DETAIL(requestNumber)
+    );
+
+    if (!response.data.IsSuccess) {
+      throw new Error(response.data.ErrorMessage || 'Failed to fetch order request detail');
+    }
+
+    return response.data.Result;
+  },
+
+  /**
+   * Perform action on nearby online order request (accept/decline/ignore)
+   */
+  actOnNearbyOrderRequest: async (
+    requestNumber: string,
+    action: NearbyOrderRequestAction,
+    reason?: string,
+  ): Promise<NearbyOrderRequestActionResponse> => {
+    const payload: { action: NearbyOrderRequestAction; reason?: string } = { action };
+    if (reason && reason.trim()) {
+      payload.reason = reason.trim();
+    }
+
+    const response = await api.post<ApiResponse<NearbyOrderRequestActionResponse>>(
+      API_ENDPOINTS.ORDERS.REQUESTS.NEARBY_ACTION(requestNumber),
+      payload,
+    );
+
+    if (!response.data.IsSuccess) {
+      throw new Error(response.data.ErrorMessage || `Failed to ${action} order request`);
+    }
+
     return response.data.Result;
   },
 

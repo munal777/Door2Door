@@ -113,12 +113,6 @@ export interface OrderTracking {
   location_city: string;
   remarks: string;
   created_at: string;
-  updated_by?: {
-    id: number;
-    user: {
-      name: string;
-    };
-  };
 }
 
 export interface PublicOrderTracking {
@@ -160,6 +154,61 @@ export interface OrderFilters {
   date_to?: string;
   page?: number;
   size?: number;
+}
+
+export interface NearbyOrderRequestListItem {
+  id: number;
+  request_number: string;
+  pickup_city: string;
+  pickup_state: string;
+  delivery_city: string;
+  delivery_state: string;
+  package_type_display: string;
+  weight: number;
+  service_type_display: string;
+  estimated_price: number;
+  created_at: string;
+  expires_at: string;
+}
+
+export interface NearbyOrderRequestDetail {
+  id: number;
+  request_number: string;
+  pickup_name: string;
+  pickup_phone: string;
+  pickup_address: string;
+  pickup_city: string;
+  pickup_state: string;
+  pickup_latitude?: number;
+  pickup_longitude?: number;
+  delivery_name: string;
+  delivery_phone: string;
+  delivery_address: string;
+  delivery_city: string;
+  delivery_state: string;
+  delivery_latitude?: number;
+  delivery_longitude?: number;
+  package_type_display: string;
+  weight: number;
+  length?: number;
+  width?: number;
+  height?: number;
+  package_description?: string;
+  service_type_display: string;
+  estimated_price: number;
+  created_at: string;
+  expires_at: string;
+}
+
+export type NearbyOrderRequestAction = 'accept' | 'decline' | 'ignore';
+
+export interface NearbyOrderRequestActionResponse {
+  message: string;
+  request_number: string;
+  status?: string;
+  accepted_by?: string;
+  order_number?: string;
+  action?: NearbyOrderRequestAction;
 }
 
 /**

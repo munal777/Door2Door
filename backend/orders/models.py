@@ -122,6 +122,48 @@ class OrderRequest(models.Model):
         return f"{today}{random_digits}"
 
 
+class OrderRequestCourierResponse(models.Model):
+    """
+    Courier-specific response to a nearby order request.
+    Decline/ignore are personal actions and should not affect other couriers.
+    """
+    class ResponseType(models.TextChoices):
+        DECLINED = 'declined', _('Declined')
+        IGNORED = 'ignored', _('Ignored')
+
+    order_request = models.ForeignKey(
+        OrderRequest,
+        on_delete=models.CASCADE,
+        related_name='courier_responses'
+    )
+    courier_provider = models.ForeignKey(
+        'accounts.CourierProvider',
+        on_delete=models.CASCADE,
+        related_name='order_request_responses'
+    )
+    response_type = models.CharField(max_length=20, choices=ResponseType.choices)
+    reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'order_request_courier_responses'
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['order_request', 'courier_provider'],
+                name='unique_order_request_courier_response',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['courier_provider', 'response_type']),
+            models.Index(fields=['order_request', 'response_type']),
+        ]
+
+    def __str__(self):
+        return f"{self.order_request.request_number} - {self.courier_provider.name} - {self.response_type}"
+
+
 class Order(models.Model):
     """
     Main order model for both manual and online orders

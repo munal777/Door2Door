@@ -72,7 +72,7 @@ class AddressDetailView(generics.RetrieveUpdateDestroyAPIView):
 
         if serializer.is_valid():
             updated_address = serializer.save()
-            output = AddressDetailSerializer(updated_address).data
+            output = AddressSerializer(updated_address).data
             return api_response(
                 result=output,
                 is_success=True,

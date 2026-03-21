@@ -479,6 +479,112 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
         return format_datetime(obj.responded_at)
 
 
+class NearbyOrderRequestListSerializer(serializers.ModelSerializer):
+    """
+    Lightweight read serializer for courier nearby request feed.
+    Requests are visible when pickup city/state matches courier city/state.
+    """
+    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    created_at = serializers.SerializerMethodField()
+    expires_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderRequest
+        fields = [
+            'id',
+            'request_number',
+            'pickup_city',
+            'pickup_state',
+            'delivery_city',
+            'delivery_state',
+            'package_type_display',
+            'weight',
+            'service_type_display',
+            'estimated_price',
+            'created_at',
+            'expires_at',
+        ]
+        read_only_fields = fields
+
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+    def get_expires_at(self, obj):
+        return format_datetime(obj.expires_at)
+
+
+class NearbyOrderRequestDetailSerializer(serializers.ModelSerializer):
+    """
+    Detail read serializer for courier nearby request view.
+    """
+    package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
+    service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    created_at = serializers.SerializerMethodField()
+    expires_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderRequest
+        fields = [
+            'id',
+            'request_number',
+            # Pickup
+            'pickup_name',
+            'pickup_phone',
+            'pickup_address',
+            'pickup_city',
+            'pickup_state',
+            'pickup_latitude',
+            'pickup_longitude',
+            # Delivery
+            'delivery_name',
+            'delivery_phone',
+            'delivery_address',
+            'delivery_city',
+            'delivery_state',
+            'delivery_latitude',
+            'delivery_longitude',
+            # Package
+            'package_type_display',
+            'weight',
+            'length',
+            'width',
+            'height',
+            'package_description',
+            # Service/Pricing
+            'service_type_display',
+            'estimated_price',
+            # Timestamps
+            'created_at',
+            'expires_at',
+        ]
+        read_only_fields = fields
+
+    def get_created_at(self, obj):
+        return format_datetime(obj.created_at)
+
+    def get_expires_at(self, obj):
+        return format_datetime(obj.expires_at)
+
+
+class NearbyOrderRequestActionSerializer(serializers.Serializer):
+    """
+    Serializer for courier action on nearby order request.
+    """
+    ACTION_ACCEPT = 'accept'
+    ACTION_DECLINE = 'decline'
+    ACTION_IGNORE = 'ignore'
+
+    action = serializers.ChoiceField(
+        choices=[
+            (ACTION_ACCEPT, 'Accept'),
+            (ACTION_DECLINE, 'Decline'),
+            (ACTION_IGNORE, 'Ignore'),
+        ]
+    )
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=500)
+
+
 # ===== BUCKET MANAGEMENT SERIALIZERS =====
 
 class BucketStopSerializer(serializers.ModelSerializer):
