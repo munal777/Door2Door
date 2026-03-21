@@ -45,6 +45,12 @@ export const Colors = {
   tabIconSelected: '#4F46E5',
   tint: '#4F46E5',
   icon: '#9CA3AF',
+  
+  // Status colors
+  success: '#10B981',
+  warning: '#F59E0B',
+  info: '#3B82F6',
+  error: '#EF4444', // Alias for destructive
 };
 
 export const Spacing = {
@@ -70,7 +76,9 @@ export const FontSizes = {
   md: 16,
   lg: 18,
   xl: 20,
+  '2xl': 24,
   xxl: 24,
+  '3xl': 32,
   xxxl: 32,
 };
 

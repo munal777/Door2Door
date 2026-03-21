@@ -30,6 +30,7 @@ export const Colors = {
   // Destructive
   destructive: '#EF4444',
   destructiveForeground: '#FFFFFF',
+  error: '#EF4444', // Alias for destructive
   
   // Border and input
   border: '#E5E7EB',
@@ -87,6 +88,8 @@ export const FontSizes = {
   md: 16,
   lg: 18,
   xl: 20,
+  '2xl': 24,
+  '3xl': 32,
   xxl: 24,
   xxxl: 32,
 };

@@ -96,7 +96,7 @@ export default function RegisterScreen() {
       Alert.alert("Success", "Account created successfully! Please sign in.", [
         {
           text: "OK",
-          onPress: () => router.replace("/auth/login"),
+          onPress: () => router.replace("/auth/login" as any),
         },
       ]);
     } else {
@@ -205,7 +205,9 @@ export default function RegisterScreen() {
             >
               Already have an account?{" "}
             </Text>
-            <TouchableOpacity onPress={() => router.replace("/auth/login")}>
+            <TouchableOpacity
+              onPress={() => router.replace("/auth/login" as any)}
+            >
               <Text style={[styles.footerLink, { color: Colors.primary }]}>
                 Sign In
               </Text>

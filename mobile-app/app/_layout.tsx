@@ -15,14 +15,14 @@ function RootLayoutNav() {
   useEffect(() => {
     if (isLoading) return;
 
-    const inAuthGroup = segments[0] === "auth";
+    const inAuthGroup = (segments[0] as string) === "auth";
 
     if (!isAuthenticated && !inAuthGroup) {
       // Redirect to login if not authenticated
-      router.replace("/auth/login");
+      router.replace("/auth/login" as any);
     } else if (isAuthenticated && inAuthGroup) {
       // Redirect to tabs if authenticated
-      router.replace("/(tabs)");
+      router.replace("/(tabs)" as any);
     }
   }, [isAuthenticated, isLoading, segments]);
 
