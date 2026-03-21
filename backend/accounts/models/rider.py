@@ -175,6 +175,13 @@ class Rider(models.Model):
         return f"{self.full_name} ({self.vehicle_number}) - {self.company.name}"
 
     @property
+    def full_name(self):
+        """Returns rider display name from linked user profile."""
+        if self.user_id and self.user:
+            return self.user.full_name
+        return "Rider"
+
+    @property
     def is_verified(self):
         """Check if rider is approved and verified based on required documents"""
         
