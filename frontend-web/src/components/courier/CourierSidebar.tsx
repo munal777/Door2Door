@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Truck,
   Archive,
+  Bike,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -42,6 +43,11 @@ export default function CourierSidebar() {
       title: "Online Requests",
       icon: Bell,
       path: "/courier/order-requests",
+    },
+    {
+      title: "Riders",
+      icon: Bike,
+      path: "/courier/riders",
     },
     {
       title: "Shipping Batches",

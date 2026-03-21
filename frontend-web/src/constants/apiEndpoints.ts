@@ -81,4 +81,16 @@ export const API_ENDPOINTS = {
     DETAIL: (id: number) => `/accounts/invitations/${id}/`,
     REVOKE: (id: number) => `/accounts/invitations/${id}/revoke/`,
   },
+
+  // Courier Rider Management endpoints
+  RIDERS: {
+    LIST: '/riders/',
+    DETAIL: (id: number) => `/riders/${id}/`,
+    ASSIGNMENTS: {
+      ACTIVE: '/riders/assignments/active/',
+      ASSIGNABLE_ORDERS: '/riders/assignments/orders/assignable/',
+      ASSIGN_ORDER: (orderNumber: string) =>
+        `/riders/assignments/orders/${orderNumber}/`,
+    },
+  },
 } as const;

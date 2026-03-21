@@ -20,6 +20,8 @@ import LocationPricingForm from "@/pages/system-admin/LocationPricingForm";
 import CourierDashboard from "@/pages/courier/CourierDashboard";
 import OrdersPage from "@/pages/courier/OrdersPage";
 import OnlineOrderRequestsPage from "@/pages/courier/OnlineOrderRequestsPage";
+import RiderManagementPage from "@/pages/courier/RiderManagementPage";
+import CourierRiderDetailPage from "@/pages/courier/CourierRiderDetailPage";
 import InvitationsPage from "@/pages/courier/InvitationsPage";
 import { ShippingBatchesPage } from "@/pages/courier/ShippingBatchesPage";
 import { ShippingBatchDetailPage } from "@/pages/courier/ShippingBatchDetailPage";
@@ -70,6 +72,14 @@ export const protectedRoutes: RouteObject[] = [
           {
             path: "order-requests",
             element: <OnlineOrderRequestsPage />,
+          },
+          {
+            path: "riders",
+            element: <RiderManagementPage />,
+          },
+          {
+            path: "riders/:riderId",
+            element: <CourierRiderDetailPage />,
           },
           {
             path: "invitations",
