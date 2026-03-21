@@ -48,10 +48,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (accessToken && userData) {
         apiClient.setAccessToken(accessToken);
-        setUser(userData);
+
+        // Validate restored token before marking user as authenticated.
+        const profileResponse = await riderService.getProfile();
+        if (profileResponse.IsSuccess) {
+          setUser(userData);
+        } else {
+          await storage.clearAll();
+          apiClient.setAccessToken(null);
+          setUser(null);
+        }
+      } else {
+        // Ensure stale in-memory token is removed when storage has no session.
+        apiClient.setAccessToken(null);
+        setUser(null);
       }
     } catch (error) {
       console.error("Error checking auth:", error);
+      await storage.clearAll();
+      apiClient.setAccessToken(null);
+      setUser(null);
     } finally {
       setIsLoading(false);
     }

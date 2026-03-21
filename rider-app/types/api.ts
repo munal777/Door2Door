@@ -47,8 +47,8 @@ export interface ValidateOTPRequest {
 
 export interface ChangePasswordRequest {
   email: string;
-  otp: string;
-  new_password: string;
+  password: string;
+  confirm_password: string;
 }
 
 export interface ErrorDetail {
@@ -103,4 +103,57 @@ export interface RiderProfile extends User {
 
 export interface AvailabilityUpdateRequest {
   status: 'available' | 'busy' | 'offline';
+}
+
+export interface RiderAssignedOrderSummary {
+  id: number;
+  order_number: string;
+  order_status: string;
+  sender_name: string;
+  sender_phone: string;
+  sender_address: string;
+  receiver_name: string;
+  receiver_phone: string;
+  receiver_address: string;
+  package_type: string;
+  service_type: string;
+  total_price: string;
+  notes?: string;
+  assigned_at: string;
+}
+
+export interface RiderOrderTrackingItem {
+  status: string;
+  location_city: string;
+  remarks: string;
+  created_at: string;
+}
+
+export interface RiderAssignedOrderDetail extends RiderAssignedOrderSummary {
+  sender_city: string;
+  sender_state: string;
+  sender_latitude: string | null;
+  sender_longitude: string | null;
+  receiver_city: string;
+  receiver_state: string;
+  receiver_latitude: string | null;
+  receiver_longitude: string | null;
+  package_description?: string;
+  weight: string;
+  last_location_update_at?: string | null;
+  tracking_history: RiderOrderTrackingItem[];
+}
+
+export interface RiderOrderStatusUpdateRequest {
+  status: 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered';
+  remarks?: string;
+  location_city?: string;
+}
+
+export interface RiderLocationUpdatePayload {
+  latitude: number;
+  longitude: number;
+  accuracy_meters?: number;
+  speed_kmh?: number;
+  heading_degrees?: number;
 }

@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { Colors } from "@/constants/theme";
 
 function RootLayoutNav() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -17,9 +19,24 @@ function RootLayoutNav() {
       router.replace("/auth/login" as any);
     } else if (isAuthenticated && inAuthGroup) {
       // Redirect to home if authenticated and in auth routes
-      router.replace("/");
+      router.replace("/(tabs)" as any);
     }
   }, [isAuthenticated, isLoading, segments]);
+
+  if (isLoading) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: Colors.background,
+        }}
+      >
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <Stack
@@ -33,8 +50,14 @@ function RootLayoutNav() {
         },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Home" }} />
-      <Stack.Screen name="profile" options={{ title: "Profile" }} />
+      <Stack.Screen
+        name="(tabs)"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ headerShown: false }} />
       <Stack.Screen
         name="auth/login"
         options={{

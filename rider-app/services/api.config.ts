@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 
 // **IMPORTANT**: When using Expo Go on a physical device, update PHYSICAL_DEVICE_IP
 // with your computer's local IP address. Find it by running: ipconfig (Windows) or ifconfig (Mac/Linux)
-const PHYSICAL_DEVICE_IP = '192.168.18.132'; // Update this if your IP changes
+const PHYSICAL_DEVICE_IP = '192.168.18.12'; // Update this if your IP changes
 
 const LOCAL_API_URL = 'http://localhost:8000/api'; // For iOS Simulator / Web
 const ANDROID_EMULATOR_URL = 'http://10.0.2.2:8000/api'; // For Android Emulator
@@ -26,6 +26,9 @@ const getBaseUrl = () => {
 export const API_CONFIG = {
   BASE_URL: getBaseUrl(),
   TIMEOUT: 30000,
+  GOOGLE_MAPS_API_KEY:
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    "AIzaSyCn-n7dzfyNrlK9Uy86Y1590Moq0wLSnss",
   ENDPOINTS: {
     // Auth endpoints
     LOGIN: '/accounts/auth/login/',
@@ -37,5 +40,12 @@ export const API_CONFIG = {
     RIDER_REGISTER: '/accounts/riders/register/',
     RIDER_PROFILE: '/accounts/riders/profile/',
     RIDER_AVAILABILITY: '/accounts/riders/availability/',
+    RIDER_ASSIGNED_ORDERS: '/riders/app/orders/',
+    RIDER_ASSIGNED_ORDER_DETAIL: (orderNumber: string) =>
+      `/riders/app/orders/${orderNumber}/`,
+    RIDER_ASSIGNED_ORDER_STATUS: (orderNumber: string) =>
+      `/riders/app/orders/${orderNumber}/status/`,
+    RIDER_ASSIGNED_ORDER_LOCATION_HTTP: (orderNumber: string) =>
+      `/riders/app/orders/${orderNumber}/location/`,
   },
 };

@@ -12,7 +12,25 @@ import {
   RiderRegistrationResponse,
   RiderProfile,
   AvailabilityUpdateRequest,
+  RiderAssignedOrderSummary,
+  RiderAssignedOrderDetail,
+  RiderOrderStatusUpdateRequest,
+  RiderLocationUpdatePayload,
 } from '@/types/api';
+
+type LatLng = { latitude: number; longitude: number };
+
+export type GoogleDirectionsResponse = {
+  status: string;
+  routes?: Array<{
+    overview_polyline?: { points?: string };
+    legs?: Array<{
+      distance?: { text?: string };
+      duration?: { text?: string };
+    }>;
+  }>;
+  error_message?: string;
+};
 
 /**
  * Convert blob URL to File object for web platform
@@ -121,5 +139,57 @@ export const riderService = {
    */
   async updateAvailability(data: AvailabilityUpdateRequest): Promise<ApiResponse<{ message: string }>> {
     return apiClient.post<{ message: string }>(API_CONFIG.ENDPOINTS.RIDER_AVAILABILITY, data);
+  },
+
+  async getAssignedOrders(): Promise<ApiResponse<RiderAssignedOrderSummary[]>> {
+    return apiClient.get<RiderAssignedOrderSummary[]>(API_CONFIG.ENDPOINTS.RIDER_ASSIGNED_ORDERS);
+  },
+
+  async getAssignedOrderDetail(orderNumber: string): Promise<ApiResponse<RiderAssignedOrderDetail>> {
+    return apiClient.get<RiderAssignedOrderDetail>(
+      API_CONFIG.ENDPOINTS.RIDER_ASSIGNED_ORDER_DETAIL(orderNumber)
+    );
+  },
+
+  async updateAssignedOrderStatus(
+    orderNumber: string,
+    data: RiderOrderStatusUpdateRequest
+  ): Promise<ApiResponse<RiderAssignedOrderDetail>> {
+    return apiClient.patch<RiderAssignedOrderDetail>(
+      API_CONFIG.ENDPOINTS.RIDER_ASSIGNED_ORDER_STATUS(orderNumber),
+      data
+    );
+  },
+
+  async sendOrderLocationHttp(
+    orderNumber: string,
+    data: RiderLocationUpdatePayload
+  ): Promise<ApiResponse<any>> {
+    return apiClient.post<any>(
+      API_CONFIG.ENDPOINTS.RIDER_ASSIGNED_ORDER_LOCATION_HTTP(orderNumber),
+      data
+    );
+  },
+
+  async getPickupRouteDirections(
+    origin: LatLng,
+    destination: LatLng
+  ): Promise<GoogleDirectionsResponse> {
+    const url = `https://maps.googleapis.com/maps/api/directions/json?origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}&mode=driving&key=${API_CONFIG.GOOGLE_MAPS_API_KEY}`;
+    const response = await fetch(url);
+    return response.json();
+  },
+
+  buildOrderLocationWebSocketUrl(orderNumber: string, token: string): string {
+    const httpBase = API_CONFIG.BASE_URL.replace(/\/$/, '');
+    const wsBase = httpBase.startsWith('https://')
+      ? httpBase.replace('https://', 'wss://')
+      : httpBase.replace('http://', 'ws://');
+    return `${wsBase.replace('/api', '')}/ws/riders/orders/${orderNumber}/location/?token=${encodeURIComponent(token)}`;
+  },
+
+  createOrderLocationSocket(orderNumber: string, token: string): WebSocket {
+    const socketUrl = this.buildOrderLocationWebSocketUrl(orderNumber, token);
+    return new WebSocket(socketUrl);
   },
 };

@@ -47,7 +47,7 @@ export const authService = {
   },
 
   /**
-   * Change password with OTP
+   * Change password after OTP verification step
    */
   async changePassword(data: ChangePasswordRequest): Promise<ApiResponse<{ message: string }>> {
     return apiClient.post(API_CONFIG.ENDPOINTS.CHANGE_PASSWORD, data);
