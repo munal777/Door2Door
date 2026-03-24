@@ -27,8 +27,10 @@ export const API_CONFIG = {
   BASE_URL: getBaseUrl(),
   TIMEOUT: 30000,
   GOOGLE_MAPS_API_KEY:
+    (Constants.expoConfig?.extra as { googleMapsApiKey?: string } | undefined)
+      ?.googleMapsApiKey || 
     process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    "AIzaSyCn-n7dzfyNrlK9Uy86Y1590Moq0wLSnss",
+    "",
   ENDPOINTS: {
     // Auth endpoints
     LOGIN: '/accounts/auth/login/',
