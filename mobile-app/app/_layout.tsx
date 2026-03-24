@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import "react-native-reanimated";
 
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { pushNotificationService } from "@/services/push-notification.service";
 
 function RootLayoutNav() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,6 +26,23 @@ function RootLayoutNav() {
       router.replace("/(tabs)" as any);
     }
   }, [isAuthenticated, isLoading, segments]);
+
+  useEffect(() => {
+    const handleTrackOrder = (orderNumber: string) => {
+      router.push({
+        pathname: "/(tabs)/track",
+        params: { orderNumber },
+      });
+    };
+
+    void pushNotificationService.handleInitialNotification(handleTrackOrder);
+    const unsubscribe =
+      pushNotificationService.subscribeToNotificationResponses(
+        handleTrackOrder,
+      );
+
+    return unsubscribe;
+  }, [router]);
 
   return (
     <SafeAreaProvider>

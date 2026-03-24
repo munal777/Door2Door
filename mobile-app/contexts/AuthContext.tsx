@@ -14,6 +14,7 @@ import { User } from "@/types/api";
 import { authService } from "@/services/auth.service";
 import { storage } from "@/services/storage.service";
 import { apiClient } from "@/services/api.client";
+import { pushNotificationService } from "@/services/push-notification.service";
 
 interface AuthContextType {
   user: User | null;
@@ -53,6 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (accessToken && userData) {
         apiClient.setAccessToken(accessToken);
         setUser(userData);
+        void pushNotificationService.registerDeviceToken();
       }
     } catch (error) {
       console.error("Error checking auth:", error);
@@ -77,6 +79,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await storage.setUserData(userData);
 
         setUser(userData);
+
+        void pushNotificationService.registerDeviceToken();
 
         return { success: true };
       } else {

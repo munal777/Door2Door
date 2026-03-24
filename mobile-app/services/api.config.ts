@@ -1,27 +1,53 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 
-const PHYSICAL_DEVICE_IP = '192.168.18.12'; // Update this if your IP changes
+const PHYSICAL_DEVICE_IP = '192.168.47.177'; // Fallback when auto-detection is unavailable
 
 const LOCAL_API_URL = 'http://localhost:8000/api'; 
 const ANDROID_EMULATOR_URL = 'http://10.0.2.2:8000/api';
 const PHYSICAL_DEVICE_URL = `http://${PHYSICAL_DEVICE_IP}:8000/api`; 
 
-// Automatically select the correct base URL
-const getBaseUrl = () => {
-    // Constants.executionEnvironment === 'storeClient' is the reliable check for Expo Go (SDK 50+)
-    // Constants.appOwnership === 'expo' is the legacy fallback (SDK < 50)
-    const isRunningInExpoGo =
-        Constants.executionEnvironment === 'storeClient' ||
-        Constants.appOwnership === 'expo';
+const ENV_API_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
-    if (isRunningInExpoGo) {
-        // Physical device using Expo Go - use computer's local IP
+const resolveExpoHostApiUrl = () => {
+  const hostUri =
+    (Constants.expoConfig as any)?.hostUri ||
+    (Constants as any)?.manifest2?.extra?.expoClient?.hostUri;
+
+  if (!hostUri || typeof hostUri !== 'string') {
+    return null;
+  }
+
+  const host = hostUri.split(':')[0];
+  if (!host) {
+    return null;
+  }
+
+  return `http://${host}:8000/api`;
+};
+
+const getBaseUrl = () => {
+  if (ENV_API_URL && ENV_API_URL.trim()) {
+    return ENV_API_URL.trim();
+  }
+
+  const expoHostApiUrl = resolveExpoHostApiUrl();
+  if (expoHostApiUrl) {
+    return expoHostApiUrl;
+  }
+
+  const isPhysicalDevice = Device.isDevice;
+
+    if (isPhysicalDevice) {
+        // Real phone (Expo Go OR Dev Client)
         return PHYSICAL_DEVICE_URL;
     }
-    
-    // Emulator/Simulator
-    return Platform.OS === 'android' ? ANDROID_EMULATOR_URL : LOCAL_API_URL;
+
+    // Emulator
+    return Platform.OS === 'android' 
+        ? ANDROID_EMULATOR_URL 
+        : LOCAL_API_URL;
 };
 
 export const API_CONFIG = {
@@ -34,6 +60,7 @@ export const API_CONFIG = {
     SEND_OTP: '/accounts/auth/send-otp/',
     VALIDATE_OTP: '/accounts/auth/validate-otp/',
     CHANGE_PASSWORD: '/accounts/auth/change-password/',
+    REGISTER_PUSH_TOKEN: '/accounts/auth/push-token/',
     
     // Pricing endpoints
     ESTIMATE_PRICE: '/pricings/estimate/',
