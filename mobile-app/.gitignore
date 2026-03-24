@@ -31,7 +31,13 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+.env.json
+.env.*.json
+
+# Firebase/Google Services
+google-services.json
 
 # typescript
 *.tsbuildinfo
