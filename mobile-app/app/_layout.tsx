@@ -50,6 +50,7 @@ function RootLayoutNav() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="auth" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="payments" />
         </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>
