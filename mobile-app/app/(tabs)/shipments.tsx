@@ -11,8 +11,9 @@ import {
   ScrollView,
   ActivityIndicator,
   TouchableOpacity,
+  Alert,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { ArrowRight, CalendarDays, Package, Wallet } from "lucide-react-native";
 import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
 import { orderRequestService } from "@/services/order-request.service";
@@ -57,6 +58,21 @@ export default function ShipmentsScreen() {
     setIsLoading(false);
   }, []);
 
+  const handlePayNow = (request: OrderRequestListItem) => {
+    if (!request.order_number) {
+      Alert.alert(
+        "Order not ready",
+        "Payment can start only after a courier accepts your request.",
+      );
+      return;
+    }
+
+    router.push({
+      pathname: "/payments/esewa",
+      params: { orderNumber: request.order_number },
+    });
+  };
+
   useFocusEffect(
     useCallback(() => {
       loadRequests();
@@ -94,96 +110,134 @@ export default function ShipmentsScreen() {
 
       {!isLoading &&
         !error &&
-        requests.map((request) => (
-          <TouchableOpacity
-            key={String(request.id)}
-            style={[
-              styles.requestCard,
-              { backgroundColor: Colors.card, borderColor: Colors.border },
-            ]}
-            activeOpacity={0.8}
-            onPress={() => console.log(`View ${request.request_number}`)}
-          >
-            <View style={styles.cardTopRow}>
-              <Text style={[styles.routeText, { color: Colors.text }]}>
-                {request.pickup_city} → {request.delivery_city}
-              </Text>
-              <View
-                style={[
-                  styles.statusBadge,
-                  {
-                    backgroundColor: `${getStatusColor(request.status_display)}20`,
-                  },
-                ]}
-              >
-                <Text
+        requests.map((request) => {
+          const hasOrder = Boolean(request.order_number);
+          const canPayOnline = hasOrder && request.payment_status !== "paid";
+
+          return (
+            <TouchableOpacity
+              key={String(request.id)}
+              style={[
+                styles.requestCard,
+                { backgroundColor: Colors.card, borderColor: Colors.border },
+              ]}
+              activeOpacity={0.8}
+              onPress={() => console.log(`View ${request.request_number}`)}
+            >
+              <View style={styles.cardTopRow}>
+                <Text style={[styles.routeText, { color: Colors.text }]}>
+                  {request.pickup_city} → {request.delivery_city}
+                </Text>
+                <View
                   style={[
-                    styles.statusText,
-                    { color: getStatusColor(request.status_display) },
+                    styles.statusBadge,
+                    {
+                      backgroundColor: `${getStatusColor(request.status_display)}20`,
+                    },
                   ]}
                 >
-                  {request.status_display}
+                  <Text
+                    style={[
+                      styles.statusText,
+                      { color: getStatusColor(request.status_display) },
+                    ]}
+                  >
+                    {request.status_display}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.metaRow}>
+                <Wallet
+                  size={16}
+                  color={Colors.mutedForeground}
+                  strokeWidth={2}
+                />
+                <Text
+                  style={[styles.metaText, { color: Colors.mutedForeground }]}
+                >
+                  {formatPrice(request.estimated_price)}
                 </Text>
               </View>
-            </View>
 
-            <View style={styles.metaRow}>
-              <Wallet
-                size={16}
-                color={Colors.mutedForeground}
-                strokeWidth={2}
-              />
-              <Text
-                style={[styles.metaText, { color: Colors.mutedForeground }]}
-              >
-                {formatPrice(request.estimated_price)}
-              </Text>
-            </View>
+              <View style={styles.metaRow}>
+                <Package
+                  size={16}
+                  color={Colors.mutedForeground}
+                  strokeWidth={2}
+                />
+                <Text
+                  style={[styles.metaText, { color: Colors.mutedForeground }]}
+                >
+                  {request.package_type_display} •{" "}
+                  {request.service_type_display}
+                </Text>
+              </View>
 
-            <View style={styles.metaRow}>
-              <Package
-                size={16}
-                color={Colors.mutedForeground}
-                strokeWidth={2}
-              />
-              <Text
-                style={[styles.metaText, { color: Colors.mutedForeground }]}
-              >
-                {request.package_type_display} • {request.service_type_display}
-              </Text>
-            </View>
+              <View style={styles.metaRow}>
+                <CalendarDays
+                  size={16}
+                  color={Colors.mutedForeground}
+                  strokeWidth={2}
+                />
+                <Text
+                  style={[styles.metaText, { color: Colors.mutedForeground }]}
+                >
+                  Created: {dateTimeService.formatDateTime(request.created_at)}
+                </Text>
+              </View>
 
-            <View style={styles.metaRow}>
-              <CalendarDays
-                size={16}
-                color={Colors.mutedForeground}
-                strokeWidth={2}
-              />
-              <Text
-                style={[styles.metaText, { color: Colors.mutedForeground }]}
+              <View
+                style={[styles.cardFooter, { borderTopColor: Colors.border }]}
               >
-                Created: {dateTimeService.formatDateTime(request.created_at)}
-              </Text>
-            </View>
+                <Text
+                  style={[styles.footerText, { color: Colors.mutedForeground }]}
+                >
+                  {request.order_number
+                    ? `Order: ${request.order_number}`
+                    : `Request Ref: ${request.request_number}`}
+                </Text>
+                <ArrowRight
+                  size={16}
+                  color={Colors.mutedForeground}
+                  strokeWidth={2}
+                />
+              </View>
 
-            <View
-              style={[styles.cardFooter, { borderTopColor: Colors.border }]}
-            >
-              <Text
-                style={[styles.footerText, { color: Colors.mutedForeground }]}
-              >
-                {request.order_number
-                  ? `Order: ${request.order_number}`
-                  : `Request Ref: ${request.request_number}`}
-              </Text>
-              <ArrowRight
-                size={16}
-                color={Colors.mutedForeground}
-                strokeWidth={2}
-              />
-            </View>
-          </TouchableOpacity>
-        ))}
+              {hasOrder ? (
+                <View style={styles.paymentSection}>
+                  <Text
+                    style={[
+                      styles.paymentStatusText,
+                      { color: Colors.mutedForeground },
+                    ]}
+                  >
+                    Payment: {request.payment_status_display || "Pending"}
+                  </Text>
+                  {canPayOnline ? (
+                    <TouchableOpacity
+                      style={[
+                        styles.payButton,
+                        { backgroundColor: Colors.primary },
+                      ]}
+                      onPress={() => handlePayNow(request)}
+                      activeOpacity={0.85}
+                    >
+                      <Text
+                        style={[
+                          styles.payButtonText,
+                          { color: Colors.primaryForeground },
+                        ]}
+                      >
+                        Pay with eSewa
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          );
+        })}
     </ScrollView>
   );
 }
@@ -257,5 +311,22 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.sm,
     fontWeight: "500",
     flex: 1,
+  },
+  paymentSection: {
+    marginTop: Spacing.xs,
+    gap: Spacing.xs,
+  },
+  paymentStatusText: {
+    fontSize: FontSizes.sm,
+    fontWeight: "500",
+  },
+  payButton: {
+    borderRadius: BorderRadius.md,
+    paddingVertical: Spacing.sm,
+    alignItems: "center",
+  },
+  payButtonText: {
+    fontSize: FontSizes.md,
+    fontWeight: "700",
   },
 });

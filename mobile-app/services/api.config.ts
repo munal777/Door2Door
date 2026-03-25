@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 
-const PHYSICAL_DEVICE_IP = '192.168.47.177'; // Fallback when auto-detection is unavailable
+const PHYSICAL_DEVICE_IP = '192.168.18.11'; // Fallback when auto-detection is unavailable
 
 const LOCAL_API_URL = 'http://localhost:8000/api'; 
 const ANDROID_EMULATOR_URL = 'http://10.0.2.2:8000/api';
@@ -69,6 +69,9 @@ export const API_CONFIG = {
     // Order request endpoints
     ORDER_REQUEST_CREATE: '/orders/requests/',
     ORDER_REQUEST_LIST: '/orders/requests/list/',
+
+    // Payments endpoints
+    ESEWA_PAYMENT_INIT: '/payments/esewa/init/',
 
     // Saved addresses endpoints
     SAVED_ADDRESSES: '/accounts/consumer/addresses/',
