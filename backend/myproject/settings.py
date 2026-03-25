@@ -184,6 +184,15 @@ CACHES = {
 }
 
 
+# esewa-payment setups
+ESEWA_SECRET_KEY = config("ESEWA_SECRET_KEY")
+ESEWA_MERCHANT_CODE = config("ESEWA_MERCHANT_CODE")
+ESEWA_UAT_BASE_URL = config("ESEWA_UAT_BASE_URL")
+
+ESEWA_PAYMENT_CALLBACK_URL = config("ESEWA_PAYMENT_CALLBACK_URL", default="")
+ESEWA_MOBILE_RETURN_URL = config("ESEWA_MOBILE_RETURN_URL", default="")
+
+
 # Email SMTP Configuration
 EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
