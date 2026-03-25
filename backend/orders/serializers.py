@@ -366,6 +366,10 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
     package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
     service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
     order_number = serializers.SerializerMethodField()
+    payment_status = serializers.SerializerMethodField()
+    payment_status_display = serializers.SerializerMethodField()
+    payment_method = serializers.SerializerMethodField()
+    payment_method_display = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
     expires_at = serializers.SerializerMethodField()
     responded_at = serializers.SerializerMethodField()
@@ -382,6 +386,10 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
             'service_type_display',
             'estimated_price',
             'order_number',
+            'payment_status',
+            'payment_status_display',
+            'payment_method',
+            'payment_method_display',
             'created_at',
             'expires_at',
             'responded_at',
@@ -391,6 +399,26 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
     def get_order_number(self, obj):
         if hasattr(obj, 'order') and obj.order:
             return obj.order.order_number
+        return None
+
+    def get_payment_status(self, obj):
+        if hasattr(obj, 'order') and obj.order:
+            return obj.order.payment_status
+        return None
+
+    def get_payment_status_display(self, obj):
+        if hasattr(obj, 'order') and obj.order:
+            return obj.order.get_payment_status_display()
+        return None
+
+    def get_payment_method(self, obj):
+        if hasattr(obj, 'order') and obj.order:
+            return obj.order.payment_method
+        return None
+
+    def get_payment_method_display(self, obj):
+        if hasattr(obj, 'order') and obj.order:
+            return obj.order.get_payment_method_display()
         return None
 
     def get_created_at(self, obj):
