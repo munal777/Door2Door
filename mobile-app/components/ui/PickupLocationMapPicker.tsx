@@ -129,7 +129,7 @@ export function PickupLocationMapPicker({
 
         const data = (await response.json()) as {
           status?: string;
-          predictions?: Array<{ place_id: string; description: string }>;
+          predictions?: { place_id: string; description: string }[];
         };
 
         if (data.status === "OK" && Array.isArray(data.predictions)) {
@@ -172,12 +172,12 @@ export function PickupLocationMapPicker({
           `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${googleMapsApiKey}`,
         );
         const data = (await response.json()) as {
-          results?: Array<{
-            address_components?: Array<{
+          results?: {
+            address_components?: {
               long_name: string;
               types: string[];
-            }>;
-          }>;
+            }[];
+          }[];
           status?: string;
         };
 
@@ -324,10 +324,10 @@ export function PickupLocationMapPicker({
         status?: string;
         result?: {
           geometry?: { location?: { lat: number; lng: number } };
-          address_components?: Array<{
+          address_components?: {
             long_name: string;
             types: string[];
-          }>;
+          }[];
         };
       };
 
