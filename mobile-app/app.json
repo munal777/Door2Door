@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "mobileapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "config": {
@@ -35,13 +34,14 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "newArchEnabled": true
     },
     "extra": {
       "googleMapsApiKey": "${EXPO_PUBLIC_GOOGLE_MAPS_API_KEY}",
       "router": {},
       "eas": {
-        "projectId": "ef2ba7ab-2f7c-446e-84e4-993a0ad3623b"
+        "projectId": "86b93af2-4e5a-427c-b236-b56c04dcf197"
       }
     },
     "owner": "munalpoudel"
