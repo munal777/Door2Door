@@ -29,7 +29,7 @@ export const API_CONFIG = {
   GOOGLE_MAPS_API_KEY:
     (Constants.expoConfig?.extra as { googleMapsApiKey?: string } | undefined)
       ?.googleMapsApiKey || 
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    process.env.GOOGLE_MAPS_API_KEY ||
     "",
   ENDPOINTS: {
     // Auth endpoints
