@@ -35,13 +35,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true,
-       "newArchEnabled": true
+      "newArchEnabled": true
     },
     "extra": {
       "googleMapsApiKey": "${EXPO_PUBLIC_GOOGLE_MAPS_API_KEY}",
       "router": {},
       "eas": {
-        "projectId": "a695cc51-c077-4e90-95e8-f20508185a73"
+        "projectId": "86b93af2-4e5a-427c-b236-b56c04dcf197"
       }
     },
     "owner": "munalpoudel"
