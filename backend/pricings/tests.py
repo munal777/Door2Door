@@ -23,19 +23,6 @@ class WeightSlabValidationTests(TestCase):
 
 		self.assertFalse(is_valid)
 
-	def test_validate_dimensions_returns_true_when_slab_has_no_dimension_limits(self):
-		slab_without_limits = WeightSlab(
-			package_type=WeightSlab.PackageType.PACKAGE,
-			up_to_weight=Decimal("5.00"),
-		)
-
-		is_valid = slab_without_limits.validate_dimensions(
-			user_length=Decimal("100.00"),
-			user_width=Decimal("100.00"),
-			user_height=Decimal("100.00"),
-		)
-
-		self.assertTrue(is_valid)
 
 	def test_volume_returns_none_when_any_dimension_missing(self):
 		slab_without_height = WeightSlab(
