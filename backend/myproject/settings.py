@@ -32,6 +32,7 @@ LOCAL_APPS = [
     'pricings',
     'payments',
     'riders',
+    'billing',
 
 ]
 
