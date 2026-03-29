@@ -5,6 +5,8 @@ import Home from "@/pages/Home";
 import NotFound from "@/pages/NotFound";
 import { OrderTrackingPage } from "@/pages/OrderTrackingPage";
 import { QRTrackingPage } from "@/pages/QRTrackingPage";
+import About from "@/pages/About";
+import Services from "@/pages/Services";
 
 // System Admin Pages
 import SystemAdminLogin from "@/pages/system-admin/Login";
@@ -43,6 +45,14 @@ export const publicRoutes: RouteObject[] = [
   {
     path: "/",
     element: <Home />,
+  },
+  {
+    path: "/about",
+    element: <About />,
+  },
+  {
+    path: "/services",
+    element: <Services />,
   },
   {
     path: "/track",

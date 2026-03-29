@@ -37,18 +37,26 @@ export default function Navbar() {
             >
               Track Order
             </Link>
-            <a
-              href="#services"
-              className="text-muted-foreground hover:text-foreground transition"
+            <Link
+              to="/services"
+              className={
+                location.pathname === "/services"
+                  ? "text-primary font-medium hover:text-primary/80 transition"
+                  : "text-muted-foreground hover:text-foreground transition"
+              }
             >
               Services
-            </a>
-            <a
-              href="#about"
-              className="text-muted-foreground hover:text-foreground transition"
+            </Link>
+            <Link
+              to="/about"
+              className={
+                location.pathname === "/about"
+                  ? "text-primary font-medium hover:text-primary/80 transition"
+                  : "text-muted-foreground hover:text-foreground transition"
+              }
             >
               About
-            </a>
+            </Link>
           </div>
 
           <Button asChild>

@@ -26,6 +26,7 @@ import InvitationsPage from "@/pages/courier/InvitationsPage";
 import { ShippingBatchesPage } from "@/pages/courier/ShippingBatchesPage";
 import { ShippingBatchDetailPage } from "@/pages/courier/ShippingBatchDetailPage";
 import { SelectOrdersPage } from "@/pages/courier/SelectOrdersPage";
+import BillingPage from "@/pages/courier/BillingPage";
 
 function ProtectedGuard() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -96,6 +97,10 @@ export const protectedRoutes: RouteObject[] = [
           {
             path: "orders/select",
             element: <SelectOrdersPage />,
+          },
+          {
+            path: "billing",
+            element: <BillingPage />,
           },
         ],
       },

@@ -12,6 +12,7 @@ import {
   Truck,
   Archive,
   Bike,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -58,6 +59,11 @@ export default function CourierSidebar() {
       title: "Invitations",
       icon: Mail,
       path: "/courier/invitations",
+    },
+    {
+      title: "Billing",
+      icon: Receipt,
+      path: "/courier/billing",
     },
     {
       title: "Settings",
