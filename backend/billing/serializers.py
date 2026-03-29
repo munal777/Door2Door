@@ -6,6 +6,7 @@ from .models import Invoice
 
 class InvoiceListSerializer(serializers.ModelSerializer):
     created_at = serializers.SerializerMethodField()
+    order_number = serializers.CharField(source='order.order_number', read_only=True)
 
     class Meta:
         model = Invoice
@@ -13,6 +14,7 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             'invoice_number',
             'status',
             'order',
+            'order_number',
             'currency',
             'total_amount',
             'issue_date',
@@ -26,6 +28,17 @@ class InvoiceListSerializer(serializers.ModelSerializer):
 class InvoiceDetailSerializer(serializers.ModelSerializer):
     courier_provider_name = serializers.CharField(source='courier_provider.name', read_only=True)
     order_number = serializers.CharField(source='order.order_number', read_only=True)
+    
+    sender_name = serializers.CharField(source='order.sender_name', read_only=True)
+    sender_phone = serializers.CharField(source='order.sender_phone', read_only=True)
+    sender_address = serializers.CharField(source='order.sender_address', read_only=True)
+    sender_city = serializers.CharField(source='order.sender_city', read_only=True)
+    
+    receiver_name = serializers.CharField(source='order.receiver_name', read_only=True)
+    receiver_phone = serializers.CharField(source='order.receiver_phone', read_only=True)
+    receiver_address = serializers.CharField(source='order.receiver_address', read_only=True)
+    receiver_city = serializers.CharField(source='order.receiver_city', read_only=True)
+    
     created_at = serializers.SerializerMethodField()
     updated_at = serializers.SerializerMethodField()
 
@@ -36,6 +49,14 @@ class InvoiceDetailSerializer(serializers.ModelSerializer):
             'status',
             'courier_provider_name',
             'order_number',
+            'sender_name',
+            'sender_phone',
+            'sender_address',
+            'sender_city',
+            'receiver_name',
+            'receiver_phone',
+            'receiver_address',
+            'receiver_city',
             'currency',
             'total_amount',
             'issue_date',
