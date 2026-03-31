@@ -6,10 +6,11 @@
     "orientation": "portrait",
     "scheme": "mobileapp",
     "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "config": {
-        "googleMapsApiKey": "${EXPO_PUBLIC_GOOGLE_MAPS_API_KEY}"
+        "googleMapsApiKey": "${GOOGLE_MAPS_API_KEY}"
       }
     },
     "android": {
@@ -20,7 +21,7 @@
       "predictiveBackGestureEnabled": false,
       "config": {
         "googleMaps": {
-          "apiKey": "${EXPO_PUBLIC_GOOGLE_MAPS_API_KEY}"
+          "apiKey": "${GOOGLE_MAPS_API_KEY}"
         }
       },
       "googleServicesFile": "./google-services.json",
@@ -29,16 +30,13 @@
     "web": {
       "output": "static"
     },
-    "plugins": [
-      "expo-router"
-    ],
+    "plugins": ["expo-router"],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true,
-      "newArchEnabled": true
+      "reactCompiler": true
     },
     "extra": {
-      "googleMapsApiKey": "${EXPO_PUBLIC_GOOGLE_MAPS_API_KEY}",
+      "googleMapsApiKey": "${GOOGLE_MAPS_API_KEY}",
       "router": {},
       "eas": {
         "projectId": "86b93af2-4e5a-427c-b236-b56c04dcf197"
