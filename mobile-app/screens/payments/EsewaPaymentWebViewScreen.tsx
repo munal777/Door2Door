@@ -215,6 +215,13 @@ export default function EsewaPaymentWebViewScreen() {
     [handlePaymentResult],
   );
 
+  const handleWebViewNavigationStateChange = useCallback(
+    (navState: any) => {
+      // Navigation monitoring - deep link callbacks are handled by onShouldStartLoadWithRequest
+    },
+    [],
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: Colors.background }]}>
       <View style={[styles.header, { borderBottomColor: Colors.border }]}>
@@ -262,6 +269,7 @@ export default function EsewaPaymentWebViewScreen() {
           originWhitelist={["*"]}
           source={{ html: htmlContent }}
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
+          onNavigationStateChange={handleWebViewNavigationStateChange}
           startInLoadingState
           renderLoading={() => (
             <View style={styles.webLoaderWrap}>
