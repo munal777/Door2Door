@@ -36,6 +36,14 @@ class ApiClient {
       (error: AxiosError) => {
         // Handle response errors
         if (error.response) {
+          // Check for 401 Unauthorized (expired/invalid token)
+          if (error.response.status === 401) {
+            // Clear the invalid token
+            this.accessToken = null;
+            // Emit an auth error event that can be caught by AuthContext
+            // For now, just reject with a specific error
+            return Promise.reject(new Error('UNAUTHORIZED'));
+          }
           // Server responded with error status
           return Promise.reject(error);
         } else if (error.request) {
