@@ -52,12 +52,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const userData = await storage.getUserData();
 
       if (accessToken && userData) {
+        // Validate token by making a test API call or checking expiration
+        // For now, we'll trust the stored token but set it in the API client
         apiClient.setAccessToken(accessToken);
         setUser(userData);
         void pushNotificationService.registerDeviceToken();
+      } else {
+        // No token or user data found - ensure clean state
+        apiClient.setAccessToken(null);
+        setUser(null);
+        await storage.clearAll();
       }
     } catch (error) {
       console.error("Error checking auth:", error);
+      // On error, clear everything to prevent invalid state
+      apiClient.setAccessToken(null);
+      setUser(null);
+      await storage.clearAll();
     } finally {
       setIsLoading(false);
     }
@@ -77,6 +88,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await storage.setAccessToken(access);
         await storage.setRefreshToken(refresh);
         await storage.setUserData(userData);
+
+        // Set access token in API client for authenticated requests
+        apiClient.setAccessToken(access);
 
         setUser(userData);
 
