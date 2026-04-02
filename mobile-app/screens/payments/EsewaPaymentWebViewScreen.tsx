@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -15,7 +14,7 @@ import { WebViewNavigation } from "react-native-webview/lib/WebViewTypes";
 
 import { Colors, BorderRadius, FontSizes, Spacing } from "@/constants/theme";
 import { paymentService } from "@/services/payment.service";
-import { EsewaInitPayload, EsewaPaymentCallbackParams } from "@/types/payment";
+import { EsewaInitPayload } from "@/types/payment";
 
 const CALLBACK_URL_PREFIX = "mobileapp://payments/esewa/callback";
 
@@ -80,30 +79,46 @@ function buildEsewaFormHtml(
 </html>`;
 }
 
+function getSingleQueryParam(
+  params: Record<string, string | string[] | undefined>,
+  key: string,
+): string | null {
+  const rawValue = params[key];
+  if (!rawValue) return null;
+  return Array.isArray(rawValue) ? (rawValue[0] ?? null) : rawValue;
+}
+
 function normalizeCallbackParams(
   params: Record<string, string | string[] | undefined>,
-): EsewaPaymentCallbackParams | null {
-  const statusRaw = params.status;
-  const messageRaw = params.message;
+): {
+  status: "success" | "failed";
+  message: string;
+  transaction_uuid?: string;
+  order_number?: string;
+  transaction_code?: string;
+} | null {
+  const statusRaw = getSingleQueryParam(params, "status");
+  const message = getSingleQueryParam(params, "message");
+  const transactionUuid =
+    getSingleQueryParam(params, "transaction_uuid") || undefined;
+  const orderNumber = getSingleQueryParam(params, "order_number") || undefined;
+  const transactionCode =
+    getSingleQueryParam(params, "transaction_code") || undefined;
 
-  const status = Array.isArray(statusRaw) ? statusRaw[0] : statusRaw;
-  const message = Array.isArray(messageRaw) ? messageRaw[0] : messageRaw;
+  if (!statusRaw || !message) {
+    return null;
+  }
 
-  if (!status || !message) return null;
-  if (status !== "success" && status !== "failed") return null;
-
-  const transactionUuidRaw = params.transaction_uuid;
-  const orderNumberRaw = params.order_number;
+  if (statusRaw !== "success" && statusRaw !== "failed") {
+    return null;
+  }
 
   return {
-    status,
+    status: statusRaw,
     message,
-    transaction_uuid: Array.isArray(transactionUuidRaw)
-      ? transactionUuidRaw[0]
-      : transactionUuidRaw,
-    order_number: Array.isArray(orderNumberRaw)
-      ? orderNumberRaw[0]
-      : orderNumberRaw,
+    transaction_uuid: transactionUuid,
+    order_number: orderNumber,
+    transaction_code: transactionCode,
   };
 }
 
@@ -118,7 +133,6 @@ export default function EsewaPaymentWebViewScreen() {
   const [isInitializing, setIsInitializing] = useState(true);
   const [htmlContent, setHtmlContent] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [isCompleting, setIsCompleting] = useState(false);
 
   const initializePayment = useCallback(async () => {
     if (!normalizedOrderNumber) {
@@ -162,64 +176,79 @@ export default function EsewaPaymentWebViewScreen() {
     void initializePayment();
   }, [initializePayment]);
 
-  const handlePaymentResult = useCallback(
-    (callbackParams: EsewaPaymentCallbackParams) => {
-      if (isCompleting) return;
-      setIsCompleting(true);
+  const processCallbackUrl = useCallback(
+    (url: string) => {
+      if (!url.startsWith(CALLBACK_URL_PREFIX)) {
+        return false;
+      }
 
-      const title =
-        callbackParams.status === "success"
-          ? "Payment successful"
-          : "Payment failed";
+      if (isInitializing) {
+        return false;
+      }
 
-      Alert.alert(title, callbackParams.message, [
-        {
-          text: "OK",
-          onPress: () => {
-            router.replace("/(tabs)/shipments" as any);
+      const parsed = Linking.parse(url);
+      const callbackParams = normalizeCallbackParams(parsed.queryParams ?? {});
+
+      if (!callbackParams) {
+        router.replace({
+          pathname: "/payments/esewa/callback" as any,
+          params: {
+            status: "failed",
+            message: "Unable to read payment callback response.",
           },
-        },
-      ]);
+        });
+        return true;
+      }
+
+      router.replace({
+        pathname: "/payments/esewa/callback" as any,
+        params: callbackParams,
+      });
+      return true;
     },
-    [isCompleting],
+    [isInitializing],
   );
+
+  useEffect(() => {
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      processCallbackUrl(url);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [processCallbackUrl]);
 
   const handleShouldStartLoadWithRequest = useCallback(
     (request: WebViewNavigation) => {
-      if (request.url.startsWith(CALLBACK_URL_PREFIX)) {
-        const parsed = Linking.parse(request.url);
-        const callbackParams = normalizeCallbackParams(
-          parsed.queryParams ?? {},
-        );
-
-        if (!callbackParams) {
-          Alert.alert(
-            "Payment result",
-            "Unable to read payment callback response.",
-            [
-              {
-                text: "OK",
-                onPress: () => router.replace("/(tabs)/shipments" as any),
-              },
-            ],
-          );
-          return false;
-        }
-
-        handlePaymentResult(callbackParams);
+      if (processCallbackUrl(request.url)) {
         return false;
       }
 
       return true;
     },
-    [handlePaymentResult],
+    [processCallbackUrl],
   );
 
   const handleWebViewNavigationStateChange = useCallback(
     (navState: any) => {
-      // Navigation monitoring - deep link callbacks are handled by onShouldStartLoadWithRequest
+      // Try to process callback URL even during navigation
+      if (navState.url && navState.url.startsWith(CALLBACK_URL_PREFIX)) {
+        processCallbackUrl(navState.url);
+      }
     },
-    [],
+    [processCallbackUrl],
+  );
+
+  const handleLoadEnd = useCallback(
+    (event: any) => {
+      const url = event.nativeEvent.url;
+
+      if (url && url.startsWith(CALLBACK_URL_PREFIX)) {
+        processCallbackUrl(url);
+      }
+    },
+    [processCallbackUrl],
   );
 
   return (
@@ -268,8 +297,11 @@ export default function EsewaPaymentWebViewScreen() {
         <WebView
           originWhitelist={["*"]}
           source={{ html: htmlContent }}
+          javaScriptEnabled
+          domStorageEnabled
           onShouldStartLoadWithRequest={handleShouldStartLoadWithRequest}
           onNavigationStateChange={handleWebViewNavigationStateChange}
+          onLoadEnd={handleLoadEnd}
           startInLoadingState
           renderLoading={() => (
             <View style={styles.webLoaderWrap}>
