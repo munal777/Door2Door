@@ -1,24 +1,27 @@
 import base64
 import json
+import logging
+from urllib.parse import urlencode
 
 from decimal import Decimal
-from urllib.parse import urlencode
 
 from rest_framework import generics, status
 from rest_framework.views import APIView
 
 from django.shortcuts import get_object_or_404
 from django.db import transaction as db_transaction
-from django.urls import reverse
-from django.http import HttpResponseRedirect
-
 from django.conf import settings
+from django.urls import reverse
+
 from orders.models import Order
+from .http import HttpResponsePermanentRedirect as MobileHttpResponsePermanentRedirect
 from .models import Transaction
 from .serializers import EsewaPaymentInitSerializer
 from .utils import build_signed_string_from_fields, generate_esewa_signature, generate_transaction_uuid
 from .services import PaymentService
 from myproject.utils import api_response
+
+logger = logging.getLogger(__name__)
 
 
 class EsewaPaymentInitAPIView(generics.CreateAPIView):
@@ -27,14 +30,6 @@ class EsewaPaymentInitAPIView(generics.CreateAPIView):
     """
     serializer_class = EsewaPaymentInitSerializer
     lookup_field = 'order_number'
-
-    def _resolve_callback_url(self, request):
-        configured_url = getattr(settings, "ESEWA_PAYMENT_CALLBACK_URL", "")
-        if configured_url:
-            return configured_url
-
-        callback_path = reverse("esewa-payment-verify")
-        return request.build_absolute_uri(callback_path)
 
     def create(self, request, *args, **kwargs):
         user = request.user
@@ -87,8 +82,8 @@ class EsewaPaymentInitAPIView(generics.CreateAPIView):
         # 2. Generate signature
         signature = generate_esewa_signature(settings.ESEWA_SECRET_KEY, signed_string)
 
-        # 3. Prepare full payload - following official eSewa format
-        callback_url = self._resolve_callback_url(request)
+        callback_url = settings.ESEWA_PAYMENT_CALLBACK_URL
+
         esewa_payload = {
             "amount": str(total_amount),
             "tax_amount": str(tax_amount),
@@ -116,136 +111,167 @@ class EsewaPaymentInitAPIView(generics.CreateAPIView):
 
 class EsewaPaymentVerifyView(APIView):
     """
-    Handle eSewa payment verify callback.
+    Verify eSewa callback data and redirect back to the mobile app.
     """
-    def _build_mobile_redirect_url(self, is_success, message, transaction_uuid=None, order_number=None):
-        mobile_return_url = getattr(settings, "ESEWA_MOBILE_RETURN_URL", "")
-        if not mobile_return_url:
-            return None
+    def _build_mobile_redirect_url(
+        self,
+        *,
+        status_value,
+        message,
+        transaction_uuid=None,
+        order_number=None,
+        transaction_code=None,
+    ):
+        mobile_return_url = settings.PAYMENT_MOBILE_CALLBACK_URL
 
         query_params = {
-            "status": "success" if is_success else "failed",
+            "status": status_value,
             "message": message,
         }
         if transaction_uuid:
             query_params["transaction_uuid"] = transaction_uuid
         if order_number:
             query_params["order_number"] = order_number
+        if transaction_code:
+            query_params["transaction_code"] = transaction_code
 
         joiner = "&" if "?" in mobile_return_url else "?"
         return f"{mobile_return_url}{joiner}{urlencode(query_params)}"
 
-    def _handle_response(self, *, is_success, message, status_code, transaction_uuid=None, order_number=None, transaction_code=None):
+    def _redirect_to_mobile_app(
+        self,
+        *,
+        status_value,
+        message,
+        transaction_uuid=None,
+        order_number=None,
+        transaction_code=None,
+    ):
         redirect_url = self._build_mobile_redirect_url(
-            is_success=is_success,
+            status_value=status_value,
             message=message,
             transaction_uuid=transaction_uuid,
             order_number=order_number,
+            transaction_code=transaction_code,
         )
-
-        if redirect_url:
-            return HttpResponseRedirect(redirect_url)
-
-        if is_success:
-            return api_response(
-                result={
-                    "message": message,
-                    "transaction_code": transaction_code,
-                    "order_number": order_number,
-                },
-                is_success=True,
-                status_code=status_code,
-            )
-
-        return api_response(
-            error_message=message,
-            is_success=False,
-            status_code=status_code,
-        )
+        return MobileHttpResponsePermanentRedirect(redirect_url)
 
     def get(self, request):
-        # eSewa sends data as a query parameter 'data'
+        logger.info("=" * 60)
+        logger.info("eSewa Payment Callback Received")
+        logger.info(f"Query params: {dict(request.GET)}")
+        
         data_encoded = request.GET.get("data")
         if not data_encoded:
-            return self._handle_response(
-                is_success=False,
+            logger.error("eSewa callback: No 'data' parameter found")
+            return self._redirect_to_mobile_app(
+                status_value="failed",
                 message="No data received",
-                status_code=status.HTTP_400_BAD_REQUEST,
             )
 
         try:
-            # Decode eSewa payload (it's base64-encoded JSON)
             data_json = base64.b64decode(data_encoded).decode("utf-8")
             payment_data = json.loads(data_json)
+            
+            logger.info(f"Decoded payment data: {json.dumps(payment_data, indent=2)}")
 
-            transaction_code = payment_data.get("transaction_code")
             transaction_uuid = payment_data.get("transaction_uuid")
+            logger.info(f"Transaction UUID: {transaction_uuid}")
 
             transaction_obj = get_object_or_404(Transaction, transaction_uuid=transaction_uuid)
+            logger.info(f"Transaction found: {transaction_obj.id}, Status: {transaction_obj.status}")
 
-            # Verify the signature
-            signed_field_names = ["transaction_code", "status", "total_amount", 
-                                 "transaction_uuid", "product_code", "signed_field_names"]
+            signed_field_names = [
+                "transaction_code",
+                "status",
+                "total_amount",
+                "transaction_uuid",
+                "product_code",
+                "signed_field_names",
+            ]
             
             received_signature = payment_data.get("signature")
             data_to_verify = {k: payment_data.get(k, "") for k in signed_field_names}
             signed_string = build_signed_string_from_fields(signed_field_names, data_to_verify)
             expected_signature = generate_esewa_signature(settings.ESEWA_SECRET_KEY, signed_string)
 
+            logger.info(f"Signature verification - Received: {received_signature[:20]}...")
+            logger.info(f"Signature verification - Expected: {expected_signature[:20]}...")
+
             if received_signature != expected_signature:
+                logger.error("Signature verification FAILED")
                 # Signature verification failed
                 result = PaymentService.handle_payment_failure(
                     transaction_obj,
                     payment_data,
                     "Signature verification failed"
                 )
-                return self._handle_response(
-                    is_success=False,
+                return self._redirect_to_mobile_app(
+                    status_value="failed",
                     message=result["message"],
-                    status_code=status.HTTP_400_BAD_REQUEST,
                     transaction_uuid=transaction_uuid,
+                    order_number=transaction_obj.metadata.get("order_number"),
                 )
             
-
-            # Process payment completion
+            logger.info("Signature verification PASSED")
+            
             result = PaymentService.handle_payment_completion(transaction_obj, payment_data)
+            logger.info(f"Payment completion result: Success={result['success']}, Message={result.get('message')}")
             
             if result["success"]:
-                return self._handle_response(
-                    is_success=True,
+                redirect_url = self._build_mobile_redirect_url(
+                    status_value="success",
                     message=result["message"],
-                    status_code=status.HTTP_200_OK,
+                    transaction_uuid=transaction_uuid,
+                    order_number=result.get("order_number"),
+                    transaction_code=result.get("transaction_code"),
+                )
+                logger.info(f"✅ Payment SUCCESS - Redirecting to: {redirect_url}")
+                logger.info("=" * 60)
+                
+                return self._redirect_to_mobile_app(
+                    status_value="success",
+                    message=result["message"],
                     transaction_uuid=transaction_uuid,
                     order_number=result.get("order_number"),
                     transaction_code=result.get("transaction_code"),
                 )
             else:
-                # Payment completion handling failed
+                logger.warning(f"Payment completion returned failure: {result.get('message')}")
+                
                 if payment_data.get("status") != "COMPLETE":
-                    # Payment itself failed (not COMPLETE status)
                     PaymentService.handle_payment_failure(
                         transaction_obj,
                         payment_data
                     )
                 
-                return self._handle_response(
-                    is_success=False,
+                redirect_url = self._build_mobile_redirect_url(
+                    status_value="failed",
                     message=result["message"],
-                    status_code=status.HTTP_400_BAD_REQUEST,
+                    transaction_uuid=transaction_uuid,
+                    order_number=transaction_obj.metadata.get("order_number"),
+                )
+                logger.info(f"❌ Payment FAILED - Redirecting to: {redirect_url}")
+                logger.info("=" * 60)
+                
+                return self._redirect_to_mobile_app(
+                    status_value="failed",
+                    message=result["message"],
                     transaction_uuid=transaction_uuid,
                     order_number=transaction_obj.metadata.get("order_number"),
                 )
             
-        except json.JSONDecodeError:
-            return self._handle_response(
-                is_success=False,
+        except json.JSONDecodeError as e:
+            logger.error(f"JSON decode error: {str(e)}")
+            return self._redirect_to_mobile_app(
+                status_value="failed",
                 message="Invalid payment data format",
-                status_code=status.HTTP_400_BAD_REQUEST,
             )
         
         except Exception as e:
-            return self._handle_response(
-                is_success=False,
+            logger.exception(f"Unexpected error in payment callback: {str(e)}")
+            return self._redirect_to_mobile_app(
+                status_value="failed",
                 message=f"Payment verification error: {str(e)}",
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
