@@ -18,10 +18,3 @@ export interface EsewaPaymentInitResult {
 }
 
 export type EsewaPaymentStatus = "success" | "failed";
-
-export interface EsewaPaymentCallbackParams {
-  status: EsewaPaymentStatus;
-  message: string;
-  transaction_uuid?: string;
-  order_number?: string;
-}
