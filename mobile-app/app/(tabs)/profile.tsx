@@ -10,6 +10,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { User, Phone, Mail, LogOut, ChevronRight } from "lucide-react-native";
@@ -20,6 +21,23 @@ import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
   const router = useRouter();
+
+  const handleLogout = () => {
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          await logout();
+          // Navigation will be handled automatically by _layout.tsx
+        },
+      },
+    ]);
+  };
 
   const InfoRow = ({
     icon: Icon,
@@ -145,7 +163,7 @@ export default function ProfileScreen() {
 
       {/* Logout Button */}
       <View style={styles.logoutSection}>
-        <Button title="Logout" variant="outline" onPress={logout} fullWidth />
+        <Button title="Logout" variant="outline" onPress={handleLogout} fullWidth />
       </View>
     </ScrollView>
   );
