@@ -140,6 +140,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     try {
+      // Unregister push token from backend before clearing local data
+      await pushNotificationService.unregisterDeviceToken();
+
       authService.logout();
       await storage.clearAll();
       setUser(null);
