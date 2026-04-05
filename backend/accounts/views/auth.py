@@ -174,3 +174,27 @@ class RegisterPushTokenAPIView(generics.CreateAPIView):
             is_success=True,
             status_code=status.HTTP_200_OK,
         )
+
+
+class UnregisterPushTokenAPIView(generics.GenericAPIView):
+    """
+    API endpoint to deactivate push tokens on logout.
+    Marks all active tokens for the current user as inactive.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, *args, **kwargs):
+        # Deactivate all active tokens for the current user
+        updated_count = UserPushToken.objects.filter(
+            user=request.user,
+            is_active=True
+        ).update(is_active=False)
+
+        return api_response(
+            result={
+                'message': 'Push token(s) unregistered successfully.',
+                'tokens_deactivated': updated_count
+            },
+            is_success=True,
+            status_code=status.HTTP_200_OK,
+        )

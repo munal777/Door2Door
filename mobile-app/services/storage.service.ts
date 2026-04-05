@@ -9,6 +9,7 @@ const STORAGE_KEYS = {
   ACCESS_TOKEN: '@door2door/access_token',
   REFRESH_TOKEN: '@door2door/refresh_token',
   USER_DATA: '@door2door/user_data',
+  PUSH_TOKEN: '@door2door/push_token',
 };
 
 export const storage = {
@@ -52,12 +53,26 @@ export const storage = {
     await AsyncStorage.removeItem(STORAGE_KEYS.USER_DATA);
   },
 
+  // Push Token
+  async setPushToken(token: string): Promise<void> {
+    await AsyncStorage.setItem(STORAGE_KEYS.PUSH_TOKEN, token);
+  },
+
+  async getPushToken(): Promise<string | null> {
+    return await AsyncStorage.getItem(STORAGE_KEYS.PUSH_TOKEN);
+  },
+
+  async removePushToken(): Promise<void> {
+    await AsyncStorage.removeItem(STORAGE_KEYS.PUSH_TOKEN);
+  },
+
   // Clear all
   async clearAll(): Promise<void> {
     await AsyncStorage.multiRemove([
       STORAGE_KEYS.ACCESS_TOKEN,
       STORAGE_KEYS.REFRESH_TOKEN,
       STORAGE_KEYS.USER_DATA,
+      STORAGE_KEYS.PUSH_TOKEN,
     ]);
   },
 };

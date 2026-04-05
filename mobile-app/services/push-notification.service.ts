@@ -5,6 +5,7 @@ import * as Device from "expo-device";
 
 import { apiClient } from "@/services/api.client";
 import { API_CONFIG } from "@/services/api.config";
+import { storage } from "@/services/storage.service";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -86,6 +87,13 @@ export const pushNotificationService = {
         return;
       }
 
+      // Check if token has already been registered
+      const cachedToken = await storage.getPushToken();
+      if (cachedToken === token) {
+        console.log("Push token already registered, skipping API call.");
+        return;
+      }
+
       const response = await apiClient.post(
         API_CONFIG.ENDPOINTS.REGISTER_PUSH_TOKEN,
         {
@@ -102,9 +110,35 @@ export const pushNotificationService = {
         return;
       }
 
+      // Cache the token after successful registration
+      await storage.setPushToken(token);
       console.log("Push token registered successfully.");
     } catch (error) {
       console.error("Push token registration failed:", error);
+    }
+  },
+
+  async unregisterDeviceToken(): Promise<void> {
+    try {
+      const response = await apiClient.delete(
+        API_CONFIG.ENDPOINTS.UNREGISTER_PUSH_TOKEN,
+      );
+
+      if (!response.IsSuccess) {
+        console.error(
+          "Push token unregistration API failed:",
+          response.ErrorMessage,
+        );
+        return;
+      }
+
+      // Clear the cached token after successful unregistration
+      await storage.removePushToken();
+      console.log("Push token unregistered successfully.");
+    } catch (error) {
+      console.error("Push token unregistration failed:", error);
+      // Still clear the local cache even if API fails
+      await storage.removePushToken();
     }
   },
 

@@ -61,6 +61,7 @@ export const API_CONFIG = {
     VALIDATE_OTP: '/accounts/auth/validate-otp/',
     CHANGE_PASSWORD: '/accounts/auth/change-password/',
     REGISTER_PUSH_TOKEN: '/accounts/auth/push-token/',
+    UNREGISTER_PUSH_TOKEN: '/accounts/auth/push-token/unregister/',
     
     // Pricing endpoints
     ESTIMATE_PRICE: '/pricings/estimate/',
