@@ -68,4 +68,11 @@ export const authService = {
   logout() {
     apiClient.setAccessToken(null);
   },
+
+  /**
+   * Validate stored token by calling an authenticated endpoint
+   */
+  async validateToken(): Promise<ApiResponse<unknown>> {
+    return apiClient.get<unknown>(API_CONFIG.ENDPOINTS.SAVED_ADDRESSES);
+  },
 };
