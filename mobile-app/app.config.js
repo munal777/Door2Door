@@ -30,7 +30,7 @@ export default {
     web: {
       output: "static",
     },
-    plugins: ["expo-router"],
+    plugins: ["expo-router", "expo-notifications"],
     experiments: {
       typedRoutes: true,
       reactCompiler: true,
