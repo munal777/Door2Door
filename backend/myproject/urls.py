@@ -15,6 +15,7 @@ from drf_spectacular.views import (
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/accounts/', include('accounts.urls')),
+    path('api/notifications/', include('notifications.urls')),
     path('api/pricings/', include('pricings.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/riders/', include('riders.urls')),

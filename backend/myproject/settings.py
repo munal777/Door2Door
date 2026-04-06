@@ -33,7 +33,7 @@ LOCAL_APPS = [
     'payments',
     'riders',
     'billing',
-
+    'notifications',
 ]
 
 THIRD_PARTY_APPS = [
