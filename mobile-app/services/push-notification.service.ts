@@ -87,11 +87,10 @@ export const pushNotificationService = {
         return;
       }
 
-      // Check if token has already been registered
+      // Always refresh backend registration so previously deactivated tokens reactivate.
       const cachedToken = await storage.getPushToken();
       if (cachedToken === token) {
-        console.log("Push token already registered, skipping API call.");
-        return;
+        console.log("Push token unchanged, refreshing backend registration.");
       }
 
       const response = await apiClient.post(
