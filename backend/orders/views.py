@@ -5,7 +5,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 import threading
-import logging
 
 from .models import (
     Order,
@@ -35,13 +34,10 @@ from .serializers import (
     OrderListSerializer,
 )
 from .services import BucketTrackingService, OrderRequestVisibilityService
-from accounts.services import PushNotificationService
+from notifications.services import PushNotificationService
 from myproject.utils import api_response
 from myproject.permissions import HasOrderManagementPermission, IsConsumer
 from .paginations import StandardResultsSetPagination
-
-
-logger = logging.getLogger(__name__)
 
 
 class ManualOrderCreateAPIView(generics.CreateAPIView):
@@ -794,10 +790,7 @@ class NearbyOrderRequestActionAPIView(APIView):
                     order_number=order_number,
                 )
             except Exception:
-                logger.exception(
-                    'Unexpected push notification error for order %s',
-                    order_number,
-                )
+                return
 
         threading.Thread(target=_target, daemon=True).start()
 
