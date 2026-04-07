@@ -10,38 +10,38 @@ export default {
     ios: {
       supportsTablet: true,
       config: {
-        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY
-      }
+        googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
+      },
     },
     android: {
       adaptiveIcon: {
-        backgroundColor: "#E6F4FE"
+        backgroundColor: "#E6F4FE",
       },
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
       config: {
         googleMaps: {
-          apiKey: process.env.GOOGLE_MAPS_API_KEY
-        }
+          apiKey: process.env.GOOGLE_MAPS_API_KEY,
+        },
       },
-      googleServicesFile: "./google-services.json",
-      package: "com.munalpoudel.mobileapp"
+      googleServicesFile: process.env.GOOGLE_SERVICES_JSON || "./google-services.json",
+      package: "com.munalpoudel.mobileapp",
     },
     web: {
-      output: "static"
+      output: "static",
     },
-    plugins: ["expo-router"],
+    plugins: ["expo-router", "expo-notifications"],
     experiments: {
       typedRoutes: true,
-      reactCompiler: true
+      reactCompiler: true,
     },
     extra: {
       googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY,
       router: {},
       eas: {
-        projectId: "86b93af2-4e5a-427c-b236-b56c04dcf197"
-      }
+        projectId: "869a1acf-8406-427f-a14d-38d0b9399f2b",
+      },
     },
-    owner: "munalpoudel"
-  }
-}
+    owner: "munalpoudel",
+  },
+};

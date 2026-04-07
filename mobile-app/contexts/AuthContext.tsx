@@ -33,6 +33,7 @@ interface AuthContextType {
     phone_number: string;
   }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
+  handleUnauthorized: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -52,11 +53,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const userData = await storage.getUserData();
 
       if (accessToken && userData) {
-        // Validate token by making a test API call or checking expiration
-        // For now, we'll trust the stored token but set it in the API client
+        // Set token in API client for validation request
         apiClient.setAccessToken(accessToken);
-        setUser(userData);
-        void pushNotificationService.registerDeviceToken();
+
+        // Validate token by making a test API call
+        try {
+          const response = await authService.validateToken();
+          if (response.IsSuccess) {
+            // Token is valid - set user and register push notifications
+            setUser(userData);
+            // Register push token only after auth is confirmed
+            void pushNotificationService.registerDeviceToken();
+          } else {
+            // Token is invalid - clear and redirect to login
+            console.warn("Stored token is invalid, clearing auth state");
+            apiClient.setAccessToken(null);
+            setUser(null);
+            await storage.clearAll();
+          }
+        } catch (error) {
+          // Token validation failed - clear and redirect to login
+          console.error("Token validation failed:", error);
+          apiClient.setAccessToken(null);
+          setUser(null);
+          await storage.clearAll();
+        }
       } else {
         // No token or user data found - ensure clean state
         apiClient.setAccessToken(null);
@@ -151,6 +172,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const handleUnauthorized = async () => {
+    console.warn("Handling unauthorized error - clearing auth state");
+    apiClient.setAccessToken(null);
+    await storage.clearAll();
+    setUser(null);
+  };
   return (
     <AuthContext.Provider
       value={{
@@ -160,6 +187,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         register,
         logout,
+        handleUnauthorized,
       }}
     >
       {children}

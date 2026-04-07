@@ -2,12 +2,13 @@ from django.urls import path
 
 from accounts.views.auth import (
     UserRegistrationView, 
-    UserLoginView,
+    ConsumerLoginView,
+    CourierStaffLoginView,
+    RiderLoginView,
+    AdminLoginView,
     SendOTPView,
     ValidateOTPView,
     ChangePasswordAPIView,
-    RegisterPushTokenAPIView,
-    UnregisterPushTokenAPIView,
 )
 from accounts.views.provider import (
     CourierProviderRegistrationView,
@@ -25,10 +26,13 @@ from accounts.views.rider import (
     RiderProfileView,
     update_availability_status,
 )
+from accounts.views.staff import (
+    CourierStaffRegistrationView,
+)
 from accounts.views.invitation import (
-    SendRiderInvitationView,
-    RiderInvitationListView,
-    RiderInvitationDetailView,
+    SendInvitationView,
+    InvitationListView,
+    InvitationDetailView,
     revoke_invitation,
 )
 from accounts.views.consumer import (
@@ -38,15 +42,17 @@ from accounts.views.consumer import (
 
 urlpatterns = [
     path('auth/register/', UserRegistrationView.as_view(), name='user-register'),
-    path('auth/login/', UserLoginView.as_view(), name='user-login'),
+    path('auth/login/consumer/', ConsumerLoginView.as_view(), name='consumer-login'),
+    path('auth/login/courier/', CourierStaffLoginView.as_view(), name='courier-login'),
+    path('auth/login/rider/', RiderLoginView.as_view(), name='rider-login'),
+    path('auth/login/admin/', AdminLoginView.as_view(), name='admin-login'),
     path('auth/send-otp/', SendOTPView.as_view(), name='send-otp'),
     path('auth/validate-otp/', ValidateOTPView.as_view(), name='validate-otp'),
     path('auth/change-password/', ChangePasswordAPIView.as_view(), name='change-password'),
-    path('auth/push-token/', RegisterPushTokenAPIView.as_view(), name='register-push-token'),
-    path('auth/push-token/unregister/', UnregisterPushTokenAPIView.as_view(), name='unregister-push-token'),
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
+    path('staff/register/', CourierStaffRegistrationView.as_view(), name='staff-register'),
 
     # Admin endpoints for managing providers
     path('provider/', CourierProviderListView.as_view(), name='provider-list'),
@@ -58,10 +64,10 @@ urlpatterns = [
     path('admin/riders/<int:pk>/', RiderDetailView.as_view(), name='admin-rider-detail'),
     path('admin/riders/<int:rider_id>/approve/', ApproveCourierRiderView.as_view(), name='admin-rider-approve'),
     
-    # Rider Invitation URLs
-    path('invitations/send/', SendRiderInvitationView.as_view(), name='send-rider-invitation'),
-    path('invitations/', RiderInvitationListView.as_view(), name='rider-invitation-list'),
-    path('invitations/<int:pk>/', RiderInvitationDetailView.as_view(), name='rider-invitation-detail'),
+    # Provider Invitation URLs
+    path('invitations/send/', SendInvitationView.as_view(), name='send-invitation'),
+    path('invitations/', InvitationListView.as_view(), name='invitation-list'),
+    path('invitations/<int:pk>/', InvitationDetailView.as_view(), name='invitation-detail'),
     path('invitations/<int:invitation_id>/revoke/', revoke_invitation, name='revoke-invitation'),
     
     # Rider URLs
@@ -73,5 +79,3 @@ urlpatterns = [
     path('consumer/addresses/', AddressListCreateView.as_view(), name='consumer-address-list-create'),
     path('consumer/addresses/<int:pk>/', AddressDetailView.as_view(), name='consumer-address-detail'),
 ]
-
-    

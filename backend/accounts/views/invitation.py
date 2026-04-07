@@ -4,26 +4,26 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.shortcuts import get_object_or_404
 
 from myproject.utils import api_response
-from accounts.models.invitation import RiderInvitation
+from accounts.models.invitation import ProviderInvitation
 from accounts.serializers.invitation import (
-    SendRiderInvitationSerializer,
-    RiderInvitationDetailSerializer,
-    RiderInvitationListSerializer,
+    SendInvitationSerializer,
+    InvitationDetailSerializer,
+    InvitationListSerializer,
 )
-from accounts.tasks import rider_invitation_email
-from myproject.permissions import IsCourierAdmin
+from accounts.tasks import send_invitation_email
+from myproject.permissions import HasInvitationManagementPermission
 
 
-class SendRiderInvitationView(generics.CreateAPIView):
+class SendInvitationView(generics.CreateAPIView):
     """
-    API endpoint for provider admin to send rider invitation.
+    API endpoint for provider admin to send invitation to rider or staff.
     Only courier provider admins can send invitations.
     """
-    serializer_class = SendRiderInvitationSerializer
-    permission_classes = [IsAuthenticated, IsCourierAdmin]
+    serializer_class = SendInvitationSerializer
+    permission_classes = [IsAuthenticated, HasInvitationManagementPermission]
 
     def create(self, request, *args, **kwargs):
-        """Send rider invitation"""
+        """Send invitation"""
         # Get courier provider from request (already attached by authentication)
         courier_provider = request.courier
         
@@ -48,7 +48,7 @@ class SendRiderInvitationView(generics.CreateAPIView):
                 invitation = serializer.save()
                 
                 # Send invitation email
-                email_sent = rider_invitation_email.enqueue(invitation.id)
+                email_sent = send_invitation_email.enqueue(invitation.id)
                 
                 if not email_sent:
                     # If email fails, delete the invitation
@@ -61,7 +61,7 @@ class SendRiderInvitationView(generics.CreateAPIView):
                 
                 return api_response(
                     result={
-                        'message': f'Invitation sent successfully to {invitation.rider_email}'
+                        'message': f'Invitation sent successfully to {invitation.email}'
                     },
                     is_success=True,
                     status_code=status.HTTP_201_CREATED
@@ -80,22 +80,22 @@ class SendRiderInvitationView(generics.CreateAPIView):
         )
 
 
-class RiderInvitationListView(generics.ListAPIView):
+class InvitationListView(generics.ListAPIView):
     """
     API endpoint to list all invitations sent by a courier provider.
-    Only accessible by provider admins.
+    Accessible by staff with invitation management permissions.
     """
-    serializer_class = RiderInvitationListSerializer
-    permission_classes = [IsAuthenticated, IsCourierAdmin]
+    serializer_class = InvitationListSerializer
+    permission_classes = [IsAuthenticated, HasInvitationManagementPermission]
 
     def get_queryset(self):
         """Get invitations for the provider"""
         courier_provider = self.request.courier
         
         if not courier_provider:
-            return RiderInvitation.objects.none()
+            return ProviderInvitation.objects.none()
 
-        queryset = RiderInvitation.objects.filter(
+        queryset = ProviderInvitation.objects.filter(
             courier_provider=courier_provider
         ).select_related('invited_by')
 
@@ -121,24 +121,24 @@ class RiderInvitationListView(generics.ListAPIView):
         )
 
 
-class RiderInvitationDetailView(generics.RetrieveAPIView):
+class InvitationDetailView(generics.RetrieveAPIView):
     """
     API endpoint to get details of a specific invitation.
-    Only accessible by provider admins.
+    Accessible by staff with invitation management permissions.
     
     GET /api/accounts/invitations/<id>/
     """
-    serializer_class = RiderInvitationDetailSerializer
-    permission_classes = [IsAuthenticated, IsCourierAdmin]
+    serializer_class = InvitationDetailSerializer
+    permission_classes = [IsAuthenticated, HasInvitationManagementPermission]
 
     def get_queryset(self):
         """Get invitations for the provider"""
         courier_provider = self.request.courier
         
         if not courier_provider:
-            return RiderInvitation.objects.none()
+            return ProviderInvitation.objects.none()
 
-        return RiderInvitation.objects.filter(
+        return ProviderInvitation.objects.filter(
             courier_provider=courier_provider
         ).select_related('invited_by', 'courier_provider')
 
@@ -155,7 +155,7 @@ class RiderInvitationDetailView(generics.RetrieveAPIView):
 
 
 @api_view(['POST'])
-@permission_classes([IsAuthenticated, IsCourierAdmin])
+@permission_classes([IsAuthenticated, HasInvitationManagementPermission])
 def revoke_invitation(request, invitation_id):
     """
     Revoke a pending invitation.
@@ -173,7 +173,7 @@ def revoke_invitation(request, invitation_id):
         )
 
     invitation = get_object_or_404(
-        RiderInvitation,
+        ProviderInvitation,
         id=invitation_id,
         courier_provider=courier_provider
     )
@@ -181,7 +181,7 @@ def revoke_invitation(request, invitation_id):
     if invitation.revoke():
         return api_response(
             result={
-                'message': f'Invitation to {invitation.rider_email} has been revoked.',
+                'message': f'Invitation to {invitation.email} has been revoked.',
                 'invitation_id': invitation.id
             },
             is_success=True,

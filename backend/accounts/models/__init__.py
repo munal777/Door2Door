@@ -10,7 +10,6 @@ from .provider import CourierProvider, CourierStaff
 from .rider import Rider
 from .consumer import Address
 from .invitation import RiderInvitation
-from .push_token import UserPushToken
 
 __all__ = [
     # Core User Model
@@ -32,7 +31,4 @@ __all__ = [
     
     # Rider Invitation
     'RiderInvitation',
-
-    # Push Notifications
-    'UserPushToken',
 ]

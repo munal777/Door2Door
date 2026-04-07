@@ -1,9 +1,9 @@
 from rest_framework import serializers
 
-from accounts.models import UserPushToken
+from notifications.models import UserPushToken
 
 
-class UserPushTokenRegisterSerializer(serializers.Serializer):
+class TokenRegisterSerializer(serializers.Serializer):
     token = serializers.CharField(max_length=255)
     platform = serializers.ChoiceField(
         choices=UserPushToken.Platform.choices,

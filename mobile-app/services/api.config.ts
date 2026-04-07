@@ -55,13 +55,13 @@ export const API_CONFIG = {
   TIMEOUT: 30000,
   ENDPOINTS: {
     // Auth endpoints
-    LOGIN: '/accounts/auth/login/',
+    LOGIN: '/accounts/auth/login/consumer/',
     REGISTER: '/accounts/auth/register/',
     SEND_OTP: '/accounts/auth/send-otp/',
     VALIDATE_OTP: '/accounts/auth/validate-otp/',
     CHANGE_PASSWORD: '/accounts/auth/change-password/',
-    REGISTER_PUSH_TOKEN: '/accounts/auth/push-token/',
-    UNREGISTER_PUSH_TOKEN: '/accounts/auth/push-token/unregister/',
+    REGISTER_PUSH_TOKEN: '/notifications/push-token/',
+    UNREGISTER_PUSH_TOKEN: '/notifications/push-token/unregister/',
     
     // Pricing endpoints
     ESTIMATE_PRICE: '/pricings/estimate/',

@@ -16,7 +16,7 @@ export default function CourierLogin() {
     setError(null);
 
     try {
-      const response = await authService.login({ email, password });
+      const response = await authService.login({ email, password }, "courier_staff");
 
       if (response.IsSuccess && response.Result) {
         const user = response.Result.user;
