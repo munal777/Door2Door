@@ -468,23 +468,29 @@ def send_otp_email_service(email, otp_code):
         return False
 
 
-def send_rider_invitation_email(invitation):
+def send_provider_invitation_email(invitation):
     """
-    Send invitation email to rider with registration link.
+    Send invitation email to rider or staff with registration link.
     The invitation is valid for 72 hours.
     
     Args:
-        invitation: RiderInvitation model instance
+        invitation: ProviderInvitation model instance
     
     Returns:
         bool: True if email sent successfully, False otherwise
     """
-    # Build the registration URL with the invitation token
-    # You should replace this with your actual frontend URL
     frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
-    registration_url = f"{frontend_url}/rider/register?token={invitation.invitation_token}"
     
-    subject = f'Invitation to Join {invitation.courier_provider.name} as a Rider'
+    if invitation.role == 'rider':
+        role_title = 'a Rider'
+        role_display = 'a delivery rider'
+        registration_url = f"{frontend_url}/rider/register?token={invitation.invitation_token}"
+    else:
+        role_title = 'Courier Staff'
+        role_display = 'courier staff'
+        registration_url = f"{frontend_url}/staff/register?token={invitation.invitation_token}"
+    
+    subject = f'Invitation to Join {invitation.courier_provider.name} as {role_title}'
     
     time_remaining_hours = 72
     
@@ -573,7 +579,7 @@ def send_rider_invitation_email(invitation):
             
             <div class="invitation-box">
                 <p>You have been invited to join <span class="company-name">{invitation.courier_provider.name}</span> 
-                as a delivery rider on the Door2Door platform!</p>
+                as {role_display} on the Door2Door platform!</p>
                 
                 <div class="company-info">
                     <strong>Company Details:</strong><br>
@@ -603,19 +609,10 @@ def send_rider_invitation_email(invitation):
                 <strong>Important Information:</strong>
                 <ul>
                     <li>This invitation link is unique to you and should not be shared</li>
-                    <li>You'll need to provide your personal details and vehicle information</li>
-                    <li>You may need to upload verification documents (driving license, ID proof)</li>
-                    <li>Your registration will be reviewed before activation</li>
+                    <li>You'll need to provide your details.</li>
+                    <li>Your registration will be reviewed.</li>
                 </ul>
             </div>
-            
-            <h3>What You'll Need:</h3>
-            <ol>
-                <li>Valid email address and phone number</li>
-                <li>Personal information (name, date of birth, emergency contact)</li>
-                <li>Vehicle information (type, registration number)</li>
-                <li>Driving license and ID proof documents</li>
-            </ol>
             
             <p style="margin-top: 30px;">If you did not expect this invitation or have any questions, 
             please contact {invitation.courier_provider.name} directly at 
@@ -642,7 +639,7 @@ def send_rider_invitation_email(invitation):
     
     Hello,
     
-    You have been invited to join {invitation.courier_provider.name} as a delivery rider on the Door2Door platform!
+    You have been invited to join {invitation.courier_provider.name} as {role_display} on the Door2Door platform!
     
     Company Details:
     Name: {invitation.courier_provider.name}
@@ -657,15 +654,8 @@ def send_rider_invitation_email(invitation):
     
     Important Information:
     - This invitation link is unique to you and should not be shared
-    - You'll need to provide your personal details and vehicle information
-    - You may need to upload verification documents (driving license, ID proof)
-    - Your registration will be reviewed before activation
-    
-    What You'll Need:
-    1. Valid email address and phone number
-    2. Personal information (name, date of birth, emergency contact)
-    3. Vehicle information (type, registration number)
-    4. Driving license and ID proof documents
+    - You'll need to provide your details.
+    - Your registration will be reviewed.
     
     If you did not expect this invitation or have any questions, please contact 
     {invitation.courier_provider.name} directly at {invitation.courier_provider.company_email} 
@@ -686,12 +676,12 @@ def send_rider_invitation_email(invitation):
             subject=subject,
             body=plain_message,
             from_email=settings.EMAIL_HOST_USER,
-            to=[invitation.rider_email],
+            to=[invitation.email],
         )
         email.attach_alternative(html_message, "text/html")
         email.send(fail_silently=False)
         return True
     except Exception as e:
         # Log the error (you can add proper logging here)
-        print(f"Error sending rider invitation email: {str(e)}")
+        print(f"Error sending invitation email: {str(e)}")
         return False
