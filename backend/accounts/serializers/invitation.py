@@ -1,23 +1,27 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from accounts.models.invitation import RiderInvitation
+from accounts.models.invitation import ProviderInvitation
 from accounts.models.provider import CourierProvider
 from accounts.models.user import User
 from myproject.utils import format_datetime
 
 
-class SendRiderInvitationSerializer(serializers.Serializer):
+class SendInvitationSerializer(serializers.Serializer):
     """
-    Serializer for sending rider invitation.
-    Provider admin can send invitation to rider via email.
+    Serializer for sending provider invitations.
+    Provider admin can send invitation to a rider or staff via email.
     """
-    rider_email = serializers.EmailField(
-        help_text="Email address of the rider to invite"
+    email = serializers.EmailField(
+        help_text="Email address of the user to invite"
+    )
+    role = serializers.ChoiceField(
+        choices=ProviderInvitation.InvitationRole.choices,
+        help_text="Role to assign (rider, admin, operations)"
     )
 
-    def validate_rider_email(self, value):
-        """Validate rider email"""
+    def validate_email(self, value):
+        """Validate email"""
         # Check if there's already a pending invitation for this email
         courier_provider = self.context.get('courier_provider')
         
@@ -32,10 +36,10 @@ class SendRiderInvitationSerializer(serializers.Serializer):
             )
         
         # Check for existing pending invitation
-        existing_invitation = RiderInvitation.objects.filter(
+        existing_invitation = ProviderInvitation.objects.filter(
             courier_provider=courier_provider,
-            rider_email=value,
-            status=RiderInvitation.InvitationStatus.PENDING,
+            email=value,
+            status=ProviderInvitation.InvitationStatus.PENDING,
             expires_at__gt=timezone.now()
         ).first()
         
@@ -51,13 +55,15 @@ class SendRiderInvitationSerializer(serializers.Serializer):
         """Cross-field validation"""
         courier_provider = self.context.get('courier_provider')
         
-        # Check if courier can onboard more riders
-        current_riders = courier_provider.riders.count()
-        if current_riders >= courier_provider.max_riders:
-            raise serializers.ValidationError(
-                "Your company has reached its maximum rider capacity. "
-                "Please contact support to increase your rider limit."
-            )
+        # Check if courier can onboard more riders (only for RIDER role)
+        role = data.get('role')
+        if role == ProviderInvitation.InvitationRole.RIDER:
+            current_riders = courier_provider.riders.count()
+            if current_riders >= courier_provider.max_riders:
+                raise serializers.ValidationError(
+                    "Your company has reached its maximum rider capacity. "
+                    "Please contact support to increase your rider limit."
+                )
         
         return data
 
@@ -66,18 +72,19 @@ class SendRiderInvitationSerializer(serializers.Serializer):
         courier_provider = self.context.get('courier_provider')
         invited_by = self.context.get('invited_by')
         
-        invitation = RiderInvitation.objects.create(
+        invitation = ProviderInvitation.objects.create(
             courier_provider=courier_provider,
-            rider_email=validated_data['rider_email'],
+            email=validated_data['email'],
+            role=validated_data['role'],
             invited_by=invited_by
         )
         
         return invitation
 
 
-class RiderInvitationDetailSerializer(serializers.ModelSerializer):
+class InvitationDetailSerializer(serializers.ModelSerializer):
     """
-    Detailed serializer for rider invitation.
+    Detailed serializer for provider invitation.
     """
     # courier_name = serializers.CharField(source='courier_provider.name', read_only=True)
     invited_by_name = serializers.SerializerMethodField()
@@ -87,9 +94,9 @@ class RiderInvitationDetailSerializer(serializers.ModelSerializer):
     accepted_at = serializers.SerializerMethodField()
 
     class Meta:
-        model = RiderInvitation
+        model = ProviderInvitation
         fields = [
-            'id', 'rider_email', 'status', 'invited_at', 'expires_at', 
+            'id', 'email', 'role', 'status', 'invited_at', 'expires_at', 
             'accepted_at', 'invited_by_name', 'time_remaining_hours',
         ]
         read_only_fields = fields
@@ -119,9 +126,9 @@ class RiderInvitationDetailSerializer(serializers.ModelSerializer):
         """Format accepted_at datetime"""
         return format_datetime(obj.accepted_at)
 
-class RiderInvitationListSerializer(serializers.ModelSerializer):
+class InvitationListSerializer(serializers.ModelSerializer):
     """
-    List serializer for rider invitations.
+    List serializer for provider invitations.
     Used for listing invitations by provider.
     """
     invited_by_name = serializers.SerializerMethodField()
@@ -130,9 +137,9 @@ class RiderInvitationListSerializer(serializers.ModelSerializer):
     expires_at = serializers.SerializerMethodField()
 
     class Meta:
-        model = RiderInvitation
+        model = ProviderInvitation
         fields = [
-            'id', 'rider_email', 'status', 'invited_at',
+            'id', 'email', 'role', 'status', 'invited_at',
             'expires_at', 'invited_by_name', 'time_remaining_hours'
         ]
 
