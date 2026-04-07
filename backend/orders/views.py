@@ -36,7 +36,7 @@ from .serializers import (
 from .services import BucketTrackingService, OrderRequestVisibilityService
 from notifications.services import PushNotificationService
 from myproject.utils import api_response
-from myproject.permissions import HasOrderManagementPermission, IsConsumer
+from myproject.permissions import HasOrderManagementPermission, HasShippingManagementPermission, IsConsumer
 from .paginations import StandardResultsSetPagination
 
 
@@ -294,7 +294,7 @@ class TransportBucketCreateAPIView(generics.CreateAPIView):
     Create a new transport bucket for grouping orders
     """
     serializer_class = TransportBucketCreateSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
     
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -323,7 +323,7 @@ class TransportBucketListAPIView(generics.ListAPIView):
     List all transport buckets for courier provider
     """
     serializer_class = TransportBucketDetailSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
     
     def get_queryset(self):
         courier_provider = self.request.courier
@@ -365,7 +365,7 @@ class TransportBucketDetailAPIView(generics.RetrieveAPIView):
     Get detailed information about a specific bucket
     """
     serializer_class = TransportBucketDetailSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
     lookup_field = 'bucket_number'
     
     def get_queryset(self):
@@ -401,7 +401,7 @@ class AddOrdersToBucketAPIView(APIView):
     """
     Add multiple orders to a bucket
     """
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
     
     def post(self, request, bucket_number):
         courier_provider = request.courier
@@ -484,7 +484,7 @@ class UpdateBucketLocationAPIView(APIView):
     Update bucket location and status, which updates all orders inside
     Supports both QR code scanning and manual entry
     """
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
     
     def post(self, request, bucket_number):
         courier_provider = request.courier
@@ -550,9 +550,9 @@ class CloseBucketAPIView(APIView):
     """
     Close a bucket when all deliveries are complete
     
-    Permissions: Courier Staff with order management permission
+    Permissions: Courier Staff with shipping management permission
     """
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
     
     def post(self, request, bucket_number):
         courier_provider = request.courier
