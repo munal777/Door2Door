@@ -116,14 +116,6 @@ class CourierProvider(models.Model):
             self.is_verified
         )
 
-    # def get_active_riders_count(self):
-    #     """Get count of active riders under this company"""
-    #     return self.riders.filter(operational_status=Rider.OperationalStatus.ACTIVE, user__is_active=True).count()
-
-    # def can_add_rider(self):
-    #     """Check if company can add more riders based on subscription limit"""
-    #     return self.get_active_riders_count() < self.max_riders
-
 class CourierStaff(models.Model):
     """
     Staff Members of Courier Company.
@@ -157,13 +149,17 @@ class CourierStaff(models.Model):
     )
     
     # Granular Permissions (for Operations staff)
-    can_manage_riders = models.BooleanField(
+    can_manage_invitations = models.BooleanField(
         default=False,
-        help_text=_("Permission to add/edit/remove riders")
+        help_text=_("Permission to add/edit/remove invitations")
     )
     can_manage_orders = models.BooleanField(
         default=True,
         help_text=_("Permission to view and manage orders")
+    )
+    can_manage_shippings = models.BooleanField(
+        default=True,
+        help_text=_("Permission to view and manage shippings")
     )
     can_manage_settings = models.BooleanField(
         default=False,
@@ -176,12 +172,7 @@ class CourierStaff(models.Model):
         help_text=_("Whether staff member is active")
     )
     
-    # Metadata
-    designation = models.CharField(
-        max_length=100,
-        blank=True,
-        help_text=_("Job title/designation")
-    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -212,7 +203,8 @@ class CourierStaff(models.Model):
         
         # Check specific permission
         permission_map = {
-            'manage_riders': self.can_manage_riders,
+            'manage_invitations': self.can_manage_invitations,
+            'manage_shippings': self.can_manage_shippings,
             'manage_orders': self.can_manage_orders,
             'manage_settings': self.can_manage_settings,
         }
