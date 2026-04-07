@@ -7,11 +7,17 @@ from datetime import timedelta
 from .provider import CourierProvider
 
 
-class RiderInvitation(models.Model):
+class ProviderInvitation(models.Model):
     """
-    Invitation model for rider registration.
+    Invitation model for adding riders and courier staff.
     Invitation is valid for 72 hours.
     """
+
+    class InvitationRole(models.TextChoices):
+        """Roles that can be invited"""
+        RIDER = "rider", _("Rider")
+        ADMIN = "admin", _("Courier Admin")
+        OPERATIONS = "operations", _("Operations Staff")
 
     class InvitationStatus(models.TextChoices):
         """Invitation status choices"""
@@ -27,8 +33,15 @@ class RiderInvitation(models.Model):
         help_text=_("Courier provider sending the invitation")
     )
     
-    rider_email = models.EmailField(
-        help_text=_("Email address of the invited rider")
+    email = models.EmailField(
+        help_text=_("Email address of the invited user")
+    )
+    
+    role = models.CharField(
+        max_length=20,
+        choices=InvitationRole.choices,
+        default=InvitationRole.RIDER,
+        help_text=_("Role to be assigned to the invited user")
     )
     
     invitation_token = models.CharField(
@@ -73,18 +86,17 @@ class RiderInvitation(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'rider_invitations'
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['invitation_token', 'status']),
             models.Index(fields=['courier_provider', 'status']),
-            models.Index(fields=['rider_email', 'status']),
+            models.Index(fields=['email', 'status']),
         ]
-        verbose_name = _("Rider Invitation")
-        verbose_name_plural = _("Rider Invitations")
+        verbose_name = _("Provider Invitation")
+        verbose_name_plural = _("Provider Invitations")
 
     def __str__(self):
-        return f"Invitation to {self.rider_email} by {self.courier_provider.name}"
+        return f"Invitation to {self.email} ({self.get_role_display()}) by {self.courier_provider.name}"
 
     def save(self, *args, **kwargs):
         """Override save to generate token and set expiry"""
