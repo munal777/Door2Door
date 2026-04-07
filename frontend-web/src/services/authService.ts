@@ -6,9 +6,18 @@ export const authService = {
   /**
    * Login user with email and password
    */
-  login: async (credentials: LoginCredentials): Promise<LoginResponse> => {
+  login: async (credentials: LoginCredentials, userType?: string): Promise<LoginResponse> => {
+    let endpoint: string;
+    if (userType === 'courier_staff') {
+      endpoint = API_ENDPOINTS.ACCOUNTS.AUTH.COURIER_LOGIN;
+    } else if (userType === 'admin') {
+      endpoint = API_ENDPOINTS.ACCOUNTS.AUTH.ADMIN_LOGIN;
+    } else {
+      throw new Error("Invalid or missing user role for login. Only courier and admin are supported on this portal.");
+    }
+
     const response = await api.post<LoginResponse>(
-      API_ENDPOINTS.ACCOUNTS.AUTH.LOGIN,
+      endpoint,
       credentials
     );
 

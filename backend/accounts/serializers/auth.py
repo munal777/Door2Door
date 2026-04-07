@@ -206,6 +206,34 @@ class LoginUserSerializer(TokenObtainPairSerializer):
         return data
     
 
+class ConsumerLoginSerializer(LoginUserSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if self.user.user_type != User.UserType.CONSUMER:
+            raise serializers.ValidationError({"detail": "Invalid credentials. This account does not have consumer access."})
+        return data
+
+class CourierStaffLoginSerializer(LoginUserSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if self.user.user_type != User.UserType.COURIER_STAFF:
+            raise serializers.ValidationError({"detail": "Invalid credentials. This account does not have courier staff access."})
+        return data
+
+class RiderLoginSerializer(LoginUserSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if self.user.user_type != User.UserType.RIDER:
+            raise serializers.ValidationError({"detail": "Invalid credentials. This account does not have rider access."})
+        return data
+
+class AdminLoginSerializer(LoginUserSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if self.user.user_type not in [User.UserType.SYSTEM_ADMIN, User.UserType.SYSTEM_SUPER_ADMIN]:
+            raise serializers.ValidationError({"detail": "Invalid credentials. This account does not have admin access."})
+        return data
+
 
 class SendOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()

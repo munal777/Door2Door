@@ -55,7 +55,7 @@ export const API_CONFIG = {
   TIMEOUT: 30000,
   ENDPOINTS: {
     // Auth endpoints
-    LOGIN: '/accounts/auth/login/',
+    LOGIN: '/accounts/auth/login/consumer/',
     REGISTER: '/accounts/auth/register/',
     SEND_OTP: '/accounts/auth/send-otp/',
     VALIDATE_OTP: '/accounts/auth/validate-otp/',

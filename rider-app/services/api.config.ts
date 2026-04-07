@@ -33,7 +33,7 @@ export const API_CONFIG = {
     "",
   ENDPOINTS: {
     // Auth endpoints
-    LOGIN: '/accounts/auth/login/',
+    LOGIN: '/accounts/auth/login/rider/',
     CHANGE_PASSWORD: '/accounts/auth/change-password/',
     SEND_OTP: '/accounts/auth/send-otp/',
     VALIDATE_OTP: '/accounts/auth/validate-otp/',

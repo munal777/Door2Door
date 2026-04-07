@@ -2,7 +2,10 @@ from django.urls import path
 
 from accounts.views.auth import (
     UserRegistrationView, 
-    UserLoginView,
+    ConsumerLoginView,
+    CourierStaffLoginView,
+    RiderLoginView,
+    AdminLoginView,
     SendOTPView,
     ValidateOTPView,
     ChangePasswordAPIView,
@@ -36,7 +39,10 @@ from accounts.views.consumer import (
 
 urlpatterns = [
     path('auth/register/', UserRegistrationView.as_view(), name='user-register'),
-    path('auth/login/', UserLoginView.as_view(), name='user-login'),
+    path('auth/login/consumer/', ConsumerLoginView.as_view(), name='consumer-login'),
+    path('auth/login/courier/', CourierStaffLoginView.as_view(), name='courier-login'),
+    path('auth/login/rider/', RiderLoginView.as_view(), name='rider-login'),
+    path('auth/login/admin/', AdminLoginView.as_view(), name='admin-login'),
     path('auth/send-otp/', SendOTPView.as_view(), name='send-otp'),
     path('auth/validate-otp/', ValidateOTPView.as_view(), name='validate-otp'),
     path('auth/change-password/', ChangePasswordAPIView.as_view(), name='change-password'),

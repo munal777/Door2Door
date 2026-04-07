@@ -8,6 +8,10 @@ from myproject.utils import api_response
 from accounts.serializers.auth import (
     UserRegisrationSerializer,
     LoginUserSerializer,
+    ConsumerLoginSerializer,
+    CourierStaffLoginSerializer,
+    RiderLoginSerializer,
+    AdminLoginSerializer,
     SendOTPSerializer, 
     ValidateOTPSerializer, 
     ChangePasswordSerializer,
@@ -65,6 +69,18 @@ class UserLoginView(TokenObtainPairView):
             status_code=status.HTTP_200_OK
         )
     
+class ConsumerLoginView(UserLoginView):
+    serializer_class = ConsumerLoginSerializer
+
+class CourierStaffLoginView(UserLoginView):
+    serializer_class = CourierStaffLoginSerializer
+
+class RiderLoginView(UserLoginView):
+    serializer_class = RiderLoginSerializer
+
+class AdminLoginView(UserLoginView):
+    serializer_class = AdminLoginSerializer
+
 
 
 
