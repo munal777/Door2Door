@@ -26,10 +26,13 @@ from accounts.views.rider import (
     RiderProfileView,
     update_availability_status,
 )
+from accounts.views.staff import (
+    CourierStaffRegistrationView,
+)
 from accounts.views.invitation import (
-    SendRiderInvitationView,
-    RiderInvitationListView,
-    RiderInvitationDetailView,
+    SendInvitationView,
+    InvitationListView,
+    InvitationDetailView,
     revoke_invitation,
 )
 from accounts.views.consumer import (
@@ -49,6 +52,7 @@ urlpatterns = [
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
+    path('staff/register/', CourierStaffRegistrationView.as_view(), name='staff-register'),
 
     # Admin endpoints for managing providers
     path('provider/', CourierProviderListView.as_view(), name='provider-list'),
@@ -60,10 +64,10 @@ urlpatterns = [
     path('admin/riders/<int:pk>/', RiderDetailView.as_view(), name='admin-rider-detail'),
     path('admin/riders/<int:rider_id>/approve/', ApproveCourierRiderView.as_view(), name='admin-rider-approve'),
     
-    # Rider Invitation URLs
-    path('invitations/send/', SendRiderInvitationView.as_view(), name='send-rider-invitation'),
-    path('invitations/', RiderInvitationListView.as_view(), name='rider-invitation-list'),
-    path('invitations/<int:pk>/', RiderInvitationDetailView.as_view(), name='rider-invitation-detail'),
+    # Provider Invitation URLs
+    path('invitations/send/', SendInvitationView.as_view(), name='send-invitation'),
+    path('invitations/', InvitationListView.as_view(), name='invitation-list'),
+    path('invitations/<int:pk>/', InvitationDetailView.as_view(), name='invitation-detail'),
     path('invitations/<int:invitation_id>/revoke/', revoke_invitation, name='revoke-invitation'),
     
     # Rider URLs
