@@ -226,9 +226,9 @@ class Order(models.Model):
     
     @staticmethod
     def generate_order_number():
-        """Generate unique 12-digit order number: YYYYMMDD + 5 random digits"""
+        """Generate unique order number: MMDD + 5 random digits"""
         import random
-        today = timezone.now().strftime('%Y%m%d')
+        today = timezone.now().strftime('%m%d')
         random_digits = str(random.randint(10000, 99999))
         return f"{today}{random_digits}"
 

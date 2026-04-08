@@ -3,7 +3,6 @@ from .order import (
     OrderListAPIView,
     OrderDetailAPIView,
     UpdateOrderPaymentStatusAPIView,
-    OrderStatsAPIView,
 )
 from .order_request import (
     OrderRequestCreateAPIView,
@@ -32,7 +31,6 @@ __all__ = [
     'OrderListAPIView',
     'OrderDetailAPIView',
     'UpdateOrderPaymentStatusAPIView',
-    'OrderStatsAPIView',
     # Order request views
     'OrderRequestCreateAPIView',
     'ConsumerOrderRequestHistoryAPIView',
