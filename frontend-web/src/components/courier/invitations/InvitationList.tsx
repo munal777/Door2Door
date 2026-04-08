@@ -28,34 +28,44 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Loader2, Mail } from "lucide-react";
-import type { RiderInvitation, InvitationFilters } from "@/types/invitation";
+import type {
+  InvitationRole,
+  InvitationStatus,
+  ProviderInvitation,
+  InvitationFilters,
+} from "@/types/invitation";
 
 interface InvitationListProps {
   onRefresh?: () => void;
 }
 
-const statusConfig = {
-  pending: {
-    color: "bg-yellow-100 text-yellow-800",
-  },
-  accepted: {
-    color: "bg-green-100 text-green-800",
-  },
-  expired: {
-    color: "bg-gray-100 text-gray-800",
-  },
-  revoked: {
-    color: "bg-red-100 text-red-800",
-  },
+const statusConfig: Record<InvitationStatus, { color: string }> = {
+  pending: { color: "bg-yellow-100 text-yellow-800" },
+  accepted: { color: "bg-green-100 text-green-800" },
+  expired: { color: "bg-gray-100 text-gray-800" },
+  revoked: { color: "bg-red-100 text-red-800" },
+};
+
+const roleLabels: Record<InvitationRole, string> = {
+  rider: "Rider",
+  admin: "Courier Admin",
+  operations: "Operations Staff",
+};
+
+const parseBackendDate = (value: string) => {
+  // Backend formats as 'YYYY-MM-DD HH:mm:ss' (not strict ISO).
+  // Convert to 'YYYY-MM-DDTHH:mm:ss' for reliable parsing.
+  const normalized = value.includes(" ") ? value.replace(" ", "T") : value;
+  return new Date(normalized);
 };
 
 export default function InvitationList({ onRefresh }: InvitationListProps) {
-  const [invitations, setInvitations] = useState<RiderInvitation[]>([]);
+  const [invitations, setInvitations] = useState<ProviderInvitation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [revokeDialogOpen, setRevokeDialogOpen] = useState(false);
   const [selectedInvitation, setSelectedInvitation] =
-    useState<RiderInvitation | null>(null);
+    useState<ProviderInvitation | null>(null);
   const [isRevoking, setIsRevoking] = useState(false);
 
   const [filters, setFilters] = useState<InvitationFilters>({
@@ -81,7 +91,7 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
     fetchInvitations();
   }, [filters.status]);
 
-  const handleRevokeClick = (invitation: RiderInvitation) => {
+  const handleRevokeClick = (invitation: ProviderInvitation) => {
     setSelectedInvitation(invitation);
     setRevokeDialogOpen(true);
   };
@@ -107,7 +117,7 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+    return parseBackendDate(dateString).toLocaleDateString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -115,7 +125,7 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
   };
 
   const isExpiringSoon = (expiresAt: string) => {
-    const expiryDate = new Date(expiresAt);
+    const expiryDate = parseBackendDate(expiresAt);
     const today = new Date();
     const daysUntilExpiry = Math.ceil(
       (expiryDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24),
@@ -143,11 +153,12 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
             value={filters.status || "all"}
             onValueChange={(value) =>
               setFilters({
-                status: value === "all" ? undefined : (value as any),
+                status:
+                  value === "all" ? undefined : (value as InvitationStatus),
               })
             }
           >
-            <SelectTrigger className="w-50">
+            <SelectTrigger className="w-56">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
             <SelectContent>
@@ -180,6 +191,7 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Invited By</TableHead>
                   <TableHead>Sent Date</TableHead>
@@ -192,8 +204,11 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
                   return (
                     <TableRow key={invitation.id}>
                       <TableCell>
+                        <span className="font-medium">{invitation.email}</span>
+                      </TableCell>
+                      <TableCell>
                         <span className="font-medium">
-                          {invitation.rider_email}
+                          {roleLabels[invitation.role]}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -247,8 +262,8 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
             <AlertDialogTitle>Revoke Invitation?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to revoke the invitation for{" "}
-              <strong>{selectedInvitation?.rider_email}</strong>? This action
-              cannot be undone.
+              <strong>{selectedInvitation?.email}</strong>? This action cannot
+              be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

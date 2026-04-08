@@ -1,7 +1,7 @@
 import { api } from './api';
 import { API_ENDPOINTS } from '../constants/apiEndpoints';
 import type { 
-  RiderInvitation, 
+  ProviderInvitation, 
   SendInvitationData, 
   InvitationFilters,
   InvitationListResponse 
@@ -14,9 +14,39 @@ interface ApiResponse<T> {
   Result: T;
 }
 
+const normalizeApiErrorMessage = (errorMessage: unknown): string => {
+  if (errorMessage == null) return "";
+  if (typeof errorMessage === "string") return errorMessage;
+
+  if (Array.isArray(errorMessage)) {
+    const joined = errorMessage.filter(Boolean).join(" ");
+    return joined;
+  }
+
+  if (typeof errorMessage === "object") {
+    const entries = Object.entries(errorMessage as Record<string, unknown>);
+    const parts = entries
+      .map(([key, value]) => {
+        if (typeof value === "string") return `${key}: ${value}`;
+        if (Array.isArray(value)) return `${key}: ${value.filter(Boolean).join(" ")}`;
+        if (value == null) return "";
+        return `${key}: ${String(value)}`;
+      })
+      .filter(Boolean);
+
+    if (parts.length > 0) return parts.join("\n");
+  }
+
+  try {
+    return JSON.stringify(errorMessage);
+  } catch {
+    return String(errorMessage);
+  }
+};
+
 export const invitationService = {
   /**
-   * Send a rider invitation
+   * Send an invitation (rider/admin/operations)
    */
   sendInvitation: async (invitationData: SendInvitationData): Promise<{ message: string }> => {
     const response = await api.post<ApiResponse<{ message: string }>>(
@@ -25,7 +55,8 @@ export const invitationService = {
     );
     
     if (!response.data.IsSuccess) {
-      throw new Error(response.data.ErrorMessage || 'Failed to send invitation');
+      const message = normalizeApiErrorMessage(response.data.ErrorMessage);
+      throw new Error(message || 'Failed to send invitation');
     }
     return response.data.Result;
   },
@@ -43,7 +74,8 @@ export const invitationService = {
     );
     
     if (!response.data.IsSuccess) {
-      throw new Error(response.data.ErrorMessage || 'Failed to fetch invitations');
+      const message = normalizeApiErrorMessage(response.data.ErrorMessage);
+      throw new Error(message || 'Failed to fetch invitations');
     }
     return response.data.Result;
   },
@@ -51,13 +83,14 @@ export const invitationService = {
   /**
    * Get invitation details by ID
    */
-  getInvitationDetail: async (invitationId: number): Promise<RiderInvitation> => {
-    const response = await api.get<ApiResponse<RiderInvitation>>(
+  getInvitationDetail: async (invitationId: number): Promise<ProviderInvitation> => {
+    const response = await api.get<ApiResponse<ProviderInvitation>>(
       API_ENDPOINTS.INVITATIONS.DETAIL(invitationId)
     );
     
     if (!response.data.IsSuccess) {
-      throw new Error(response.data.ErrorMessage || 'Failed to fetch invitation details');
+      const message = normalizeApiErrorMessage(response.data.ErrorMessage);
+      throw new Error(message || 'Failed to fetch invitation details');
     }
     return response.data.Result;
   },
@@ -71,7 +104,8 @@ export const invitationService = {
     );
     
     if (!response.data.IsSuccess) {
-      throw new Error(response.data.ErrorMessage || 'Failed to revoke invitation');
+      const message = normalizeApiErrorMessage(response.data.ErrorMessage);
+      throw new Error(message || 'Failed to revoke invitation');
     }
     return response.data.Result;
   },

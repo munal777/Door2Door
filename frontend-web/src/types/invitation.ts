@@ -1,24 +1,30 @@
-// Rider Invitation Types
-export interface RiderInvitation {
+export type InvitationStatus = "pending" | "accepted" | "expired" | "revoked";
+
+export type InvitationRole = "rider" | "admin" | "operations";
+
+// Provider Invitation Types
+export interface ProviderInvitation {
   id: number;
-  rider_email: string;
-  status: 'pending' | 'accepted' | 'expired' | 'revoked';
+  email: string;
+  role: InvitationRole;
+  status: InvitationStatus;
   invited_at: string;
   expires_at: string;
-  accepted_at?: string;
+  accepted_at?: string | null;
   invited_by_name: string;
   time_remaining_hours: number;
 }
 
 export interface SendInvitationData {
-  rider_email: string;
+  email: string;
+  role: InvitationRole;
 }
 
 export interface InvitationFilters {
-  status?: 'pending' | 'accepted' | 'expired' | 'revoked';
+  status?: InvitationStatus;
 }
 
 export interface InvitationListResponse {
   count: number;
-  invitations: RiderInvitation[];
+  invitations: ProviderInvitation[];
 }

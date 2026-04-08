@@ -4,6 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -12,7 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, AlertCircle, CheckCircle2, Mail } from "lucide-react";
-import type { SendInvitationData } from "@/types/invitation";
+import type { InvitationRole, SendInvitationData } from "@/types/invitation";
 
 interface SendInvitationFormProps {
   onSuccess?: () => void;
@@ -27,7 +34,8 @@ export default function SendInvitationForm({
   const [successMessage, setSuccessMessage] = useState("");
 
   const [formData, setFormData] = useState<SendInvitationData>({
-    rider_email: "",
+    email: "",
+    role: "rider",
   });
 
   const handleInputChange = (
@@ -35,6 +43,10 @@ export default function SendInvitationForm({
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleRoleChange = (role: InvitationRole) => {
+    setFormData((prev) => ({ ...prev, role }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,7 +62,8 @@ export default function SendInvitationForm({
 
       // Reset form
       setFormData({
-        rider_email: "",
+        email: "",
+        role: "rider",
       });
 
       if (onSuccess) {
@@ -70,9 +83,9 @@ export default function SendInvitationForm({
   return (
     <Card className="shadow-sm">
       <CardHeader className="space-y-2">
-        <CardTitle>Send Rider Invitation</CardTitle>
+        <CardTitle>Send Invitation</CardTitle>
         <CardDescription>
-          Invite a new rider to join your courier service
+          Invite a rider or staff member to join your courier service
         </CardDescription>
       </CardHeader>
       <CardContent className="pt-6">
@@ -96,23 +109,43 @@ export default function SendInvitationForm({
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="rider_email">Rider Email *</Label>
+            <Label htmlFor="role">Role *</Label>
+            <Select
+              value={formData.role}
+              onValueChange={(v) => handleRoleChange(v as InvitationRole)}
+            >
+              <SelectTrigger id="role">
+                <SelectValue placeholder="Select a role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="rider">Rider</SelectItem>
+                <SelectItem value="admin">Courier Admin</SelectItem>
+                <SelectItem value="operations">Operations Staff</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-sm text-gray-500">
+              Choose what access the invited user will have.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email *</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
-                id="rider_email"
-                name="rider_email"
+                id="email"
+                name="email"
                 type="email"
-                value={formData.rider_email}
+                value={formData.email}
                 onChange={handleInputChange}
                 className="pl-10"
-                placeholder="rider@example.com"
+                placeholder="user@example.com"
                 required
               />
             </div>
             <p className="text-sm text-gray-500">
-              The rider will receive an invitation email with a registration
-              link that expires in 72 hours.
+              The user will receive an invitation email with a registration link
+              that expires in 72 hours.
             </p>
           </div>
 

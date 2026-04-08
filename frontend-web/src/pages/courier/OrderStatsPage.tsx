@@ -20,7 +20,7 @@ export default function OrderStatsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("daily");
-  const [days, setDays] = useState(30);
+  const [days] = useState(30);
 
   useEffect(() => {
     fetchData();
