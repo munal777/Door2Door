@@ -228,6 +228,7 @@ class CourierStaffLoginSerializer(LoginUserSerializer):
             user_data['permissions'] = {
                 'can_manage_orders':      staff.is_admin or staff.can_manage_orders,
                 'can_manage_shippings':   staff.is_admin or staff.can_manage_shippings,
+                'can_manage_riders': staff.is_admin or staff.can_manage_riders,
                 'can_manage_invitations': staff.is_admin or staff.can_manage_invitations,
                 'can_manage_settings':    staff.is_admin or staff.can_manage_settings,
             }

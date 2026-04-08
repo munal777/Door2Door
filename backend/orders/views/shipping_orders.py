@@ -19,7 +19,7 @@ from ..serializers import (
 )
 from ..services import BucketTrackingService
 from myproject.utils import api_response
-from myproject.permissions import HasShippingManagementPermission
+from myproject.permissions import HasShippingManagementPermission, IsCourierStaff
 
 
 class TransportBucketCreateAPIView(generics.CreateAPIView):
@@ -56,7 +56,7 @@ class TransportBucketListAPIView(generics.ListAPIView):
     List all transport buckets for courier provider
     """
     serializer_class = TransportBucketDetailSerializer
-    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
     
     def get_queryset(self):
         courier_provider = self.request.courier
@@ -98,7 +98,7 @@ class TransportBucketDetailAPIView(generics.RetrieveAPIView):
     Get detailed information about a specific bucket
     """
     serializer_class = TransportBucketDetailSerializer
-    permission_classes = [permissions.IsAuthenticated, HasShippingManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
     lookup_field = 'bucket_number'
     
     def get_queryset(self):

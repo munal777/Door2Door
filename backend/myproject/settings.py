@@ -33,6 +33,7 @@ LOCAL_APPS = [
     'payments',
     'riders',
     'billing',
+    'dashboard',
     'notifications',
 ]
 

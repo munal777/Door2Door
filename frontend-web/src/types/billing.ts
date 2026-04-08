@@ -5,6 +5,7 @@ export interface InvoiceListItem {
   status: InvoiceStatus;
   order: number;
   order_number: string;
+  total_quantity: number;
   currency: string;
   total_amount: string; // Decimal from API
   issue_date: string;
@@ -16,6 +17,7 @@ export interface InvoiceDetail {
   status: InvoiceStatus;
   courier_provider_name: string;
   order_number: string;
+  total_quantity: number;
   
   sender_name: string;
   sender_phone: string;

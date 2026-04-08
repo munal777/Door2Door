@@ -15,7 +15,7 @@ from .order_tracking import (
     OrderTrackingSerializer,
     PublicOrderTrackingSerializer,
 )
-from .transport_bucket import (
+from .shipping_orders import (
     BucketStopSerializer,
     BucketOrderSerializer,
     TransportBucketCreateSerializer,

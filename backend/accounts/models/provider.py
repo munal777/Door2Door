@@ -24,6 +24,14 @@ class CourierProvider(models.Model):
         max_length=255,
         help_text=_("Legal company name")
     )
+
+    logo = models.ImageField(
+        upload_to='courier_providers/logos/',
+        blank=True,
+        null=True,
+        help_text=_("Optional courier company logo")
+    )
+
     company_email = models.EmailField(
         unique=True,
         help_text=_("Official company contact email")
@@ -153,6 +161,10 @@ class CourierStaff(models.Model):
         default=False,
         help_text=_("Permission to add/edit/remove invitations")
     )
+    can_manage_riders = models.BooleanField(
+        default=False,
+        help_text=_("Permission to manage riders")
+    )
     can_manage_orders = models.BooleanField(
         default=True,
         help_text=_("Permission to view and manage orders")
@@ -204,6 +216,7 @@ class CourierStaff(models.Model):
         # Check specific permission
         permission_map = {
             'manage_invitations': self.can_manage_invitations,
+            'manage_riders': self.can_manage_riders,
             'manage_shippings': self.can_manage_shippings,
             'manage_orders': self.can_manage_orders,
             'manage_settings': self.can_manage_settings,

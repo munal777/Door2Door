@@ -11,7 +11,7 @@ from ..serializers import (
     OrderListSerializer,
 )
 from myproject.utils import api_response
-from myproject.permissions import HasOrderManagementPermission
+from myproject.permissions import HasOrderManagementPermission, IsCourierStaff
 from ..paginations import StandardResultsSetPagination
 
 
@@ -51,7 +51,7 @@ class OrderListAPIView(generics.ListAPIView):
     List all orders for the courier provider
     """
     serializer_class = OrderListSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
     pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
@@ -127,7 +127,7 @@ class OrderDetailAPIView(generics.RetrieveAPIView):
     Get detailed information about a specific order
     """
     serializer_class = OrderDetailSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
     lookup_field = 'order_number'
     
     def get_queryset(self):
@@ -218,45 +218,4 @@ class UpdateOrderPaymentStatusAPIView(APIView):
         )
 
 
-class OrderStatsAPIView(APIView):
-    """
-    Get order statistics for courier dashboard
-    
-    Permissions: Courier Staff with order management permission
-    """
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
-    
-    def get(self, request):
-        courier_provider = request.courier
-        
-        # Get manual orders stats
-        manual_orders = Order.objects.filter(
-            courier_provider=courier_provider,
-            order_type=Order.OrderType.MANUAL
-        )
-        
-        stats = {
-            'total_manual_orders': manual_orders.count(),
-            'by_status': {
-                'confirmed': manual_orders.filter(status=Order.OrderStatus.CONFIRMED).count(),
-                'picked_up': manual_orders.filter(status=Order.OrderStatus.PICKED_UP).count(),
-                'in_transit': manual_orders.filter(status=Order.OrderStatus.IN_TRANSIT).count(),
-                'out_for_delivery': manual_orders.filter(status=Order.OrderStatus.OUT_FOR_DELIVERY).count(),
-                'delivered': manual_orders.filter(status=Order.OrderStatus.DELIVERED).count(),
-                'cancelled': manual_orders.filter(status=Order.OrderStatus.CANCELLED).count(),
-            },
-            'by_payment_status': {
-                'pending': manual_orders.filter(payment_status=Order.PaymentStatus.PENDING).count(),
-                'paid': manual_orders.filter(payment_status=Order.PaymentStatus.PAID).count(),
-            },
-            'by_service_type': {
-                'standard': manual_orders.filter(service_type=Order.ServiceType.STANDARD).count(),
-                'express': manual_orders.filter(service_type=Order.ServiceType.EXPRESS).count(),
-            },
-        }
-        
-        return api_response(
-            result=stats,
-            is_success=True,
-            status_code=status.HTTP_200_OK
-        )
+

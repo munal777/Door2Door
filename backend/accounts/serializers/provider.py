@@ -148,3 +148,25 @@ class CourierProviderRegistrationSerializer(serializers.ModelSerializer):
             )
         
         return courier_provider
+
+
+class CourierProviderLogoSerializer(serializers.ModelSerializer):
+    """Serializer for courier admins to upload/update company logo."""
+
+    logo_url = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = CourierProvider
+        fields = ['id', 'name', 'logo', 'logo_url']
+        read_only_fields = ['id', 'name', 'logo_url']
+        extra_kwargs = {
+            'logo': {'required': False, 'allow_null': True}
+        }
+
+    def get_logo_url(self, obj):
+        request = self.context.get('request')
+        if not obj.logo:
+            return None
+        if request is None:
+            return obj.logo.url
+        return request.build_absolute_uri(obj.logo.url)

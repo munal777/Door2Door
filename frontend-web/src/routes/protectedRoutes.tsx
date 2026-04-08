@@ -28,6 +28,12 @@ import { ShippingBatchDetailPage } from "@/pages/courier/ShippingBatchDetailPage
 import { SelectOrdersPage } from "@/pages/courier/SelectOrdersPage";
 import BillingPage from "@/pages/courier/BillingPage";
 
+// Courier Analytics Pages
+import OrderStatsPage from "@/pages/courier/OrderStatsPage";
+import RevenueStatsPage from "@/pages/courier/RevenueStatsPage";
+import ShipmentsStatsPage from "@/pages/courier/ShipmentsStatsPage";
+import PerformanceStatsPage from "@/pages/courier/PerformanceStatsPage";
+
 function ProtectedGuard() {
   const { isAuthenticated, isLoading } = useAuth();
 
@@ -65,6 +71,22 @@ export const protectedRoutes: RouteObject[] = [
           {
             path: "dashboard",
             element: <CourierDashboard />,
+          },
+          {
+            path: "analytics/orders",
+            element: <OrderStatsPage />,
+          },
+          {
+            path: "analytics/revenue",
+            element: <RevenueStatsPage />,
+          },
+          {
+            path: "analytics/shipments",
+            element: <ShipmentsStatsPage />,
+          },
+          {
+            path: "analytics/performance",
+            element: <PerformanceStatsPage />,
           },
           {
             path: "orders",

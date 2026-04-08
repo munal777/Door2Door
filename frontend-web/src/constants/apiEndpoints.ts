@@ -94,4 +94,15 @@ export const API_ENDPOINTS = {
         `/riders/assignments/orders/${orderNumber}/`,
     },
   },
+
+  // Dashboard Analytics endpoints
+  DASHBOARD: {
+    OVERVIEW: '/dashboard/stats/overview/',
+    TRENDS: '/dashboard/stats/trends/',
+    ROUTES: '/dashboard/stats/routes/',
+    DELIVERY_PERFORMANCE: '/dashboard/stats/delivery-performance/',
+    TRANSPORT_BUCKETS: '/dashboard/stats/transport-buckets/',
+    REVENUE: '/dashboard/stats/revenue/',
+    RECENT_ACTIVITY: '/dashboard/stats/recent-activity/',
+  },
 } as const;

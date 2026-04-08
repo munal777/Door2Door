@@ -12,6 +12,7 @@ from accounts.views.auth import (
 )
 from accounts.views.provider import (
     CourierProviderRegistrationView,
+    CourierProviderMeLogoView,
 )
 from accounts.views.admin import (
     ApproveCourierProviderView,
@@ -52,6 +53,7 @@ urlpatterns = [
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
+    path('provider/me/logo/', CourierProviderMeLogoView.as_view(), name='provider-me-logo'),
     path('staff/register/', CourierStaffRegistrationView.as_view(), name='staff-register'),
 
     # Admin endpoints for managing providers

@@ -3,7 +3,6 @@ from .order import (
     OrderListAPIView,
     OrderDetailAPIView,
     UpdateOrderPaymentStatusAPIView,
-    OrderStatsAPIView,
 )
 from .order_request import (
     OrderRequestCreateAPIView,
@@ -17,7 +16,7 @@ from .order_request import (
 from .order_tracking import (
     PublicOrderTrackingAPIView,
 )
-from .transport_bucket import (
+from .shipping_orders import (
     TransportBucketCreateAPIView,
     TransportBucketListAPIView,
     TransportBucketDetailAPIView,
@@ -32,7 +31,6 @@ __all__ = [
     'OrderListAPIView',
     'OrderDetailAPIView',
     'UpdateOrderPaymentStatusAPIView',
-    'OrderStatsAPIView',
     # Order request views
     'OrderRequestCreateAPIView',
     'ConsumerOrderRequestHistoryAPIView',

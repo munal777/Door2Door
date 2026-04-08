@@ -59,6 +59,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
     receiver_state: "",
     package_type: "package",
     weight: 0,
+    total_quantity: 1,
     length: undefined,
     width: undefined,
     height: undefined,
@@ -74,9 +75,12 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
     const numericFields = ["weight", "length", "width", "height"];
     setFormData((prev) => ({
       ...prev,
-      [name]: numericFields.includes(name)
-        ? parseFloat(value) || undefined
-        : value,
+      [name]:
+        name === "total_quantity"
+          ? Math.max(1, parseInt(value, 10) || 1)
+          : numericFields.includes(name)
+            ? parseFloat(value) || undefined
+            : value,
     }));
   };
 
@@ -143,6 +147,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
         receiver_state: "",
         package_type: "package",
         weight: 0,
+        total_quantity: 1,
         length: undefined,
         width: undefined,
         height: undefined,
@@ -459,6 +464,24 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
               </div>
 
               <div className="space-y-1.5">
+                <Label htmlFor="total_quantity" className="text-xs">
+                  Quantity *
+                </Label>
+                <Input
+                  id="total_quantity"
+                  name="total_quantity"
+                  type="number"
+                  step="1"
+                  min="1"
+                  value={formData.total_quantity}
+                  onChange={handleInputChange}
+                  required
+                  className="h-9 text-sm"
+                  placeholder="1"
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <Label htmlFor="length" className="text-xs">
                   Length (cm)
                 </Label>
@@ -474,7 +497,9 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   placeholder="Optional"
                 />
               </div>
+            </div>
 
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="width" className="text-xs">
                   Width (cm)
@@ -491,9 +516,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   placeholder="Optional"
                 />
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="height" className="text-xs">
                   Height (cm)

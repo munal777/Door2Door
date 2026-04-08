@@ -20,9 +20,9 @@ export default function InvitationsPage() {
     <div className="max-w-7xl mx-auto space-y-8">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Rider Invitations</h1>
+          <h1 className="text-3xl font-bold">Invitations</h1>
           <p className="text-gray-500 mt-2">
-            Invite and manage riders for your courier service
+            Invite and manage riders and staff (admin/operations)
           </p>
         </div>
       </div>
