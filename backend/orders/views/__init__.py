@@ -17,7 +17,7 @@ from .order_request import (
 from .order_tracking import (
     PublicOrderTrackingAPIView,
 )
-from .transport_bucket import (
+from .shipping_orders import (
     TransportBucketCreateAPIView,
     TransportBucketListAPIView,
     TransportBucketDetailAPIView,
