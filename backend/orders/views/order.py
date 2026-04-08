@@ -11,7 +11,7 @@ from ..serializers import (
     OrderListSerializer,
 )
 from myproject.utils import api_response
-from myproject.permissions import HasOrderManagementPermission
+from myproject.permissions import HasOrderManagementPermission, IsCourierStaff
 from ..paginations import StandardResultsSetPagination
 
 
@@ -51,7 +51,7 @@ class OrderListAPIView(generics.ListAPIView):
     List all orders for the courier provider
     """
     serializer_class = OrderListSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
     pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
@@ -127,7 +127,7 @@ class OrderDetailAPIView(generics.RetrieveAPIView):
     Get detailed information about a specific order
     """
     serializer_class = OrderDetailSerializer
-    permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
     lookup_field = 'order_number'
     
     def get_queryset(self):

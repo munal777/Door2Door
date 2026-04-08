@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.models import Rider
-from myproject.permissions import HasOrderManagementPermission
+from myproject.permissions import IsCourierStaff, HasRiderManagementPermission
 from myproject.utils import api_response
 from orders.models import Order, OrderTracking
 from riders.serializers import (
@@ -38,7 +38,7 @@ class CourierRiderListAPIView(generics.ListAPIView):
 	"""
 
 	serializer_class = RiderManagementListSerializer
-	permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 
 	def get_queryset(self):
 		courier_provider = self.request.courier
@@ -65,7 +65,7 @@ class CourierRiderDetailAPIView(generics.RetrieveAPIView):
 	"""
 
 	serializer_class = RiderManagementDetailSerializer
-	permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 
 	def get_queryset(self):
 		return Rider.objects.select_related('user', 'company').filter(company=self.request.courier)
@@ -81,7 +81,7 @@ class AssignOnlineOrderToRiderAPIView(APIView):
 	Assign (or reassign) a confirmed online order to a rider for pickup.
 	"""
 
-	permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, HasRiderManagementPermission]
 
 	def post(self, request, order_number):
 		serializer = AssignOnlineOrderToRiderSerializer(data=request.data)
@@ -125,7 +125,7 @@ class ActiveRiderAssignmentListAPIView(generics.ListAPIView):
 	"""
 
 	serializer_class = RiderOrderAssignmentSerializer
-	permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 
 	def get_queryset(self):
 		courier_provider = self.request.courier
@@ -159,7 +159,7 @@ class AssignableOnlineOrderListAPIView(generics.ListAPIView):
 	"""
 
 	serializer_class = AssignableOnlineOrderSerializer
-	permission_classes = [permissions.IsAuthenticated, HasOrderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 
 	def get_queryset(self):
 		courier_provider = self.request.courier
@@ -194,7 +194,7 @@ class RiderAssignedOrderListAPIView(generics.ListAPIView):
 	"""
 
 	serializer_class = RiderAssignedOrderListSerializer
-	permission_classes = [permissions.IsAuthenticated]
+	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 
 	def get_queryset(self):
 		rider = _get_authenticated_rider(self.request.user)
@@ -222,7 +222,7 @@ class RiderAssignedOrderDetailAPIView(generics.RetrieveAPIView):
 	"""
 
 	serializer_class = RiderAssignedOrderDetailSerializer
-	permission_classes = [permissions.IsAuthenticated]
+	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 	lookup_field = 'order__order_number'
 	lookup_url_kwarg = 'order_number'
 
@@ -260,7 +260,7 @@ class RiderAssignedOrderStatusUpdateAPIView(APIView):
 	Update status of an order assigned to authenticated rider.
 	"""
 
-	permission_classes = [permissions.IsAuthenticated]
+	permission_classes = [permissions.IsAuthenticated, HasRiderManagementPermission]
 
 	ALLOWED_TRANSITIONS = {
 		Order.OrderStatus.PICKUP_ASSIGNED: {Order.OrderStatus.PICKED_UP},
@@ -335,7 +335,7 @@ class RiderOrderLiveLocationUpdateAPIView(APIView):
 	Accept live location updates for the rider's assigned order.
 	"""
 
-	permission_classes = [permissions.IsAuthenticated]
+	permission_classes = [permissions.IsAuthenticated, HasRiderManagementPermission]
 
 	def post(self, request, order_number):
 		rider = _get_authenticated_rider(request.user)

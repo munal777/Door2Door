@@ -124,6 +124,31 @@ class HasShippingManagementPermission(permissions.BasePermission):
     message = 'You do not have permission to manage shippings.'
 
 
+class HasRiderManagementPermission(permissions.BasePermission):
+    """
+    Permission for staff members who can manage rider.
+    """
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        try:
+            if not hasattr(request.user, 'courier_staff_profile'):
+                return False
+
+            staff = request.user.courier_staff_profile
+
+            if not staff.is_active:
+                return False
+
+            return staff.is_admin or staff.can_manage_riders
+
+        except Exception:
+            return False
+
+    message = 'You do not have permission to manage invitations.'
+
 class IsConsumer(permissions.BasePermission):
     """
     Permission for authenticated consumer users only.

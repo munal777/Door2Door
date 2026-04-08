@@ -60,7 +60,9 @@ class CourierProviderApprovalSerializer(serializers.Serializer):
             company=courier_provider,
             role=CourierStaff.StaffRole.ADMIN,
             can_manage_riders=True,
+            can_manage_invitations=True,
             can_manage_orders=True,
+            can_manage_shippings=True,
             can_manage_settings=True,
         )
         
