@@ -282,6 +282,7 @@ class NearbyOrderRequestActionAPIView(APIView):
                     receiver_longitude=order_request.delivery_longitude,
                     package_type=order_request.package_type,
                     weight=order_request.weight,
+                    total_quantity=order_request.total_quantity,
                     length=order_request.length,
                     width=order_request.width,
                     height=order_request.height,

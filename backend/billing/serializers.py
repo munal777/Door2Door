@@ -7,6 +7,7 @@ from .models import Invoice
 class InvoiceListSerializer(serializers.ModelSerializer):
     created_at = serializers.SerializerMethodField()
     order_number = serializers.CharField(source='order.order_number', read_only=True)
+    total_quantity = serializers.IntegerField(source='order.total_quantity', read_only=True)
 
     class Meta:
         model = Invoice
@@ -15,6 +16,7 @@ class InvoiceListSerializer(serializers.ModelSerializer):
             'status',
             'order',
             'order_number',
+            'total_quantity',
             'currency',
             'total_amount',
             'issue_date',
@@ -38,6 +40,8 @@ class InvoiceDetailSerializer(serializers.ModelSerializer):
     receiver_phone = serializers.CharField(source='order.receiver_phone', read_only=True)
     receiver_address = serializers.CharField(source='order.receiver_address', read_only=True)
     receiver_city = serializers.CharField(source='order.receiver_city', read_only=True)
+
+    total_quantity = serializers.IntegerField(source='order.total_quantity', read_only=True)
     
     created_at = serializers.SerializerMethodField()
     updated_at = serializers.SerializerMethodField()
@@ -57,6 +61,7 @@ class InvoiceDetailSerializer(serializers.ModelSerializer):
             'receiver_phone',
             'receiver_address',
             'receiver_city',
+            'total_quantity',
             'currency',
             'total_amount',
             'issue_date',
