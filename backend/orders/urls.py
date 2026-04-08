@@ -5,7 +5,6 @@ from .views import (
     OrderListAPIView,
     OrderDetailAPIView,
     UpdateOrderPaymentStatusAPIView,
-    OrderStatsAPIView,
     # Bucket Management Views
     TransportBucketCreateAPIView,
     TransportBucketListAPIView,
@@ -32,7 +31,6 @@ urlpatterns = [
      # Order Management
     path('manual/', ManualOrderCreateAPIView.as_view(), name='manual-order-create'),
     path('list/', OrderListAPIView.as_view(), name='order-list'),
-    path('stats/', OrderStatsAPIView.as_view(), name='order-stats'),
 
     # Online Order Requests (Consumer)
     path('requests/', OrderRequestCreateAPIView.as_view(), name='order-request-create'),
