@@ -9,31 +9,69 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Truck,
   Archive,
   Bike,
   Receipt,
+  BarChart3,
+  DollarSign,
+  Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
+interface SubItem {
+  title: string;
+  path: string;
+  icon: any;
+}
+
 interface SidebarItem {
   title: string;
   icon: any;
-  path: string;
+  path?: string;
   badge?: number;
+  subItems?: SubItem[];
 }
 
 export default function CourierSidebar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
 
   const sidebarItems: SidebarItem[] = [
     {
       title: "Dashboard",
       icon: LayoutDashboard,
       path: "/courier/dashboard",
+    },
+    {
+      title: "Analytics",
+      icon: BarChart3,
+      subItems: [
+        {
+          title: "Orders",
+          path: "/courier/analytics/orders",
+          icon: Package,
+        },
+        {
+          title: "Revenue",
+          path: "/courier/analytics/revenue",
+          icon: DollarSign,
+        },
+        {
+          title: "Shipments",
+          path: "/courier/analytics/shipments",
+          icon: Truck,
+        },
+        {
+          title: "Performance",
+          path: "/courier/analytics/performance",
+          icon: Target,
+        },
+      ],
     },
     {
       title: "Orders",
@@ -115,17 +153,88 @@ export default function CourierSidebar() {
       </Button>
 
       {/* Navigation Items */}
-      <nav className="flex-1 p-4 space-y-2">
+      <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
         {sidebarItems.map((item) => {
           const Icon = item.icon;
-          const isActive =
-            location.pathname === item.path ||
-            location.pathname.startsWith(item.path + "/");
+          const isActive = item.path
+            ? location.pathname === item.path ||
+              location.pathname.startsWith(item.path + "/")
+            : false;
 
+          const isAnalyticsSection =
+            item.subItems &&
+            item.subItems.some(
+              (sub) =>
+                location.pathname === sub.path ||
+                location.pathname.startsWith(sub.path + "/"),
+            );
+
+          // Item with subitems (Analytics)
+          if (item.subItems) {
+            return (
+              <div key={item.title} className="space-y-1">
+                <button
+                  onClick={() => !collapsed && setAnalyticsOpen(!analyticsOpen)}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors",
+                    isAnalyticsSection
+                      ? "bg-slate-800 text-white"
+                      : "hover:bg-slate-800 text-slate-300 hover:text-white",
+                    collapsed && "justify-center px-2",
+                  )}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  {!collapsed && (
+                    <>
+                      <span className="flex-1 text-left text-sm font-medium">
+                        {item.title}
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 transition-transform",
+                          analyticsOpen && "rotate-180",
+                        )}
+                      />
+                    </>
+                  )}
+                </button>
+
+                {/* Sub-items */}
+                {!collapsed && analyticsOpen && (
+                  <div className="ml-4 space-y-1 pl-4 border-l-2 border-slate-700">
+                    {item.subItems.map((subItem) => {
+                      const SubIcon = subItem.icon;
+                      const isSubActive =
+                        location.pathname === subItem.path ||
+                        location.pathname.startsWith(subItem.path + "/");
+
+                      return (
+                        <button
+                          key={subItem.path}
+                          onClick={() => navigate(subItem.path)}
+                          className={cn(
+                            "w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors text-sm",
+                            isSubActive
+                              ? "bg-blue-600 text-white"
+                              : "hover:bg-slate-800 text-slate-300 hover:text-white",
+                          )}
+                        >
+                          <SubIcon className="h-4 w-4 shrink-0" />
+                          <span className="text-left">{subItem.title}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          }
+
+          // Regular item without subitems
           return (
             <button
               key={item.path}
-              onClick={() => navigate(item.path)}
+              onClick={() => item.path && navigate(item.path)}
               className={cn(
                 "w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors",
                 isActive
