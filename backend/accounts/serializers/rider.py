@@ -7,7 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
 from accounts.models.rider import Rider
-from accounts.models.invitation import RiderInvitation
+from accounts.models.invitation import ProviderInvitation
 from accounts.models.document import DocumentVerification
 from .auth import UserRegisrationSerializer
 
@@ -80,21 +80,21 @@ class RiderRegistrationSerializer(serializers.Serializer):
         """Validate that the invitation token exists and is valid"""
         
         try:
-            invitation = RiderInvitation.objects.select_related('courier_provider').get(
+            invitation = ProviderInvitation.objects.select_related('courier_provider').get(
                 invitation_token=value
             )
             
             # Check if invitation is valid
             if not invitation.is_valid():
-                if invitation.status == RiderInvitation.InvitationStatus.ACCEPTED:
+                if invitation.status == ProviderInvitation.InvitationStatus.ACCEPTED:
                     raise serializers.ValidationError(
                         "This invitation has already been used."
                     )
-                elif invitation.status == RiderInvitation.InvitationStatus.EXPIRED or invitation.is_expired:
+                elif invitation.status == ProviderInvitation.InvitationStatus.EXPIRED or invitation.is_expired:
                     raise serializers.ValidationError(
                         "This invitation has expired. Please request a new invitation from your courier company."
                     )
-                elif invitation.status == RiderInvitation.InvitationStatus.REVOKED:
+                elif invitation.status == ProviderInvitation.InvitationStatus.REVOKED:
                     raise serializers.ValidationError(
                         "This invitation has been revoked. Please contact your courier company."
                     )
@@ -108,9 +108,15 @@ class RiderRegistrationSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     "The courier company is currently inactive. Please contact them for more information."
                 )
+
+            # Ensure the token is meant for rider onboarding
+            if invitation.role != ProviderInvitation.InvitationRole.RIDER:
+                raise serializers.ValidationError(
+                    "This invitation token is not authorized for rider registration."
+                )
             
             # Check if courier can onboard more riders
-            current_riders = invitation.courier_provider.riders.count()
+            current_riders = Rider.objects.filter(company=invitation.courier_provider).count()
             if current_riders >= invitation.courier_provider.max_riders:
                 raise serializers.ValidationError(
                     "This courier company has reached its maximum rider capacity."
@@ -119,7 +125,7 @@ class RiderRegistrationSerializer(serializers.Serializer):
             # Store invitation in context for use in create method
             self.context['invitation'] = invitation
             
-        except RiderInvitation.DoesNotExist:
+        except ProviderInvitation.DoesNotExist:
             raise serializers.ValidationError(
                 "Invalid invitation token. Please check your email link."
             )
@@ -153,10 +159,10 @@ class RiderRegistrationSerializer(serializers.Serializer):
         invitation = self.context.get('invitation')
         if invitation:
             user_email = data['user'].get("email")
-            if user_email != invitation.rider_email:
+            if user_email != invitation.email:
                 raise serializers.ValidationError({
                     'user': {
-                        'email': f"Email must match the invitation email: {invitation.rider_email}"
+                        'email': f"Email must match the invitation email: {invitation.email}"
                     }
                 })
         
@@ -167,7 +173,7 @@ class RiderRegistrationSerializer(serializers.Serializer):
         """Create user account and rider profile"""
         
         # Extract data
-        invitation_token = validated_data.pop('invitation_token')
+        validated_data.pop('invitation_token', None)
         user_data = validated_data.pop('user')
         documents_data = validated_data.pop('documents', [])
         
@@ -206,7 +212,8 @@ class RiderRegistrationSerializer(serializers.Serializer):
                 )
         
         # Mark invitation as accepted
-        invitation.accept()
+        if not invitation.accept():
+            raise serializers.ValidationError("This invitation is no longer valid.")
         
         return rider
 
