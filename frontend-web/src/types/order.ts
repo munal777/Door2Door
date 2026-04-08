@@ -13,6 +13,7 @@ export interface OrderListItem {
   payment_status_display: string;
   total_price: number;
   weight: number;
+  total_quantity: number;
   created_at: string;
 }
 
@@ -45,6 +46,7 @@ export interface OrderDetail {
   // Package Information
   package_type_display: string;
   weight: number;
+  total_quantity: number;
   length?: number;
   width?: number;
   height?: number;
@@ -96,6 +98,7 @@ export interface CreateOrderData {
   // Package Information
   package_type: 'document' | 'package';
   weight: number;
+  total_quantity: number;
   length?: number;
   width?: number;
   height?: number;

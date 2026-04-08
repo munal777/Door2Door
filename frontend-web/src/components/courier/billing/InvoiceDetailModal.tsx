@@ -8,7 +8,14 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Receipt, Building, Calendar, Package, Download } from "lucide-react";
+import {
+  Loader2,
+  Receipt,
+  Building,
+  Calendar,
+  Package,
+  Download,
+} from "lucide-react";
 import { billingService } from "@/services/billingService";
 import type { InvoiceDetail } from "@/types/billing";
 
@@ -24,7 +31,11 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-100 text-red-800 border-red-200",
 };
 
-export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: InvoiceDetailModalProps) {
+export default function InvoiceDetailModal({
+  invoiceNumber,
+  open,
+  onClose,
+}: InvoiceDetailModalProps) {
   const [invoice, setInvoice] = useState<InvoiceDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +56,9 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
       const data = await billingService.getInvoiceByNumber(invoiceNumber);
       setInvoice(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load invoice details");
+      setError(
+        err instanceof Error ? err.message : "Failed to load invoice details",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -59,9 +72,12 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
   };
 
   const getStatusColor = (status: string): string => {
-    return statusColors[status.toLowerCase()] || "bg-gray-100 text-gray-800 border-gray-200";
+    return (
+      statusColors[status.toLowerCase()] ||
+      "bg-gray-100 text-gray-800 border-gray-200"
+    );
   };
-  
+
   const handlePrint = () => {
     window.print();
   };
@@ -81,7 +97,9 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">Error</h3>
             <p className="text-gray-600 mb-4">{error}</p>
-            <Button onClick={onClose} variant="outline">Close</Button>
+            <Button onClick={onClose} variant="outline">
+              Close
+            </Button>
           </div>
         ) : invoice ? (
           <div className="flex flex-col h-full max-h-[90vh]">
@@ -93,10 +111,14 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
                     Invoice {invoice.invoice_number}
                   </DialogTitle>
                   <DialogDescription>
-                    Generated on {new Date(invoice.created_at).toLocaleDateString()}
+                    Generated on{" "}
+                    {new Date(invoice.created_at).toLocaleDateString()}
                   </DialogDescription>
                 </div>
-                <Badge variant="outline" className={`px-3 py-1 text-sm ${getStatusColor(invoice.status)}`}>
+                <Badge
+                  variant="outline"
+                  className={`px-3 py-1 text-sm ${getStatusColor(invoice.status)}`}
+                >
                   {invoice.status.toUpperCase()}
                 </Badge>
               </div>
@@ -105,51 +127,84 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
             <div className="px-8 py-6 overflow-y-auto print:overflow-visible">
               <div className="flex justify-between items-start mb-8 border-b pb-6 print:border-black">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900 mb-1 print:text-black">INVOICE</h2>
-                  <p className="text-gray-500 text-sm print:text-gray-800">#{invoice.invoice_number}</p>
-                  
+                  <h2 className="text-2xl font-bold text-gray-900 mb-1 print:text-black">
+                    INVOICE
+                  </h2>
+                  <p className="text-gray-500 text-sm print:text-gray-800">
+                    #{invoice.invoice_number}
+                  </p>
+
                   <div className="mt-4 hidden print:block">
-                    <Badge variant="outline" className={`px-2 py-0.5 text-xs ${getStatusColor(invoice.status)}`}>
+                    <Badge
+                      variant="outline"
+                      className={`px-2 py-0.5 text-xs ${getStatusColor(invoice.status)}`}
+                    >
                       {invoice.status.toUpperCase()}
                     </Badge>
                   </div>
                 </div>
-                
+
                 <div className="text-right">
                   <div className="flex items-center justify-end gap-2 text-gray-900 font-semibold mb-1 print:text-black">
                     <Building className="h-4 w-4 text-gray-400" />
                     {invoice.courier_provider_name}
                   </div>
                   <div className="text-sm text-gray-500 flex flex-col items-end gap-1 mt-3 print:text-gray-800">
-                    <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> Issue Date: {invoice.issue_date}</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3" /> Issue Date:{" "}
+                      {invoice.issue_date}
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div className="bg-gray-50 rounded-lg p-5 mb-8 border border-gray-100 print:border-black print:bg-white">
-                <h3 className="text-sm font-semibold text-gray-900 mb-4 border-b pb-2 print:text-black">ASSOCIATED ORDER</h3>
+                <h3 className="text-sm font-semibold text-gray-900 mb-4 border-b pb-2 print:text-black">
+                  ASSOCIATED ORDER
+                </h3>
                 <div className="flex items-center justify-between mb-2">
                   <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1 print:text-gray-600">Order ID</p>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-1 print:text-gray-600">
+                      Order ID
+                    </p>
                     <p className="font-medium flex items-center gap-1.5 text-blue-700 print:text-black">
                       <Package className="h-4 w-4" />
                       {invoice.order_number}
                     </p>
+                    <p className="text-xs text-gray-500 mt-2 print:text-gray-600">
+                      Quantity: {invoice.total_quantity}
+                    </p>
                   </div>
                 </div>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6 border-t pt-4 print:border-black">
                   <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-2 print:text-gray-600">Sender Details</p>
-                    <p className="font-medium text-gray-900 print:text-black">{invoice.sender_name}</p>
-                    <p className="text-sm text-gray-600 mt-1 print:text-gray-800">{invoice.sender_address}, {invoice.sender_city}</p>
-                    <p className="text-sm text-gray-600 print:text-gray-800">{invoice.sender_phone}</p>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-2 print:text-gray-600">
+                      Sender Details
+                    </p>
+                    <p className="font-medium text-gray-900 print:text-black">
+                      {invoice.sender_name}
+                    </p>
+                    <p className="text-sm text-gray-600 mt-1 print:text-gray-800">
+                      {invoice.sender_address}, {invoice.sender_city}
+                    </p>
+                    <p className="text-sm text-gray-600 print:text-gray-800">
+                      {invoice.sender_phone}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-2 print:text-gray-600">Receiver Details</p>
-                    <p className="font-medium text-gray-900 print:text-black">{invoice.receiver_name}</p>
-                    <p className="text-sm text-gray-600 mt-1 print:text-gray-800">{invoice.receiver_address}, {invoice.receiver_city}</p>
-                    <p className="text-sm text-gray-600 print:text-gray-800">{invoice.receiver_phone}</p>
+                    <p className="text-xs text-gray-500 uppercase tracking-wider mb-2 print:text-gray-600">
+                      Receiver Details
+                    </p>
+                    <p className="font-medium text-gray-900 print:text-black">
+                      {invoice.receiver_name}
+                    </p>
+                    <p className="text-sm text-gray-600 mt-1 print:text-gray-800">
+                      {invoice.receiver_address}, {invoice.receiver_city}
+                    </p>
+                    <p className="text-sm text-gray-600 print:text-gray-800">
+                      {invoice.receiver_phone}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -158,19 +213,30 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
                 <table className="w-full text-sm print:text-black">
                   <thead>
                     <tr className="border-b border-gray-200">
-                      <th className="text-left font-semibold text-gray-600 py-3 print:text-gray-800">Description</th>
-                      <th className="text-right font-semibold text-gray-600 py-3 print:text-gray-800">Amount</th>
+                      <th className="text-left font-semibold text-gray-600 py-3 print:text-gray-800">
+                        Description
+                      </th>
+                      <th className="text-right font-semibold text-gray-600 py-3 print:text-gray-800">
+                        Amount
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="border-b border-gray-100">
-                      <td className="py-4 text-gray-800">Courier delivery charges for order {invoice.order_number}</td>
-                      <td className="py-4 text-right font-medium text-gray-900">{formatCurrency(invoice.total_amount)}</td>
+                      <td className="py-4 text-gray-800">
+                        Courier delivery charges for order{" "}
+                        {invoice.order_number}
+                      </td>
+                      <td className="py-4 text-right font-medium text-gray-900">
+                        {formatCurrency(invoice.total_amount)}
+                      </td>
                     </tr>
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td className="pt-6 pb-2 text-right font-semibold text-gray-600">Total</td>
+                      <td className="pt-6 pb-2 text-right font-semibold text-gray-600">
+                        Total
+                      </td>
                       <td className="pt-6 pb-2 text-right text-lg font-bold text-gray-900">
                         {formatCurrency(invoice.total_amount)}
                       </td>
@@ -184,7 +250,10 @@ export default function InvoiceDetailModal({ invoiceNumber, open, onClose }: Inv
               <Button variant="outline" onClick={onClose}>
                 Close
               </Button>
-              <Button onClick={handlePrint} className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Button
+                onClick={handlePrint}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
                 <Download className="h-4 w-4 mr-2" />
                 Download PDF / Print
               </Button>
