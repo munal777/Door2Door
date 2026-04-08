@@ -2,7 +2,6 @@ from rest_framework import generics, status, permissions
 from rest_framework.views import APIView
 from django.utils import timezone
 from django.db import transaction
-import threading
 
 from ..models import Order, OrderRequest, OrderRequestCourierResponse, OrderTracking
 from ..serializers import (
@@ -14,7 +13,7 @@ from ..serializers import (
     NearbyOrderRequestActionSerializer,
 )
 from ..services import OrderRequestVisibilityService
-from notifications.services import PushNotificationService
+from notifications.tasks import send_order_accepted_notification
 from myproject.utils import api_response
 from myproject.permissions import HasOrderManagementPermission, IsConsumer
 
@@ -185,16 +184,9 @@ class NearbyOrderRequestActionAPIView(APIView):
 
     @staticmethod
     def _send_order_accepted_push_async(user_id: int, order_number: str):
-        def _target():
-            try:
-                PushNotificationService.send_order_accepted_notification(
-                    user_id=user_id,
-                    order_number=order_number,
-                )
-            except Exception:
-                return
-
-        threading.Thread(target=_target, daemon=True).start()
+        transaction.on_commit(
+            lambda: send_order_accepted_notification.delay(user_id, order_number)
+        )
 
     @transaction.atomic
     def post(self, request, request_number):

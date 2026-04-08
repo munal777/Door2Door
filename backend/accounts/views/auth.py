@@ -94,7 +94,7 @@ class SendOTPView(generics.CreateAPIView):
             email = serializer.validated_data['email']
             otp_code = generate_otp()
             cache.set(f"otp:{email}", otp_code, timeout=300)
-            send_otp_email.enqueue(email, otp_code)
+            send_otp_email.delay(email, otp_code)
 
             return api_response(
                 result={"message": "OTP sent to email"},

@@ -1,4 +1,5 @@
 from django.tasks import task
+from celery import shared_task
 from accounts.services import (
     send_provider_approval_email,
     send_provider_rejection_email,
@@ -9,7 +10,7 @@ from accounts.services import (
 from accounts.models.invitation import ProviderInvitation
 from accounts.models.provider import CourierProvider
 
-@task
+@shared_task(bind=True, max_retries=0)
 def send_approval_email(provider_id, email, password):
     """
     Async task to send approval email to courier provider.
@@ -19,7 +20,7 @@ def send_approval_email(provider_id, email, password):
     return send_provider_approval_email(courier, email, password)
 
 
-@task
+@shared_task(bind=True, max_retries=0)
 def send_rejection_email(provider_id, rejection_reason):
     """
     Async task to send rejection email to courier provider.
@@ -29,14 +30,14 @@ def send_rejection_email(provider_id, rejection_reason):
     return send_provider_rejection_email(courier, rejection_reason)
 
 
-@task
+@shared_task(bind=True, max_retries=0)
 def send_otp_email(email, otp_code):
     """
     Async task to send OTP email for verification.
     """
     return send_otp_email_service(email, otp_code)
 
-@task
+@shared_task(bind=True, max_retries=0)
 def send_invitation_email(invitation_id):
     """
     Async task to send email for invitation.
