@@ -24,6 +24,14 @@ class CourierProvider(models.Model):
         max_length=255,
         help_text=_("Legal company name")
     )
+
+    logo = models.ImageField(
+        upload_to='courier_providers/logos/',
+        blank=True,
+        null=True,
+        help_text=_("Optional courier company logo")
+    )
+
     company_email = models.EmailField(
         unique=True,
         help_text=_("Official company contact email")

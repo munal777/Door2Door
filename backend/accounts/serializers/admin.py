@@ -107,6 +107,7 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
     documents = serializers.SerializerMethodField()
     is_verified = serializers.ReadOnlyField()
     total_riders = serializers.SerializerMethodField()
+    logo_url = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
     updated_at = serializers.SerializerMethodField()
     
@@ -115,6 +116,7 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'name',
+            'logo_url',
             'company_email',
             'company_phone',
             'address_line',
@@ -131,6 +133,14 @@ class CourierProviderDetailSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
+
+    def get_logo_url(self, obj):
+        request = self.context.get('request')
+        if not getattr(obj, 'logo', None):
+            return None
+        if request is None:
+            return obj.logo.url
+        return request.build_absolute_uri(obj.logo.url)
     
     def get_documents(self, obj):
         """Get all documents with their verification status"""
