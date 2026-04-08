@@ -168,6 +168,30 @@ class ManualOrderCreateValidationTests(TestCase):
 		self.assertFalse(serializer.is_valid())
 		self.assertIn("weight", serializer.errors)
 
+	def test_validate_rejects_express_total_weight_above_limit_with_quantity(self):
+		serializer = ManualOrderCreateSerializer(
+			data=self._valid_payload(
+				service_type=Order.ServiceType.EXPRESS,
+				weight="10.00",
+				total_quantity=3,
+			)
+		)
+
+		self.assertFalse(serializer.is_valid())
+		self.assertIn("weight", serializer.errors)
+
+	def test_validate_rejects_standard_total_weight_above_limit_with_quantity(self):
+		serializer = ManualOrderCreateSerializer(
+			data=self._valid_payload(
+				service_type=Order.ServiceType.STANDARD,
+				weight="20.00",
+				total_quantity=3,
+			)
+		)
+
+		self.assertFalse(serializer.is_valid())
+		self.assertIn("weight", serializer.errors)
+
 	def test_validate_rejects_non_positive_weight(self):
 		serializer = ManualOrderCreateSerializer(data=self._valid_payload(weight="0.00"))
 

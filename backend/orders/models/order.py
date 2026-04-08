@@ -122,6 +122,13 @@ class Order(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal('0.01'))]
     )
+    total_quantity = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+        help_text=_(
+            'Total quantity of items inside this parcel (single number used for invoices).'
+        ),
+    )
     length = models.DecimalField(
         max_digits=10,
         decimal_places=2,

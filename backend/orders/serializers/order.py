@@ -35,6 +35,7 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
             # Package Details
             'package_type',
             'weight',
+            'total_quantity',
             'length',
             'width',
             'height',
@@ -45,6 +46,10 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
             'payment_method',
             'payment_status',
         ]
+
+        extra_kwargs = {
+            'total_quantity': {'required': False},
+        }
     
     def validate_weight(self, value):
         """Validate weight based on service type"""
@@ -56,15 +61,17 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
         """Cross-field validation"""
         service_type = data.get('service_type')
         weight = data.get('weight')
+        quantity = data.get('total_quantity') or 1
+        total_weight = weight * quantity
         
         # Validate weight limits based on service type
-        if service_type == 'express' and weight > 25:
+        if service_type == 'express' and total_weight > 25:
             raise serializers.ValidationError({
-                'weight': 'Express delivery cannot exceed 25 kg'
+                'weight': f'Express delivery cannot exceed 25 kg (total: {total_weight} kg with quantity {quantity})'
             })
-        elif service_type == 'standard' and weight > 50:
+        elif service_type == 'standard' and total_weight > 50:
             raise serializers.ValidationError({
-                'weight': 'Standard delivery cannot exceed 50 kg'
+                'weight': f'Standard delivery cannot exceed 50 kg (total: {total_weight} kg with quantity {quantity})'
             })
         
         # Validate sender and receiver are different
@@ -88,6 +95,7 @@ class ManualOrderCreateSerializer(serializers.ModelSerializer):
             price_estimation = PricingEstimationService.estimate_price(
                 package_type=validated_data['package_type'],
                 weight=validated_data['weight'],
+                quantity=validated_data.get('total_quantity', 1),
                 pickup_city=validated_data['sender_city'],
                 pickup_state=validated_data['sender_state'],
                 delivery_city=validated_data['receiver_city'],
@@ -157,6 +165,7 @@ class OrderListSerializer(serializers.ModelSerializer):
             'payment_status_display',
             'total_price',
             'weight',
+            'total_quantity',
             'created_at'
         ]
     
@@ -211,6 +220,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             # Package
             'package_type_display',
             'weight',
+            'total_quantity',
             'length',
             'width',
             'height',

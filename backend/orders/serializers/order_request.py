@@ -35,6 +35,7 @@ class OrderRequestCreateSerializer(serializers.ModelSerializer):
             # Package
             'package_type',
             'weight',
+            'total_quantity',
             'length',
             'width',
             'height',
@@ -43,6 +44,11 @@ class OrderRequestCreateSerializer(serializers.ModelSerializer):
             'service_type',
             'estimated_price',
         ]
+
+        extra_kwargs = {
+            # Backward-compatible with existing clients.
+            'total_quantity': {'required': False},
+        }
 
     def validate_weight(self, value):
         if value <= 0:
@@ -57,9 +63,12 @@ class OrderRequestCreateSerializer(serializers.ModelSerializer):
     def validate(self, data):
         service_type = data.get('service_type')
         weight = data.get('weight')
-        if service_type == OrderRequest.ServiceType.EXPRESS and weight > 25:
+        quantity = data.get('total_quantity') or 1
+        total_weight = weight * quantity
+
+        if service_type == OrderRequest.ServiceType.EXPRESS and total_weight > 25:
             raise serializers.ValidationError({'weight': 'Express delivery cannot exceed 25 kg.'})
-        if service_type == OrderRequest.ServiceType.STANDARD and weight > 50:
+        if service_type == OrderRequest.ServiceType.STANDARD and total_weight > 50:
             raise serializers.ValidationError({'weight': 'Standard delivery cannot exceed 50 kg.'})
         return data
 
@@ -99,6 +108,7 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
             'delivery_city',
             'package_type_display',
             'service_type_display',
+            'total_quantity',
             'estimated_price',
             'order_number',
             'payment_status',
@@ -185,6 +195,7 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
             # Package
             'package_type_display',
             'weight',
+            'total_quantity',
             'length',
             'width',
             'height',
@@ -243,6 +254,7 @@ class NearbyOrderRequestListSerializer(serializers.ModelSerializer):
             'delivery_state',
             'package_type_display',
             'weight',
+            'total_quantity',
             'service_type_display',
             'estimated_price',
             'created_at',
@@ -290,6 +302,7 @@ class NearbyOrderRequestDetailSerializer(serializers.ModelSerializer):
             # Package
             'package_type_display',
             'weight',
+            'total_quantity',
             'length',
             'width',
             'height',

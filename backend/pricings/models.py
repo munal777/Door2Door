@@ -1,7 +1,9 @@
+from decimal import Decimal
+
 from django.db import models
 from django.core.validators import MinValueValidator
-from decimal import Decimal
 from django.utils.translation import gettext_lazy as _
+from django.core.exceptions import ValidationError
 
 
 class WeightSlab(models.Model):
@@ -94,6 +96,7 @@ class ServiceTypePricing(models.Model):
     service_type = models.CharField(
         max_length=20,
         choices=ServiceType.choices,
+        unique=True,
     )
     estimated_delivery_hours = models.IntegerField(
         validators=[MinValueValidator(1)]
@@ -107,6 +110,22 @@ class ServiceTypePricing(models.Model):
     is_active = models.BooleanField(default=True, verbose_name=_('is active'))
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_('created at'))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_('updated at'))
+
+    def clean(self):
+        if self.service_type:
+            qs = ServiceTypePricing.objects.filter(service_type=self.service_type)
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)  # exclude self on update
+            if qs.exists():
+                raise ValidationError({
+                    'service_type': _(
+                        f'A pricing entry for "{self.get_service_type_display()}" already exists.'
+                    )
+                })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.get_service_type_display()} - {self.price_multiplier}x"
