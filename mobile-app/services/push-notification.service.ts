@@ -17,6 +17,13 @@ Notifications.setNotificationHandler({
   }),
 });
 
+function canAttemptPushRegistration(): boolean {
+  if (Platform.OS === "web") return false;
+  if (Platform.OS === "ios") return Device.isDevice;
+  if (Platform.OS === "android") return true;
+  return false;
+}
+
 function normalizePlatform(): "ios" | "android" | "web" | "unknown" {
   if (Platform.OS === "ios") return "ios";
   if (Platform.OS === "android") return "android";
@@ -36,8 +43,28 @@ function extractOrderNumberFromData(data: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function resolveExpoProjectId(): string | null {
+  const projectId =
+    Constants.easConfig?.projectId ??
+    Constants.expoConfig?.extra?.eas?.projectId;
+
+  if (typeof projectId !== "string") {
+    return null;
+  }
+
+  const trimmed = projectId.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function isLikelyExpoPushToken(token: string): boolean {
+  return (
+    /^ExponentPushToken\[[^\]]+\]$/.test(token) ||
+    /^ExpoPushToken\[[^\]]+\]$/.test(token)
+  );
+}
+
 async function getExpoToken(): Promise<string | null> {
-  if (!Device.isDevice) {
+  if (!canAttemptPushRegistration()) {
     return null;
   }
 
@@ -62,13 +89,15 @@ async function getExpoToken(): Promise<string | null> {
     });
   }
 
-  const projectId =
-    Constants.expoConfig?.extra?.eas?.projectId ??
-    Constants.easConfig?.projectId;
+  const projectId = resolveExpoProjectId();
+  if (!projectId) {
+    console.error(
+      "Expo projectId is missing; cannot generate Expo push token. Ensure expo.extra.eas.projectId exists in app.config.",
+    );
+    return null;
+  }
 
-  const tokenResponse = projectId
-    ? await Notifications.getExpoPushTokenAsync({ projectId })
-    : await Notifications.getExpoPushTokenAsync();
+  const tokenResponse = await Notifications.getExpoPushTokenAsync({ projectId });
 
   return tokenResponse.data;
 }
@@ -76,18 +105,32 @@ async function getExpoToken(): Promise<string | null> {
 export const pushNotificationService = {
   async registerDeviceToken(): Promise<void> {
     try {
-      if (!Device.isDevice) {
-        console.warn("Push token skipped: requires a physical device.");
+      if (!canAttemptPushRegistration()) {
+        console.warn(
+          "Push token skipped: not supported on this device/platform.",
+        );
         return;
+      }
+
+      if (!Device.isDevice && Platform.OS === "android") {
+        console.warn(
+          "Push token: running on Android emulator; push delivery may not work.",
+        );
       }
 
       const token = await getExpoToken();
       if (!token) {
-        console.warn("Push token skipped: notification permission not granted.");
+        console.warn(
+          "Push token unavailable; check notification permission and Expo projectId configuration.",
+        );
         return;
       }
 
-      // Always refresh backend registration so previously deactivated tokens reactivate.
+      if (!isLikelyExpoPushToken(token)) {
+        console.error("Push token format is invalid:", token);
+        return;
+      }
+
       const cachedToken = await storage.getPushToken();
       if (cachedToken === token) {
         console.log("Push token unchanged, refreshing backend registration.");
@@ -96,8 +139,8 @@ export const pushNotificationService = {
       const response = await apiClient.post(
         API_CONFIG.ENDPOINTS.REGISTER_PUSH_TOKEN,
         {
-        token,
-        platform: normalizePlatform(),
+          token,
+          platform: normalizePlatform(),
         },
       );
 
@@ -109,7 +152,6 @@ export const pushNotificationService = {
         return;
       }
 
-      // Cache the token after successful registration
       await storage.setPushToken(token);
       console.log("Push token registered successfully.");
     } catch (error) {
@@ -131,12 +173,10 @@ export const pushNotificationService = {
         return;
       }
 
-      // Clear the cached token after successful unregistration
       await storage.removePushToken();
       console.log("Push token unregistered successfully.");
     } catch (error) {
       console.error("Push token unregistration failed:", error);
-      // Still clear the local cache even if API fails
       await storage.removePushToken();
     }
   },
