@@ -1,19 +1,16 @@
 import type { RouteObject } from "react-router-dom";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import Home from "@/pages/Home";
-import NotFound from "@/pages/NotFound";
-import { OrderTrackingPage } from "@/pages/OrderTrackingPage";
-import { QRTrackingPage } from "@/pages/QRTrackingPage";
-import About from "@/pages/About";
-import Services from "@/pages/Services";
+import Home from "@/modules/public-site/home/pages/HomePage";
+import NotFound from "@/modules/public-site/errors/pages/NotFoundPage";
+import { OrderTrackingPage } from "@/modules/public-site/tracking/pages/OrderTrackingPage";
+import { QRTrackingPage } from "@/modules/public-site/tracking/pages/QRTrackingPage";
+import About from "@/modules/public-site/about/pages/AboutPage";
+import Services from "@/modules/public-site/services/pages/ServicesPage";
 
-// System Admin Pages
-import SystemAdminLogin from "@/pages/system-admin/Login";
-
-// Courier Pages
-import CourierLogin from "@/pages/courier/Login";
-import CourierRegistration from "@/pages/courier/Registration";
+import SystemAdminLogin from "@/modules/platform-admin/auth/pages/LoginPage";
+import CourierLogin from "@/modules/courier-crm/auth/pages/LoginPage";
+import CourierRegistration from "@/modules/courier-crm/auth/pages/RegistrationPage";
 
 function GuestGuard() {
   const { isAuthenticated, user, isLoading } = useAuth();

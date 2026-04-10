@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate, Outlet } from "react-router-dom";
-import AdminSidebar from "@/components/admin/AdminSidebar";
 import { useAuth } from "@/hooks/useAuth";
+import CRMLayout from "@/layouts/CRMLayout";
+import { adminNavigation } from "../modules/platform-admin/navigation";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -26,14 +27,14 @@ export default function AdminLayout() {
   }, [navigate, isAuthenticated, user, logout]);
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      {/* Sidebar */}
-      <AdminSidebar />
-
-      {/* Main Content */}
-      <div className="flex-1 overflow-auto">
-        <Outlet />
-      </div>
-    </div>
+    <CRMLayout
+      portalTitle="Platform Admin"
+      portalSubtitle="Door2Door"
+      groups={adminNavigation}
+      user={user}
+      onLogout={logout}
+    >
+      <Outlet />
+    </CRMLayout>
   );
 }

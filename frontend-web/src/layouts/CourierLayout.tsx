@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate, Outlet } from "react-router-dom";
-import CourierSidebar from "@/components/courier/CourierSidebar";
 import { useAuth } from "@/hooks/useAuth";
+import CRMLayout from "@/layouts/CRMLayout";
+import { courierNavigation } from "../modules/courier-crm/navigation";
 
 export default function CourierLayout() {
   const navigate = useNavigate();
@@ -28,14 +29,14 @@ export default function CourierLayout() {
   }
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      {/* Sidebar */}
-      <CourierSidebar />
-
-      {/* Main Content */}
-      <div className="flex-1 overflow-auto p-6 md:p-8">
-        <Outlet />
-      </div>
-    </div>
+    <CRMLayout
+      portalTitle="Courier CRM"
+      portalSubtitle="Door2Door"
+      groups={courierNavigation}
+      user={user}
+      onLogout={logout}
+    >
+      <Outlet />
+    </CRMLayout>
   );
 }

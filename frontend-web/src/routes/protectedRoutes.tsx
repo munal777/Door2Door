@@ -4,35 +4,34 @@ import { useAuth } from "@/hooks/useAuth";
 import AdminLayout from "@/layouts/AdminLayout";
 import CourierLayout from "@/layouts/CourierLayout";
 
-// System Admin Pages
-import AdminDashboard from "@/pages/system-admin/Dashboard";
-import AdminSettings from "@/pages/system-admin/Settings";
-import CourierProviders from "@/pages/system-admin/CourierProviders";
-import CourierProviderDetail from "@/pages/system-admin/CourierProviderDetail";
-import CourierRiders from "@/pages/system-admin/CourierRiders";
-import CourierRiderDetail from "@/pages/system-admin/CourierRiderDetail";
-import PricingManagement from "@/pages/system-admin/PricingManagement";
-import WeightSlabForm from "@/pages/system-admin/WeightSlabForm";
-import ServiceTypeForm from "@/pages/system-admin/ServiceTypeForm";
-import LocationPricingForm from "@/pages/system-admin/LocationPricingForm";
+import AdminDashboard from "@/modules/platform-admin/dashboard/pages/DashboardPage";
+import AdminSettings from "@/modules/platform-admin/settings/pages/SettingsPage";
+import CourierProviders from "@/modules/platform-admin/users/pages/CourierProvidersPage";
+import CourierProviderDetail from "@/modules/platform-admin/users/pages/CourierProviderDetailPage";
+import CourierRiders from "@/modules/platform-admin/users/pages/CourierRidersPage";
+import CourierRiderDetail from "@/modules/platform-admin/users/pages/CourierRiderDetailPage";
+import PricingManagement from "@/modules/platform-admin/pricing/pages/PricingManagementPage";
+import WeightSlabForm from "@/modules/platform-admin/pricing/pages/WeightSlabFormPage";
+import ServiceTypeForm from "@/modules/platform-admin/pricing/pages/ServiceTypeFormPage";
+import LocationPricingForm from "@/modules/platform-admin/pricing/pages/LocationPricingFormPage";
 
-// Courier Pages
-import CourierDashboard from "@/pages/courier/CourierDashboard";
-import OrdersPage from "@/pages/courier/OrdersPage";
-import OnlineOrderRequestsPage from "@/pages/courier/OnlineOrderRequestsPage";
-import RiderManagementPage from "@/pages/courier/RiderManagementPage";
-import CourierRiderDetailPage from "@/pages/courier/CourierRiderDetailPage";
-import InvitationsPage from "@/pages/courier/InvitationsPage";
-import { ShippingBatchesPage } from "@/pages/courier/ShippingBatchesPage";
-import { ShippingBatchDetailPage } from "@/pages/courier/ShippingBatchDetailPage";
-import { SelectOrdersPage } from "@/pages/courier/SelectOrdersPage";
-import BillingPage from "@/pages/courier/BillingPage";
+import CourierDashboard from "@/modules/courier-crm/dashboard/pages/DashboardPage";
+import OnlineOrderRequestsPage from "@/modules/courier-crm/requests/pages/OnlineOrderRequestsPage";
+import CourierRiderDetailPage from "@/modules/courier-crm/users/pages/CourierRiderDetailPage";
+import InvitationsPage from "@/modules/courier-crm/invitations/pages/InvitationsPage";
+import { ShippingBatchesPage } from "@/modules/courier-crm/shipments/pages/ShipmentListPage";
+import { ShippingBatchDetailPage } from "@/modules/courier-crm/shipments/pages/ShippingBatchDetailPage";
+import { SelectOrdersPage } from "@/modules/courier-crm/shipments/pages/SelectOrdersPage";
+import BillingPage from "@/modules/courier-crm/billing/pages/BillingPage";
+import ShipmentsStatsPage from "@/modules/courier-crm/shipments/pages/TrackingPage";
+import OrderListPage from "@/modules/courier-crm/orders/pages/OrderListPage";
+import CreateOrderPage from "@/modules/courier-crm/orders/pages/CreateOrderPage";
+import UsersPage from "@/modules/courier-crm/users/pages/UsersPage";
+import SettingsPage from "@/modules/courier-crm/settings/pages/SettingsPage";
 
-// Courier Analytics Pages
-import OrderStatsPage from "@/pages/courier/OrderStatsPage";
-import RevenueStatsPage from "@/pages/courier/RevenueStatsPage";
-import ShipmentsStatsPage from "@/pages/courier/ShipmentsStatsPage";
-import PerformanceStatsPage from "@/pages/courier/PerformanceStatsPage";
+import OrderStatsPage from "@/modules/courier-crm/analytics/pages/OrderStatsPage";
+import RevenueStatsPage from "@/modules/courier-crm/analytics/pages/RevenueStatsPage";
+import PerformanceStatsPage from "@/modules/courier-crm/analytics/pages/PerformanceStatsPage";
 
 function ProtectedGuard() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -90,7 +89,11 @@ export const protectedRoutes: RouteObject[] = [
           },
           {
             path: "orders",
-            element: <OrdersPage />,
+            element: <OrderListPage />,
+          },
+          {
+            path: "orders/create",
+            element: <CreateOrderPage />,
           },
           {
             path: "order-requests",
@@ -98,11 +101,15 @@ export const protectedRoutes: RouteObject[] = [
           },
           {
             path: "riders",
-            element: <RiderManagementPage />,
+            element: <UsersPage />,
           },
           {
             path: "riders/:riderId",
             element: <CourierRiderDetailPage />,
+          },
+          {
+            path: "users",
+            element: <UsersPage />,
           },
           {
             path: "invitations",
@@ -117,12 +124,28 @@ export const protectedRoutes: RouteObject[] = [
             element: <ShippingBatchDetailPage />,
           },
           {
+            path: "shipments",
+            element: <ShippingBatchesPage />,
+          },
+          {
+            path: "shipments/:batchNumber",
+            element: <ShippingBatchDetailPage />,
+          },
+          {
+            path: "shipments/tracking",
+            element: <ShipmentsStatsPage />,
+          },
+          {
             path: "orders/select",
             element: <SelectOrdersPage />,
           },
           {
             path: "billing",
             element: <BillingPage />,
+          },
+          {
+            path: "settings",
+            element: <SettingsPage />,
           },
         ],
       },
