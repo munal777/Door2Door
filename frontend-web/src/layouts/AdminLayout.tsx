@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import CRMLayout from "@/layouts/CRMLayout";
-import { adminNavigation } from "../modules/platform-admin/navigation";
+import { adminNavigation } from "@/modules/platform-admin/navigation";
 
 export default function AdminLayout() {
   const navigate = useNavigate();

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import CRMLayout from "@/layouts/CRMLayout";
-import { courierNavigation } from "../modules/courier-crm/navigation";
+import { courierNavigation } from "@/modules/courier-crm/navigation";
 
 export default function CourierLayout() {
   const navigate = useNavigate();
