@@ -24,7 +24,7 @@ export default function CreateOrderPage() {
         showCreate={false}
       />
 
-      <div className="rounded-2xl border border-border bg-card p-2 shadow-sm">
+      <div className="mt-4">
         <CreateOrderForm onSuccess={() => navigate("/courier/orders")} />
       </div>
     </div>

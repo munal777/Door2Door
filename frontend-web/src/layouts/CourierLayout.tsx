@@ -31,7 +31,6 @@ export default function CourierLayout() {
   return (
     <CRMLayout
       portalTitle="Courier CRM"
-      portalSubtitle="Door2Door"
       groups={courierNavigation}
       user={user}
       onLogout={logout}

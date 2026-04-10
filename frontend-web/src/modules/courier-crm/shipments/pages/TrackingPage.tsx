@@ -74,7 +74,7 @@ export default function ShipmentsStatsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Buckets</CardTitle>
-            <Archive className="h-4 w-4 text-blue-500" />
+            <Archive className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -148,8 +148,8 @@ export default function ShipmentsStatsPage() {
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-blue-100 rounded-lg">
-                      <Truck className="h-6 w-6 text-blue-600" />
+                    <div className="p-3 bg-secondary rounded-lg">
+                      <Truck className="h-6 w-6 text-primary" />
                     </div>
                     <div>
                       <p className="font-semibold">{bucket.bucket_number}</p>
@@ -216,7 +216,7 @@ export default function ShipmentsStatsPage() {
                   </span>
                   <div className="flex items-center gap-3">
                     <div>
-                      <MapPin className="h-4 w-4 text-blue-500" />
+                      <MapPin className="h-4 w-4 text-primary" />
                     </div>
                     <div>
                       <p className="font-medium">{route.from_city}</p>

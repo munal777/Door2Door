@@ -133,6 +133,9 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
     return daysUntilExpiry <= 3 && daysUntilExpiry > 0;
   };
 
+  const fieldControlClass =
+    "border-border/70 bg-background shadow-sm focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+
   if (error) {
     return (
       <div className="text-center py-10">
@@ -148,31 +151,33 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
     <>
       <div className="space-y-6">
         {/* Filters */}
-        <div className="flex justify-between items-center">
-          <Select
-            value={filters.status || "all"}
-            onValueChange={(value) =>
-              setFilters({
-                status:
-                  value === "all" ? undefined : (value as InvitationStatus),
-              })
-            }
-          >
-            <SelectTrigger className="w-56">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Invitations</SelectItem>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="accepted">Accepted</SelectItem>
-              <SelectItem value="expired">Expired</SelectItem>
-              <SelectItem value="revoked">Revoked</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Button onClick={fetchInvitations} variant="outline" size="sm">
-            Refresh
-          </Button>
+        <div className="rounded-lg border border-border/60 bg-card/60 p-4">
+          <div className="max-w-xs space-y-2">
+            <p className="text-sm font-medium">Status</p>
+            <Select
+              value={filters.status || "all"}
+              onValueChange={(value) =>
+                setFilters({
+                  status:
+                    value === "all" ? undefined : (value as InvitationStatus),
+                })
+              }
+            >
+              <SelectTrigger className={`w-full ${fieldControlClass}`}>
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent className="border-border/70">
+                <SelectItem value="all">All Invitations</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="accepted">Accepted</SelectItem>
+                <SelectItem value="expired">Expired</SelectItem>
+                <SelectItem value="revoked">Revoked</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Narrow down invitations by current status.
+            </p>
+          </div>
         </div>
 
         {/* Table */}
@@ -181,12 +186,23 @@ export default function InvitationList({ onRefresh }: InvitationListProps) {
             <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
           </div>
         ) : invitations.length === 0 ? (
-          <div className="text-center py-10 text-gray-500">
-            <Mail className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p>No invitations found</p>
+          <div className="rounded-lg border border-dashed border-border/70 bg-muted/20 px-6 py-12 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-border/70 bg-background">
+              <Mail className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <p className="text-base font-medium text-foreground">
+              {filters.status
+                ? "No invitations match this status"
+                : "No invitations yet"}
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+              {filters.status
+                ? "Try another filter or switch to All Invitations to view everything."
+                : "Sent invitations will appear here so you can track status and expiry details."}
+            </p>
           </div>
         ) : (
-          <div className="rounded-lg border shadow-sm bg-white">
+          <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow>

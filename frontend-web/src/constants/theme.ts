@@ -1,28 +1,28 @@
 /**
  * Door2Door Web App Theme
- * Colors aligned with mobile app's indigo/purple brand theme
+ * Colors aligned with the web app white + orange brand theme
  */
 
-// Door2Door Brand Colors - Indigo/Purple Theme (matching mobile app)
+// Door2Door Brand Colors - White + Orange Theme
 export const colors = {
   // Base colors
   text: '#252525',
   background: '#FFFFFF',
   
-  // Primary brand color - Indigo-600
-  primary: '#4F46E5',
-  primaryHover: '#4338CA', // Indigo-700
-  primaryLight: '#818CF8', // Indigo-400
+  // Primary brand color - Orange
+  primary: '#F57C20',
+  primaryHover: '#D9681B',
+  primaryLight: '#FF9A52',
   primaryForeground: '#FFFFFF',
   
-  // Secondary - Indigo shades
-  secondary: '#F5F3FF', // Indigo-50
-  secondaryHover: '#EDE9FE', // Indigo-100
+  // Secondary - soft orange tint
+  secondary: '#FFF4EC',
+  secondaryHover: '#FFEADB',
   secondaryForeground: '#374151',
   
   // Accent
-  accent: '#F5F3FF',
-  accentForeground: '#4F46E5',
+  accent: '#FFF4EC',
+  accentForeground: '#F57C20',
   
   // Muted/Gray
   muted: '#F9FAFB', // Gray-50
@@ -43,7 +43,7 @@ export const colors = {
   border: '#E5E7EB', // Gray-200
   borderDark: '#D1D5DB', // Gray-300
   input: '#E5E7EB',
-  inputFocus: '#4F46E5',
+  inputFocus: '#F57C20',
   
   // Card
   card: '#FFFFFF',
@@ -52,12 +52,12 @@ export const colors = {
   
   // Table
   tableHeader: '#F9FAFB',
-  tableRowHover: '#F5F3FF',
+  tableRowHover: '#FFF4EC',
   
   // Sidebar
-  sidebarBg: '#FAFAFA',
-  sidebarActive: '#4F46E5',
-  sidebarHover: '#F5F3FF',
+  sidebarBg: '#FFFFFF',
+  sidebarActive: '#F57C20',
+  sidebarHover: '#FFF4EC',
 };
 
 export const spacing = {

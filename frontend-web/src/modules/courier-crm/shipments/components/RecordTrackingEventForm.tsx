@@ -93,16 +93,16 @@ export const RecordTrackingEventForm: React.FC<
   return (
     <div className="fixed inset-0 bg-gray-900 bg-opacity-40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
-        <div className="sticky top-0 bg-gradient-to-r from-indigo-600 to-indigo-700 px-6 py-5 flex justify-between items-center">
+        <div className="sticky top-0 bg-primary px-6 py-5 flex justify-between items-center">
           <div>
             <h2 className="text-2xl font-bold text-white">
               Record Tracking Event
             </h2>
-            <p className="text-indigo-100 text-sm mt-1 font-mono">
+            <p className="text-primary-foreground/80 text-sm mt-1 font-mono">
               {bucketNumber}
             </p>
             {currentLocation && (
-              <p className="text-sm text-indigo-100 mt-1 flex items-center gap-1">
+              <p className="text-sm text-primary-foreground/80 mt-1 flex items-center gap-1">
                 <MapPin size={14} />
                 Current: {currentLocation}
               </p>
@@ -132,7 +132,7 @@ export const RecordTrackingEventForm: React.FC<
             )}
 
             {/* Scan Action */}
-            <div className="bg-indigo-50 rounded-lg p-5 space-y-3">
+            <div className="bg-secondary rounded-lg p-5 space-y-3">
               <label className="block text-sm font-semibold text-gray-800">
                 Tracking Event Type <span className="text-red-500">*</span>
               </label>
@@ -143,8 +143,8 @@ export const RecordTrackingEventForm: React.FC<
                     key={action.value}
                     className={`flex items-start p-4 border-2 rounded-lg cursor-pointer transition-all ${
                       formData.action === action.value
-                        ? "border-indigo-600 bg-indigo-100 shadow-md"
-                        : "border-gray-300 bg-white hover:border-indigo-300 hover:bg-indigo-50"
+                        ? "border-primary bg-secondary shadow-sm"
+                        : "border-gray-300 bg-white hover:border-primary/40 hover:bg-secondary"
                     }`}
                   >
                     <input
@@ -153,7 +153,7 @@ export const RecordTrackingEventForm: React.FC<
                       value={action.value}
                       checked={formData.action === action.value}
                       onChange={(e) => handleChange("action", e.target.value)}
-                      className="mt-1 w-4 h-4 text-indigo-600"
+                      className="mt-1 w-4 h-4 text-primary"
                     />
                     <div className="ml-3 flex-1">
                       <div className="font-semibold text-gray-900">
@@ -169,9 +169,9 @@ export const RecordTrackingEventForm: React.FC<
             </div>
 
             {/* Location City */}
-            <div className="bg-green-50 rounded-lg p-5">
+            <div className="bg-card rounded-lg border border-border p-5">
               <label className="text-sm font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                <MapPin className="text-green-600" size={18} />
+                <MapPin className="text-primary" size={18} />
                 Location City <span className="text-red-500">*</span>
               </label>
               <input
@@ -179,7 +179,7 @@ export const RecordTrackingEventForm: React.FC<
                 value={formData.location_city}
                 onChange={(e) => handleChange("location_city", e.target.value)}
                 required
-                className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/60 transition-colors"
                 placeholder="e.g., Kathmandu"
               />
               <p className="text-sm text-gray-600 mt-2">
@@ -189,7 +189,7 @@ export const RecordTrackingEventForm: React.FC<
 
             {/* Stop Selection (for partial unload) */}
             {showStopSelection && (
-              <div className="bg-orange-50 rounded-lg p-5">
+              <div className="bg-secondary rounded-lg p-5">
                 <label className="block text-sm font-semibold text-gray-800 mb-2">
                   Select Stop <span className="text-red-500">*</span>
                 </label>
@@ -202,7 +202,7 @@ export const RecordTrackingEventForm: React.FC<
                     )
                   }
                   required={formData.action === "partial_unload"}
-                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/60 transition-colors"
                 >
                   <option value="">Select a stop...</option>
                   {stops.map((stop) => (
@@ -218,11 +218,11 @@ export const RecordTrackingEventForm: React.FC<
             )}
 
             {/* Information Box */}
-            <div className="bg-blue-50 border-l-4 border-blue-500 rounded-lg p-4">
-              <h4 className="text-sm font-bold text-blue-900 mb-2 flex items-center gap-2">
+            <div className="bg-secondary border-l-4 border-primary rounded-lg p-4">
+              <h4 className="text-sm font-bold text-foreground mb-2 flex items-center gap-2">
                 <span className="text-lg">💡</span> What happens next:
               </h4>
-              <p className="text-sm text-blue-800">
+              <p className="text-sm text-foreground/80">
                 {selectedAction?.value === "departed_origin" &&
                   'All orders in this bucket will be marked as "In Transit" with a customer notification.'}
                 {selectedAction?.value === "arrived_transit" &&
@@ -242,14 +242,14 @@ export const RecordTrackingEventForm: React.FC<
                 type="button"
                 onClick={onCancel}
                 disabled={loading}
-                className="px-8 py-3 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 font-medium transition-all"
+                className="px-8 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 font-medium transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading || success !== null}
-                className="px-8 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-lg hover:from-indigo-700 hover:to-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-xl transition-all font-medium"
+                className="px-8 py-3 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
               >
                 {loading ? (
                   <span className="flex items-center gap-2">

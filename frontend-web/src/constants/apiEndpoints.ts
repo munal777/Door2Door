@@ -50,7 +50,7 @@ export const API_ENDPOINTS = {
   // Orders endpoints
   ORDERS: {
     MANUAL: {
-      CREATE: '/orders/',
+      CREATE: '/orders/manual/',
       LIST: '/orders/list/',
       DETAIL: (orderNumber: string) => `/orders/${orderNumber}/`,
     },

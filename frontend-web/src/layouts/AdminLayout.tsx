@@ -29,7 +29,6 @@ export default function AdminLayout() {
   return (
     <CRMLayout
       portalTitle="Platform Admin"
-      portalSubtitle="Door2Door"
       groups={adminNavigation}
       user={user}
       onLogout={logout}

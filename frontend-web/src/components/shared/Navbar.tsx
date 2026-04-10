@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Menu, Package, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import BrandLogo from "@/components/shared/BrandLogo";
 
 export default function Navbar() {
   const location = useLocation();
@@ -18,13 +19,8 @@ export default function Navbar() {
     <nav className="fixed left-0 right-0 top-0 z-50 border-b border-border/80 bg-white/85 backdrop-blur-md">
       <div className="mx-auto max-w-7xl px-4 py-4 md:px-6">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Package className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-foreground md:text-xl">
-              Door2Door
-            </span>
+          <Link to="/" className="flex items-center">
+            <BrandLogo className="h-9 md:h-10" />
           </Link>
 
           <div className="hidden items-center gap-7 md:flex">

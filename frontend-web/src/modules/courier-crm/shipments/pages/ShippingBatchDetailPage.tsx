@@ -7,7 +7,7 @@ import {
   Package,
   Clock,
   User,
-  Lock,
+  Ban,
   AlertTriangle,
 } from "lucide-react";
 import { bucketService } from "@/services/bucketService";
@@ -207,9 +207,10 @@ export const ShippingBatchDetailPage: React.FC = () => {
                     display: "flex",
                     alignItems: "center",
                     gap: "0.5rem",
+                    transition: "border-color 0.2s, background-color 0.2s",
                   }}
                 >
-                  <Lock size={18} />
+                  <Ban size={18} />
                   Close Batch
                 </button>
               )}
@@ -654,7 +655,7 @@ export const ShippingBatchDetailPage: React.FC = () => {
             <AlertDialogAction
               onClick={handleCloseBatch}
               disabled={isClosing}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+              className="bg-primary hover:bg-primary/90 focus:ring-primary"
             >
               {isClosing ? "Closing..." : "Yes, Close Batch"}
             </AlertDialogAction>

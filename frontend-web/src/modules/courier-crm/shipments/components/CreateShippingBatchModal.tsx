@@ -230,7 +230,7 @@ export const CreateShippingBatchModal: React.FC<
                     key={index}
                     className="flex items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-md"
                   >
-                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white text-xs font-semibold shrink-0">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-semibold shrink-0">
                       {stop.stopOrder}
                     </div>
                     <div className="flex-1 text-sm font-medium text-gray-900">

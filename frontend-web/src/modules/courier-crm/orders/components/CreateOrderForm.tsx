@@ -170,8 +170,15 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
     }
   };
 
+  const fieldInputClass =
+    "h-9 border-border/70 bg-background text-sm shadow-sm focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/15";
+  const fieldSelectClass =
+    "h-9 border-border/70 bg-background shadow-sm focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+  const fieldTextareaClass =
+    "min-h-15 resize-none border-border/70 bg-background text-sm shadow-sm focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/15";
+
   return (
-    <Card className="shadow-sm">
+    <Card className="border-border/70 shadow-sm">
       <CardHeader className="pb-4">
         <CardTitle className="text-xl">Quick Order Entry</CardTitle>
         <CardDescription>
@@ -198,7 +205,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Service Type & Payment - Top Row */}
+          {/* Service Type & Payment Type - Top Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-4 border-b">
             <div className="space-y-1.5">
               <Label htmlFor="service_type" className="text-sm font-medium">
@@ -210,10 +217,10 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   handleSelectChange("service_type", value)
                 }
               >
-                <SelectTrigger className="h-9">
+                <SelectTrigger className={fieldSelectClass}>
                   <SelectValue placeholder="Select service" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="border-border/70">
                   <SelectItem value="standard">Standard Delivery</SelectItem>
                   <SelectItem value="express">Express Delivery</SelectItem>
                 </SelectContent>
@@ -221,7 +228,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="payment_method" className="text-sm font-medium">
-                Payment Method *
+                Payment Type *
               </Label>
               <Select
                 value={formData.payment_method}
@@ -229,10 +236,10 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   handleSelectChange("payment_method", value)
                 }
               >
-                <SelectTrigger className="h-9">
+                <SelectTrigger className={fieldSelectClass}>
                   <SelectValue placeholder="Select payment" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="border-border/70">
                   <SelectItem value="cod">Cash on Delivery</SelectItem>
                   <SelectItem value="esewa">eSewa</SelectItem>
                 </SelectContent>
@@ -243,12 +250,12 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
           {/* Sender & Receiver - Two Columns */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Sender Information */}
-            <div className="space-y-3 p-4 bg-blue-50/50 rounded-lg border border-blue-100">
+            <div className="space-y-3 p-4 rounded-lg border border-border/60 bg-muted/20">
               <div className="flex items-center gap-2 mb-2">
                 <div className="p-1.5 bg-blue-500 rounded">
                   <User className="h-3.5 w-3.5 text-white" />
                 </div>
-                <h3 className="text-sm font-semibold text-gray-900">
+                <h3 className="text-sm font-semibold text-foreground">
                   Sender Details
                 </h3>
               </div>
@@ -264,7 +271,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                     value={formData.sender_name}
                     onChange={handleInputChange}
                     required
-                    className="h-9 text-sm"
+                    className={fieldInputClass}
                     placeholder="Full name"
                   />
                 </div>
@@ -278,7 +285,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                     value={formData.sender_phone}
                     onChange={handleInputChange}
                     required
-                    className="h-9 text-sm"
+                    className={fieldInputClass}
                     placeholder="Contact number"
                   />
                 </div>
@@ -294,7 +301,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   type="email"
                   value={formData.sender_email}
                   onChange={handleInputChange}
-                  className="h-9 text-sm"
+                  className={fieldInputClass}
                   placeholder="email@example.com"
                 />
               </div>
@@ -309,7 +316,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   value={formData.sender_address}
                   onChange={handleInputChange}
                   required
-                  className="text-sm min-h-15 resize-none"
+                  className={fieldTextareaClass}
                   placeholder="Street address"
                 />
               </div>
@@ -322,18 +329,18 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   onLocationSelect={handleSenderLocationSelect}
                   placeholder="City name (e.g., Kathmandu)"
                   required
-                  className="text-xs"
+                  inputClassName={fieldInputClass}
                 />
               </div>
             </div>
 
             {/* Receiver Information */}
-            <div className="space-y-3 p-4 bg-green-50/50 rounded-lg border border-green-100">
+            <div className="space-y-3 p-4 rounded-lg border border-border/60 bg-muted/20">
               <div className="flex items-center gap-2 mb-2">
                 <div className="p-1.5 bg-green-500 rounded">
                   <MapPin className="h-3.5 w-3.5 text-white" />
                 </div>
-                <h3 className="text-sm font-semibold text-gray-900">
+                <h3 className="text-sm font-semibold text-foreground">
                   Receiver Details
                 </h3>
               </div>
@@ -349,7 +356,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                     value={formData.receiver_name}
                     onChange={handleInputChange}
                     required
-                    className="h-9 text-sm"
+                    className={fieldInputClass}
                     placeholder="Full name"
                   />
                 </div>
@@ -363,7 +370,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                     value={formData.receiver_phone}
                     onChange={handleInputChange}
                     required
-                    className="h-9 text-sm"
+                    className={fieldInputClass}
                     placeholder="Contact number"
                   />
                 </div>
@@ -379,7 +386,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   type="email"
                   value={formData.receiver_email}
                   onChange={handleInputChange}
-                  className="h-9 text-sm"
+                  className={fieldInputClass}
                   placeholder="email@example.com"
                 />
               </div>
@@ -394,7 +401,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   value={formData.receiver_address}
                   onChange={handleInputChange}
                   required
-                  className="text-sm min-h-15 resize-none"
+                  className={fieldTextareaClass}
                   placeholder="Street address"
                 />
               </div>
@@ -407,24 +414,24 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   onLocationSelect={handleReceiverLocationSelect}
                   placeholder="City name (e.g., Pokhara)"
                   required
-                  className="text-xs"
+                  inputClassName={fieldInputClass}
                 />
               </div>
             </div>
           </div>
 
           {/* Package Information - Compact Grid */}
-          <div className="space-y-3 p-4 bg-amber-50/50 rounded-lg border border-amber-100">
+          <div className="space-y-3 p-4 rounded-lg border border-border/60 bg-muted/20">
             <div className="flex items-center gap-2 mb-2">
               <div className="p-1.5 bg-amber-500 rounded">
                 <Package className="h-3.5 w-3.5 text-white" />
               </div>
-              <h3 className="text-sm font-semibold text-gray-900">
+              <h3 className="text-sm font-semibold text-foreground">
                 Package Details
               </h3>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="package_type" className="text-xs">
                   Type *
@@ -435,10 +442,10 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                     handleSelectChange("package_type", value)
                   }
                 >
-                  <SelectTrigger className="h-9 text-sm">
+                  <SelectTrigger className={`${fieldSelectClass} text-sm`}>
                     <SelectValue placeholder="Type" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="border-border/70">
                     <SelectItem value="document">Document</SelectItem>
                     <SelectItem value="package">Package</SelectItem>
                   </SelectContent>
@@ -458,7 +465,7 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   value={formData.weight}
                   onChange={handleInputChange}
                   required
-                  className="h-9 text-sm"
+                  className={fieldInputClass}
                   placeholder="0.00"
                 />
               </div>
@@ -476,76 +483,87 @@ export default function CreateOrderForm({ onSuccess }: CreateOrderFormProps) {
                   value={formData.total_quantity}
                   onChange={handleInputChange}
                   required
-                  className="h-9 text-sm"
+                  className={fieldInputClass}
                   placeholder="1"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="length" className="text-xs">
-                  Length (cm)
-                </Label>
-                <Input
-                  id="length"
-                  name="length"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.length || ""}
-                  onChange={handleInputChange}
-                  className="h-9 text-sm"
-                  placeholder="Optional"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="width" className="text-xs">
-                  Width (cm)
-                </Label>
-                <Input
-                  id="width"
-                  name="width"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.width || ""}
-                  onChange={handleInputChange}
-                  className="h-9 text-sm"
-                  placeholder="Optional"
-                />
+            <div className="space-y-3 rounded-md border border-dashed border-border/60 bg-background/70 p-3">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Optional Details
+                </h4>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Add dimensions and description only when needed.
+                </p>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="height" className="text-xs">
-                  Height (cm)
-                </Label>
-                <Input
-                  id="height"
-                  name="height"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.height || ""}
-                  onChange={handleInputChange}
-                  className="h-9 text-sm"
-                  placeholder="Optional"
-                />
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="length" className="text-xs">
+                    Length (cm)
+                  </Label>
+                  <Input
+                    id="length"
+                    name="length"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.length || ""}
+                    onChange={handleInputChange}
+                    className={fieldInputClass}
+                    placeholder="Optional"
+                  />
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="package_description" className="text-xs">
-                  Description
-                </Label>
-                <Input
-                  id="package_description"
-                  name="package_description"
-                  value={formData.package_description}
-                  onChange={handleInputChange}
-                  className="h-9 text-sm"
-                  placeholder="Package contents"
-                />
+                <div className="space-y-1.5">
+                  <Label htmlFor="width" className="text-xs">
+                    Width (cm)
+                  </Label>
+                  <Input
+                    id="width"
+                    name="width"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.width || ""}
+                    onChange={handleInputChange}
+                    className={fieldInputClass}
+                    placeholder="Optional"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="height" className="text-xs">
+                    Height (cm)
+                  </Label>
+                  <Input
+                    id="height"
+                    name="height"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={formData.height || ""}
+                    onChange={handleInputChange}
+                    className={fieldInputClass}
+                    placeholder="Optional"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="package_description" className="text-xs">
+                    Description
+                  </Label>
+                  <Input
+                    id="package_description"
+                    name="package_description"
+                    value={formData.package_description}
+                    onChange={handleInputChange}
+                    className={fieldInputClass}
+                    placeholder="Optional"
+                  />
+                </div>
               </div>
             </div>
           </div>

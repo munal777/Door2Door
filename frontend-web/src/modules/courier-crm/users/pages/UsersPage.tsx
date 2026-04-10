@@ -38,7 +38,6 @@ import {
   Bike,
   CheckCircle2,
   Loader2,
-  RefreshCw,
   SendHorizontal,
   UserRound,
 } from "lucide-react";
@@ -48,7 +47,6 @@ export default function RiderManagementPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [assigning, setAssigning] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   const [riders, setRiders] = useState<CourierRider[]>([]);
   const [activeAssignments, setActiveAssignments] = useState<
@@ -87,9 +85,7 @@ export default function RiderManagementPage() {
   );
 
   const loadData = async (silent = false) => {
-    if (silent) {
-      setRefreshing(true);
-    } else {
+    if (!silent) {
       setLoading(true);
     }
 
@@ -112,8 +108,9 @@ export default function RiderManagementPage() {
             : "Could not load riders and assignments",
       });
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
@@ -201,17 +198,6 @@ export default function RiderManagementPage() {
             Assign confirmed online orders and monitor active rider deliveries.
           </p>
         </div>
-
-        <Button
-          variant="outline"
-          onClick={() => loadData(true)}
-          disabled={loading || refreshing}
-        >
-          <RefreshCw
-            className={`h-4 w-4 mr-2 ${refreshing ? "animate-spin" : ""}`}
-          />
-          Refresh
-        </Button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">

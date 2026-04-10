@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Package2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import type { User } from "@/types/auth";
+import BrandLogo from "@/components/shared/BrandLogo";
 import type {
   NavigationGroup,
   NavigationItem,
@@ -9,10 +11,31 @@ import type {
 
 interface CrmSidebarProps {
   title: string;
-  subtitle: string;
   groups: NavigationGroup[];
+  user: User | null;
+  onLogout: () => void;
   collapsed: boolean;
   onToggle: () => void;
+}
+
+function getInitials(user: User | null) {
+  if (!user) {
+    return "NA";
+  }
+
+  const first = user.first_name?.charAt(0) ?? "";
+  const last = user.last_name?.charAt(0) ?? "";
+  const initials = `${first}${last}`.trim();
+
+  return initials || "NA";
+}
+
+function formatRole(role: User["user_type"] | undefined) {
+  if (!role) {
+    return "User";
+  }
+
+  return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function isItemActive(pathname: string, item: NavigationItem) {
@@ -30,14 +53,22 @@ function isItemActive(pathname: string, item: NavigationItem) {
 }
 
 export default function CrmSidebar({
-  title,
-  subtitle,
   groups,
+  user,
+  onLogout,
   collapsed,
   onToggle,
 }: CrmSidebarProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const fullName = user
+    ? `${user.first_name || ""} ${user.last_name || ""}`.trim()
+    : "Team Member";
+  const isAdminPortal =
+    user?.user_type === "admin" || user?.user_type === "superadmin";
+  const courierName =
+    !isAdminPortal && fullName !== "Team Member" ? fullName : null;
+  const roleLabel = formatRole(user?.user_type);
 
   const initialExpanded = useMemo(() => {
     const expanded = new Set<string>();
@@ -86,20 +117,31 @@ export default function CrmSidebar({
   return (
     <aside
       className={cn(
-        "relative flex h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300",
+        "relative flex min-h-full shrink-0 self-stretch flex-col overflow-visible border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300",
         collapsed ? "w-20" : "w-72",
       )}
     >
-      <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-5">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-          <Package2 className="h-5 w-5" />
-        </div>
-        {!collapsed && (
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{title}</p>
-            <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
-          </div>
+      <div
+        className={cn(
+          "border-b border-sidebar-border px-3 py-4",
+          collapsed ? "flex justify-center" : "px-4",
         )}
+      >
+        <div
+          className={cn(
+            "flex w-full flex-col gap-1.5",
+            collapsed ? "items-center justify-center" : "items-start",
+          )}
+        >
+          <BrandLogo className={collapsed ? "h-8 w-8" : "h-10"} />
+          {!collapsed && (
+            <div className="min-w-0 w-full overflow-hidden">
+              <p className="truncate text-sm font-semibold text-sidebar-foreground">
+                {courierName}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
 
       <button
@@ -189,6 +231,44 @@ export default function CrmSidebar({
             </div>
           </section>
         ))}
+      </div>
+
+      <div className="border-t border-sidebar-border p-3">
+        {collapsed ? (
+          <div className="rounded-xl border border-sidebar-border bg-card/60 p-2">
+            <p className="truncate text-center text-[10px] font-semibold text-sidebar-foreground">
+              {getInitials(user)}
+            </p>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="mt-2 w-full rounded-lg border border-sidebar-border px-1 py-1 text-[10px] text-sidebar-foreground transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              aria-label="Logout"
+            >
+              Out
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-sidebar-border bg-card/60 p-3">
+            <div className="min-w-0 space-y-0.5">
+              <p className="truncate text-sm font-medium text-sidebar-foreground">
+                {fullName}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {roleLabel}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="mt-2 w-full rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium text-sidebar-foreground transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              aria-label="Logout"
+            >
+              Logout
+            </button>
+          </div>
+        )}
       </div>
     </aside>
   );

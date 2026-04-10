@@ -67,7 +67,7 @@ export const OrderTrackingSearch: React.FC = () => {
       statusLower.includes("transit") ||
       statusLower.includes("pickup")
     ) {
-      return <Truck className="text-blue-500" size={20} />;
+      return <Truck className="text-primary" size={20} />;
     } else {
       return <Package className="text-gray-500" size={20} />;
     }
@@ -84,9 +84,9 @@ export const OrderTrackingSearch: React.FC = () => {
     ) {
       return "bg-red-100 text-red-800 border-red-300";
     } else if (statusLower.includes("transit")) {
-      return "bg-blue-100 text-blue-800 border-blue-300";
+      return "bg-secondary text-foreground border-primary/40";
     } else if (statusLower.includes("destination")) {
-      return "bg-purple-100 text-purple-800 border-purple-300";
+      return "bg-secondary text-foreground border-primary/40";
     } else {
       return "bg-gray-100 text-gray-800 border-gray-300";
     }
@@ -105,12 +105,12 @@ export const OrderTrackingSearch: React.FC = () => {
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
             placeholder="Enter your order number (e.g., 202603040001)"
-            className="flex-1 px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+            className="flex-1 px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/60 font-mono transition-colors"
           />
           <button
             type="submit"
             disabled={loading}
-            className="px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-6 py-3 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
           >
             <Search size={20} />
             {loading ? "Searching..." : "Track"}
@@ -155,7 +155,7 @@ export const OrderTrackingSearch: React.FC = () => {
                   <div
                     className={`p-3 rounded-full ${
                       index === 0
-                        ? "bg-blue-500 text-white"
+                        ? "bg-primary text-primary-foreground"
                         : "bg-white border-2 border-gray-300"
                     }`}
                   >
@@ -178,7 +178,7 @@ export const OrderTrackingSearch: React.FC = () => {
                       <span
                         className={`text-xs px-2 py-1 rounded-full ${
                           index === 0
-                            ? "bg-blue-500 text-white"
+                            ? "bg-primary text-primary-foreground"
                             : "bg-gray-200 text-gray-600"
                         }`}
                       >
@@ -208,11 +208,11 @@ export const OrderTrackingSearch: React.FC = () => {
           </div>
 
           {/* Info Box */}
-          <div className="mt-6 bg-blue-50 border border-blue-200 rounded-md p-4">
-            <h4 className="text-sm font-semibold text-blue-900 mb-2">
+          <div className="mt-6 bg-secondary border border-primary/30 rounded-md p-4">
+            <h4 className="text-sm font-semibold text-foreground mb-2">
               Need Help?
             </h4>
-            <p className="text-sm text-blue-800">
+            <p className="text-sm text-foreground/80">
               If you have any questions about your order, please contact our
               customer support with your order number.
             </p>

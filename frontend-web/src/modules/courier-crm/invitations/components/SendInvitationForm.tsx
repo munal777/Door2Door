@@ -80,8 +80,11 @@ export default function SendInvitationForm({
     }
   };
 
+  const fieldControlClass =
+    "border-border/70 bg-background shadow-sm focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/15";
+
   return (
-    <Card className="shadow-sm">
+    <Card className="border-border/70 shadow-sm">
       <CardHeader className="space-y-2">
         <CardTitle>Send Invitation</CardTitle>
         <CardDescription>
@@ -107,43 +110,50 @@ export default function SendInvitationForm({
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="role">Role *</Label>
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 rounded-lg border border-border/60 bg-muted/20 p-5"
+        >
+          <div className="space-y-2.5">
+            <Label htmlFor="role" className="text-sm font-medium">
+              Role *
+            </Label>
             <Select
               value={formData.role}
               onValueChange={(v) => handleRoleChange(v as InvitationRole)}
             >
-              <SelectTrigger id="role">
+              <SelectTrigger id="role" className={fieldControlClass}>
                 <SelectValue placeholder="Select a role" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="border-border/70">
                 <SelectItem value="rider">Rider</SelectItem>
                 <SelectItem value="admin">Courier Admin</SelectItem>
                 <SelectItem value="operations">Operations Staff</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               Choose what access the invited user will have.
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email *</Label>
+          <div className="space-y-2.5">
+            <Label htmlFor="email" className="text-sm font-medium">
+              Email *
+            </Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+              <Mail className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id="email"
                 name="email"
                 type="email"
                 value={formData.email}
                 onChange={handleInputChange}
-                className="pl-10"
+                className={`pl-10 ${fieldControlClass}`}
                 placeholder="user@example.com"
                 required
               />
             </div>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-muted-foreground">
               The user will receive an invitation email with a registration link
               that expires in 72 hours.
             </p>

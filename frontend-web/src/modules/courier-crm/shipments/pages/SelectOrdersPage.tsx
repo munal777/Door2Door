@@ -271,9 +271,16 @@ export const SelectOrdersPage: React.FC = () => {
                   borderRadius: "0.5rem",
                   fontSize: "0.875rem",
                   outline: "none",
+                  transition: "border-color 0.2s, box-shadow 0.2s",
                 }}
-                onFocus={(e) => (e.target.style.borderColor = colors.primary)}
-                onBlur={(e) => (e.target.style.borderColor = colors.border)}
+                onFocus={(e) => {
+                  e.target.style.borderColor = colors.primary;
+                  e.target.style.boxShadow = `0 0 0 2px ${colors.primary}22`;
+                }}
+                onBlur={(e) => {
+                  e.target.style.borderColor = colors.border;
+                  e.target.style.boxShadow = "none";
+                }}
               />
             </div>
             <div

@@ -216,6 +216,9 @@ export default function InvoiceDetailModal({
                       <th className="text-left font-semibold text-gray-600 py-3 print:text-gray-800">
                         Description
                       </th>
+                      <th className="text-center font-semibold text-gray-600 py-3 print:text-gray-800 w-24">
+                        Qty
+                      </th>
                       <th className="text-right font-semibold text-gray-600 py-3 print:text-gray-800">
                         Amount
                       </th>
@@ -227,6 +230,9 @@ export default function InvoiceDetailModal({
                         Courier delivery charges for order{" "}
                         {invoice.order_number}
                       </td>
+                      <td className="py-4 text-center text-gray-700 font-medium">
+                        {invoice.total_quantity}
+                      </td>
                       <td className="py-4 text-right font-medium text-gray-900">
                         {formatCurrency(invoice.total_amount)}
                       </td>
@@ -234,7 +240,10 @@ export default function InvoiceDetailModal({
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td className="pt-6 pb-2 text-right font-semibold text-gray-600">
+                      <td
+                        colSpan={2}
+                        className="pt-6 pb-2 text-right font-semibold text-gray-600"
+                      >
                         Total
                       </td>
                       <td className="pt-6 pb-2 text-right text-lg font-bold text-gray-900">

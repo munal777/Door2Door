@@ -1,5 +1,6 @@
-import { Package, MapPin, Phone, Mail } from "lucide-react";
+import { MapPin, Phone, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
+import BrandLogo from "@/components/shared/BrandLogo";
 
 export default function Footer() {
   return (
@@ -8,11 +9,8 @@ export default function Footer() {
         <div className="mb-9 grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Section */}
           <div className="space-y-4">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Package className="w-6 h-6 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-bold">Door2Door</span>
+            <Link to="/" className="inline-flex items-center">
+              <BrandLogo className="h-8 md:h-9" />
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Modernizing courier services in Nepal. Connecting senders, courier
@@ -81,15 +79,15 @@ export default function Footer() {
             <h3 className="font-semibold mb-4">Contact Us</h3>
             <ul className="space-y-3">
               <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
                 <span>Kathmandu, Nepal</span>
               </li>
               <li className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Phone className="w-4 h-4 flex-shrink-0 text-primary" />
+                <Phone className="w-4 h-4 shrink-0 text-primary" />
                 <span>+977 1-XXXXXXX</span>
               </li>
               <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                <Mail className="w-4 h-4 mt-0.5 flex-shrink-0 text-primary" />
+                <Mail className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
                 <span>info@door2door.com.np</span>
               </li>
             </ul>

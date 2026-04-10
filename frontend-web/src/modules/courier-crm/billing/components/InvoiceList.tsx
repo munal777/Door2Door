@@ -281,18 +281,20 @@ export default function InvoiceList({ onViewInvoice }: InvoiceListProps) {
               <thead>
                 <tr class="border-b border-gray-200">
                   <th class="text-left font-semibold py-3 text-gray-800">Description</th>
+                  <th class="text-center font-semibold py-3 text-gray-800" style="width: 90px;">Qty</th>
                   <th class="text-right font-semibold py-3 text-gray-800">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 <tr class="border-b border-gray-100">
                   <td class="py-4 text-gray-800">Courier delivery charges for order ${invoice.order_number}</td>
+                  <td class="py-4 text-center font-medium text-gray-800">${invoice.total_quantity}</td>
                   <td class="py-4 text-right font-medium text-black">${formatCurrency(invoice.total_amount.toString())}</td>
                 </tr>
               </tbody>
               <tfoot>
                 <tr>
-                  <td class="pt-6 pb-2 text-right font-semibold text-gray-600">Total</td>
+                  <td colspan="2" class="pt-6 pb-2 text-right font-semibold text-gray-600">Total</td>
                   <td class="pt-6 pb-2 text-right text-lg font-bold text-black">
                     ${formatCurrency(invoice.total_amount.toString())}
                   </td>
