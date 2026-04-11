@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Plus, Search, Package, MapPin } from "lucide-react";
 import { bucketService } from "@/services/bucketService";
 import type { TransportBucket, BucketFilters } from "@/types/bucket";
@@ -8,6 +8,7 @@ import { CreateShippingBatchModal } from "@/modules/courier-crm/shipments/compon
 
 export const ShippingBatchesPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [batches, setBatches] = useState<TransportBucket[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -15,10 +16,26 @@ export const ShippingBatchesPage: React.FC = () => {
     "all",
   );
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [openedViaRoute, setOpenedViaRoute] = useState(false);
+
+  const isCreateRoute = location.pathname === "/courier/shipments/create";
 
   useEffect(() => {
     loadBatches();
   }, [statusFilter]);
+
+  useEffect(() => {
+    if (isCreateRoute) {
+      setOpenedViaRoute(true);
+      setShowCreateModal(true);
+      return;
+    }
+
+    if (openedViaRoute) {
+      setShowCreateModal(false);
+      setOpenedViaRoute(false);
+    }
+  }, [isCreateRoute, openedViaRoute]);
 
   const loadBatches = async () => {
     setLoading(true);
@@ -394,7 +411,13 @@ export const ShippingBatchesPage: React.FC = () => {
       {/* Create Batch Modal */}
       <CreateShippingBatchModal
         open={showCreateModal}
-        onOpenChange={setShowCreateModal}
+        onOpenChange={(open) => {
+          setShowCreateModal(open);
+          if (!open && isCreateRoute) {
+            setOpenedViaRoute(false);
+            navigate("/courier/shipments", { replace: true });
+          }
+        }}
         onSuccess={handleCreateSuccess}
       />
     </div>

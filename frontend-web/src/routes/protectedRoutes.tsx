@@ -23,7 +23,6 @@ import { ShippingBatchesPage } from "@/modules/courier-crm/shipments/pages/Shipm
 import { ShippingBatchDetailPage } from "@/modules/courier-crm/shipments/pages/ShippingBatchDetailPage";
 import { SelectOrdersPage } from "@/modules/courier-crm/shipments/pages/SelectOrdersPage";
 import BillingPage from "@/modules/courier-crm/billing/pages/BillingPage";
-import ShipmentsStatsPage from "@/modules/courier-crm/shipments/pages/TrackingPage";
 import OrderListPage from "@/modules/courier-crm/orders/pages/OrderListPage";
 import CreateOrderPage from "@/modules/courier-crm/orders/pages/CreateOrderPage";
 import UsersPage from "@/modules/courier-crm/users/pages/UsersPage";
@@ -31,7 +30,7 @@ import SettingsPage from "@/modules/courier-crm/settings/pages/SettingsPage";
 
 import OrderStatsPage from "@/modules/courier-crm/analytics/pages/OrderStatsPage";
 import RevenueStatsPage from "@/modules/courier-crm/analytics/pages/RevenueStatsPage";
-import PerformanceStatsPage from "@/modules/courier-crm/analytics/pages/PerformanceStatsPage";
+import ShipmentsStatsPage from "@/modules/courier-crm/analytics/pages/ShipmentsStatsPage";
 
 function ProtectedGuard() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -72,6 +71,10 @@ export const protectedRoutes: RouteObject[] = [
             element: <CourierDashboard />,
           },
           {
+            path: "analytics",
+            element: <Navigate to="/courier/analytics/orders" replace />,
+          },
+          {
             path: "analytics/orders",
             element: <OrderStatsPage />,
           },
@@ -82,10 +85,6 @@ export const protectedRoutes: RouteObject[] = [
           {
             path: "analytics/shipments",
             element: <ShipmentsStatsPage />,
-          },
-          {
-            path: "analytics/performance",
-            element: <PerformanceStatsPage />,
           },
           {
             path: "orders",
@@ -128,12 +127,16 @@ export const protectedRoutes: RouteObject[] = [
             element: <ShippingBatchesPage />,
           },
           {
+            path: "shipments/create",
+            element: <ShippingBatchesPage />,
+          },
+          {
             path: "shipments/:batchNumber",
             element: <ShippingBatchDetailPage />,
           },
           {
             path: "shipments/tracking",
-            element: <ShipmentsStatsPage />,
+            element: <Navigate to="/courier/analytics/shipments" replace />,
           },
           {
             path: "orders/select",

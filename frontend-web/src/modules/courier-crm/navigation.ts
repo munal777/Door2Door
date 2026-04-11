@@ -38,7 +38,7 @@ export const courierNavigation: NavigationGroup[] = [
         icon: Route,
         children: [
           { label: "Shipment List", to: "/courier/shipments" },
-          { label: "Tracking", to: "/courier/shipments/tracking" },
+          { label: "Create Shipment", to: "/courier/shipments/create" },
         ],
       },
     ],
@@ -79,7 +79,11 @@ export const courierNavigation: NavigationGroup[] = [
       {
         label: "Analytics",
         icon: BarChart3,
-        to: "/courier/analytics/orders",
+        children: [
+          { label: "Orders", to: "/courier/analytics/orders" },
+          { label: "Revenue", to: "/courier/analytics/revenue" },
+          { label: "Shipments", to: "/courier/analytics/shipments" },
+        ],
       },
     ],
   },

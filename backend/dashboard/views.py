@@ -1,530 +1,555 @@
-from rest_framework.views import APIView
-from rest_framework import permissions, status
-from django.db.models import Count, Sum, Q, Avg, F, Case, When, Value, DecimalField
-from django.db.models.functions import TruncDate, TruncMonth, TruncWeek
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db.models import (
+    Avg,
+    Count,
+    DecimalField,
+    DurationField,
+    ExpressionWrapper,
+    F,
+    Q,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Coalesce, TruncDate, TruncMonth, TruncWeek
 from django.utils import timezone
-from datetime import timedelta, datetime
+from django.utils.dateparse import parse_date
+from rest_framework import permissions, status
+from rest_framework.views import APIView
 
-from orders.models import Order, TransportBucket, BucketOrder, OrderTracking
-from myproject.utils import api_response
 from myproject.permissions import IsCourierStaff
+from myproject.utils import api_response
+from orders.models import BucketOrder, Order, TransportBucket
 
 
-class DashboardOverviewStatsAPIView(APIView):
-    """
-    Get overall dashboard statistics for courier CRM
-    Includes order counts, revenue, delivery performance, etc.
-    """
+class AnalyticsBaseAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
 
-    def get(self, request):
-        courier_provider = request.courier
-        
-        # Get time filters
-        today = timezone.now().date()
-        week_ago = today - timedelta(days=7)
-        month_ago = today - timedelta(days=30)
-        
-        # Base queryset
-        all_orders = Order.objects.filter(courier_provider=courier_provider)
-        
-        # Order statistics
-        total_orders = all_orders.count()
-        today_orders = all_orders.filter(created_at__date=today).count()
-        week_orders = all_orders.filter(created_at__date__gte=week_ago).count()
-        month_orders = all_orders.filter(created_at__date__gte=month_ago).count()
-        
-        # Status breakdown
-        status_breakdown = {
-            'pending': all_orders.filter(status=Order.OrderStatus.PENDING).count(),
-            'confirmed': all_orders.filter(status=Order.OrderStatus.CONFIRMED).count(),
-            'pickup_assigned': all_orders.filter(status=Order.OrderStatus.PICKUP_ASSIGNED).count(),
-            'picked_up': all_orders.filter(status=Order.OrderStatus.PICKED_UP).count(),
-            'in_transit': all_orders.filter(status=Order.OrderStatus.IN_TRANSIT).count(),
-            'out_for_delivery': all_orders.filter(status=Order.OrderStatus.OUT_FOR_DELIVERY).count(),
-            'delivered': all_orders.filter(status=Order.OrderStatus.DELIVERED).count(),
-            'cancelled': all_orders.filter(status=Order.OrderStatus.CANCELLED).count(),
-            'returned': all_orders.filter(status=Order.OrderStatus.RETURNED).count(),
-        }
-        
-        # Revenue statistics
-        total_revenue = all_orders.aggregate(
-            total=Sum('total_price')
-        )['total'] or 0
-        
-        today_revenue = all_orders.filter(created_at__date=today).aggregate(
-            total=Sum('total_price')
-        )['total'] or 0
-        
-        week_revenue = all_orders.filter(created_at__date__gte=week_ago).aggregate(
-            total=Sum('total_price')
-        )['total'] or 0
-        
-        month_revenue = all_orders.filter(created_at__date__gte=month_ago).aggregate(
-            total=Sum('total_price')
-        )['total'] or 0
-        
-        # Payment statistics
-        payment_stats = {
-            'total_paid': all_orders.filter(payment_status=Order.PaymentStatus.PAID).count(),
-            'total_pending': all_orders.filter(payment_status=Order.PaymentStatus.PENDING).count(),
-            'cod_orders': all_orders.filter(payment_method=Order.PaymentMethod.COD).count(),
-            'esewa_orders': all_orders.filter(payment_method=Order.PaymentMethod.ESEWA).count(),
-        }
-        
-        # Delivery performance
-        delivered_orders = all_orders.filter(status=Order.OrderStatus.DELIVERED)
-        total_delivered = delivered_orders.count()
-        
-        # Active transport buckets
-        active_buckets = TransportBucket.objects.filter(
-            courier_provider=courier_provider,
-            closed_at__isnull=True
-        ).count()
-        
-        # Service type breakdown
-        service_breakdown = {
-            'standard': all_orders.filter(service_type=Order.ServiceType.STANDARD).count(),
-            'express': all_orders.filter(service_type=Order.ServiceType.EXPRESS).count(),
-        }
-        
-        # Package type breakdown
-        package_breakdown = {
-            'document': all_orders.filter(package_type=Order.PackageType.DOCUMENT).count(),
-            'package': all_orders.filter(package_type=Order.PackageType.PACKAGE).count(),
-        }
-        
-        # Order type breakdown
-        order_type_breakdown = {
-            'manual': all_orders.filter(order_type=Order.OrderType.MANUAL).count(),
-            'online': all_orders.filter(order_type=Order.OrderType.ONLINE).count(),
-        }
-        
-        stats = {
-            'orders': {
-                'total': total_orders,
-                'today': today_orders,
-                'this_week': week_orders,
-                'this_month': month_orders,
-                'status_breakdown': status_breakdown,
-                'service_breakdown': service_breakdown,
-                'package_breakdown': package_breakdown,
-                'order_type_breakdown': order_type_breakdown,
-            },
-            'revenue': {
-                'total': float(total_revenue),
-                'today': float(today_revenue),
-                'this_week': float(week_revenue),
-                'this_month': float(month_revenue),
-            },
-            'payment': payment_stats,
-            'delivery': {
-                'total_delivered': total_delivered,
-                'delivery_rate': round((total_delivered / total_orders * 100), 2) if total_orders > 0 else 0,
-            },
-            'transport': {
-                'active_buckets': active_buckets,
-            }
-        }
-        
-        return api_response(
-            result=stats,
-            is_success=True,
-            status_code=status.HTTP_200_OK
+    PRESET_RANGES = {
+        "week": 7,
+        "month": 30,
+        "quarter": 90,
+    }
+    GROUP_BY_OPTIONS = {"auto", "day", "week", "month"}
+
+    def _money_field(self):
+        return DecimalField(max_digits=14, decimal_places=2)
+
+    def _zero_money(self):
+        return Value(Decimal("0.00"), output_field=self._money_field())
+
+    def _sum_money(self, field_name, q_filter=None):
+        kwargs = {"output_field": self._money_field()}
+        if q_filter is not None:
+            kwargs["filter"] = q_filter
+
+        return Coalesce(
+            Sum(field_name, **kwargs),
+            self._zero_money(),
+            output_field=self._money_field(),
         )
 
-
-class OrderTrendsAPIView(APIView):
-    """
-    Get order trends over time (daily, weekly, monthly)
-    """
-    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
-
-    def get(self, request):
-        courier_provider = request.courier
-        period = request.query_params.get('period', 'daily')  # daily, weekly, monthly
-        days = int(request.query_params.get('days', 30))
-        
-        start_date = timezone.now().date() - timedelta(days=days)
-        orders = Order.objects.filter(
-            courier_provider=courier_provider,
-            created_at__date__gte=start_date
+    def _avg_money(self, field_name):
+        return Coalesce(
+            Avg(field_name, output_field=self._money_field()),
+            self._zero_money(),
+            output_field=self._money_field(),
         )
-        
-        if period == 'daily':
-            trends = orders.annotate(
-                date=TruncDate('created_at')
-            ).values('date').annotate(
-                count=Count('id'),
-                revenue=Sum('total_price'),
-                delivered=Count('id', filter=Q(status=Order.OrderStatus.DELIVERED))
-            ).order_by('date')
-        elif period == 'weekly':
-            trends = orders.annotate(
-                week=TruncWeek('created_at')
-            ).values('week').annotate(
-                count=Count('id'),
-                revenue=Sum('total_price'),
-                delivered=Count('id', filter=Q(status=Order.OrderStatus.DELIVERED))
-            ).order_by('week')
-        elif period == 'monthly':
-            trends = orders.annotate(
-                month=TruncMonth('created_at')
-            ).values('month').annotate(
-                count=Count('id'),
-                revenue=Sum('total_price'),
-                delivered=Count('id', filter=Q(status=Order.OrderStatus.DELIVERED))
-            ).order_by('month')
-        else:
-            return api_response(
+
+    def _resolve_date_window(self, request):
+        start_date_raw = request.query_params.get("start_date")
+        end_date_raw = request.query_params.get("end_date")
+        range_preset = request.query_params.get("range", "month")
+        today = timezone.localdate()
+
+        if start_date_raw or end_date_raw:
+            if not start_date_raw or not end_date_raw:
+                return None, None, None, api_response(
+                    is_success=False,
+                    error_message="Both start_date and end_date are required for custom range.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+            start_date = parse_date(start_date_raw)
+            end_date = parse_date(end_date_raw)
+            if not start_date or not end_date:
+                return None, None, None, api_response(
+                    is_success=False,
+                    error_message="Invalid date format. Use YYYY-MM-DD.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if start_date > end_date:
+                return None, None, None, api_response(
+                    is_success=False,
+                    error_message="start_date cannot be greater than end_date.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                )
+
+            return start_date, end_date, "custom", None
+
+        if range_preset not in self.PRESET_RANGES:
+            return None, None, None, api_response(
                 is_success=False,
-                error_message="Invalid period. Use 'daily', 'weekly', or 'monthly'.",
-                status_code=status.HTTP_400_BAD_REQUEST
+                error_message="Invalid range. Supported values: week, month, quarter.",
+                status_code=status.HTTP_400_BAD_REQUEST,
             )
-        
-        # Convert to list and format
-        trend_data = []
-        for item in trends:
-            trend_data.append({
-                'period': item.get('date') or item.get('week') or item.get('month'),
-                'orders': item['count'],
-                'revenue': float(item['revenue'] or 0),
-                'delivered': item['delivered']
-            })
-        
-        return api_response(
-            result={
-                'period': period,
-                'days': days,
-                'trends': trend_data
-            },
-            is_success=True,
-            status_code=status.HTTP_200_OK
+
+        days = self.PRESET_RANGES[range_preset]
+        start_date = today - timedelta(days=days - 1)
+        return start_date, today, range_preset, None
+
+    def _resolve_group_by(self, request, start_date, end_date):
+        requested = request.query_params.get("group_by", "auto")
+        if requested not in self.GROUP_BY_OPTIONS:
+            return None, api_response(
+                is_success=False,
+                error_message="Invalid group_by. Supported values: auto, day, week, month.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if requested != "auto":
+            return requested, None
+
+        total_days = (end_date - start_date).days + 1
+        if total_days <= 45:
+            return "day", None
+        if total_days <= 180:
+            return "week", None
+        return "month", None
+
+    def _period_trunc(self, field_name, group_by):
+        if group_by == "day":
+            return TruncDate(field_name)
+        if group_by == "week":
+            return TruncWeek(field_name)
+        return TruncMonth(field_name)
+
+    def _format_period(self, value, group_by):
+        if not value:
+            return ""
+        if group_by == "month":
+            return value.strftime("%Y-%m")
+        return value.strftime("%Y-%m-%d")
+
+    def _build_meta(self, start_date, end_date, range_mode, group_by):
+        return {
+            "start_date": start_date.isoformat(),
+            "end_date": end_date.isoformat(),
+            "range": range_mode,
+            "group_by": group_by,
+            "total_days": (end_date - start_date).days + 1,
+        }
+
+    def _orders_in_window(self, courier_provider, start_date, end_date):
+        return Order.objects.filter(
+            courier_provider=courier_provider,
+            created_at__date__range=(start_date, end_date),
         )
 
 
-class TopRoutesAPIView(APIView):
-    """
-    Get most popular shipping routes (sender city to receiver city)
-    """
-    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+class AnalyticsOverviewAPIView(AnalyticsBaseAPIView):
+    """High-level KPIs for analytics landing and header cards."""
 
     def get(self, request):
+        start_date, end_date, range_mode, error_response = self._resolve_date_window(
+            request
+        )
+        if error_response:
+            return error_response
+
+        group_by, group_error = self._resolve_group_by(request, start_date, end_date)
+        if group_error:
+            return group_error
+
         courier_provider = request.courier
-        limit = int(request.query_params.get('limit', 10))
-        
-        routes = Order.objects.filter(
-            courier_provider=courier_provider
-        ).values(
-            'sender_city', 'receiver_city'
-        ).annotate(
-            order_count=Count('id'),
-            total_revenue=Sum('total_price')
-        ).order_by('-order_count')[:limit]
-        
-        route_data = []
-        for route in routes:
-            route_data.append({
-                'from_city': route['sender_city'],
-                'to_city': route['receiver_city'],
-                'order_count': route['order_count'],
-                'total_revenue': float(route['total_revenue'] or 0)
-            })
-        
-        return api_response(
-            result={
-                'routes': route_data,
-                'total_routes': len(route_data)
+        orders = self._orders_in_window(courier_provider, start_date, end_date)
+        created_buckets = TransportBucket.objects.filter(
+            courier_provider=courier_provider,
+            created_at__date__range=(start_date, end_date),
+        )
+
+        order_agg = orders.aggregate(
+            total_orders=Count("id"),
+            delivered_orders=Count("id", filter=Q(status=Order.OrderStatus.DELIVERED)),
+            cancelled_orders=Count("id", filter=Q(status=Order.OrderStatus.CANCELLED)),
+            total_revenue=self._sum_money("total_price"),
+            avg_order_value=self._avg_money("total_price"),
+        )
+        total_orders = order_agg["total_orders"]
+        delivered_orders = order_agg["delivered_orders"]
+
+        result = {
+            "meta": self._build_meta(start_date, end_date, range_mode, group_by),
+            "summary": {
+                "total_orders": total_orders,
+                "delivered_orders": delivered_orders,
+                "delivery_rate": round((delivered_orders / total_orders) * 100, 2)
+                if total_orders
+                else 0,
+                "cancelled_orders": order_agg["cancelled_orders"],
+                "total_revenue": float(order_agg["total_revenue"]),
+                "average_order_value": round(float(order_agg["avg_order_value"]), 2),
+                "active_buckets": TransportBucket.objects.filter(
+                    courier_provider=courier_provider,
+                    closed_at__isnull=True,
+                ).count(),
+                "created_buckets": created_buckets.count(),
             },
+        }
+
+        return api_response(
+            result=result,
             is_success=True,
-            status_code=status.HTTP_200_OK
+            status_code=status.HTTP_200_OK,
         )
 
 
-class DeliveryPerformanceAPIView(APIView):
-    """
-    Get delivery performance metrics
-    """
-    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+class OrdersAnalyticsAPIView(AnalyticsBaseAPIView):
+    """Order analytics with dynamic windowing and chart-ready trend output."""
 
     def get(self, request):
-        courier_provider = request.courier
-        days = int(request.query_params.get('days', 30))
-        
-        start_date = timezone.now().date() - timedelta(days=days)
-        
-        # Get delivered orders in the period
-        delivered_orders = Order.objects.filter(
-            courier_provider=courier_provider,
-            status=Order.OrderStatus.DELIVERED,
-            delivered_at__date__gte=start_date
+        start_date, end_date, range_mode, error_response = self._resolve_date_window(
+            request
         )
-        
-        # Calculate on-time deliveries (within estimated hours)
-        on_time_orders = []
-        late_orders = []
-        
-        for order in delivered_orders:
-            if order.created_at and order.delivered_at:
-                delivery_time = order.delivered_at - order.created_at
-                estimated_time = timedelta(hours=order.estimated_delivery_hours)
-                
-                if delivery_time <= estimated_time:
-                    on_time_orders.append(order.id)
-                else:
-                    late_orders.append(order.id)
-        
-        total_delivered = delivered_orders.count()
-        on_time_count = len(on_time_orders)
-        late_count = len(late_orders)
-        
-        # Status distribution for active orders
-        active_orders = Order.objects.filter(
-            courier_provider=courier_provider,
-        ).exclude(
-            status__in=[Order.OrderStatus.DELIVERED, Order.OrderStatus.CANCELLED, Order.OrderStatus.RETURNED]
+        if error_response:
+            return error_response
+
+        group_by, group_error = self._resolve_group_by(request, start_date, end_date)
+        if group_error:
+            return group_error
+
+        orders = self._orders_in_window(request.courier, start_date, end_date)
+
+        summary = orders.aggregate(
+            total_orders=Count("id"),
+            delivered_orders=Count("id", filter=Q(status=Order.OrderStatus.DELIVERED)),
+            cancelled_orders=Count("id", filter=Q(status=Order.OrderStatus.CANCELLED)),
+            returned_orders=Count("id", filter=Q(status=Order.OrderStatus.RETURNED)),
+            total_revenue=self._sum_money("total_price"),
+            avg_order_value=self._avg_money("total_price"),
         )
-        
-        status_distribution = active_orders.values('status').annotate(
-            count=Count('id')
+
+        total_orders = summary["total_orders"]
+        completed_orders = (
+            summary["delivered_orders"]
+            + summary["cancelled_orders"]
+            + summary["returned_orders"]
         )
-        
-        performance_data = {
-            'delivery_performance': {
-                'total_delivered': total_delivered,
-                'on_time_deliveries': on_time_count,
-                'late_deliveries': late_count,
-                'on_time_percentage': round((on_time_count / total_delivered * 100), 2) if total_delivered > 0 else 0,
-            },
-            'active_orders': {
-                'total': active_orders.count(),
-                'by_status': [
-                    {
-                        'status': item['status'],
-                        'count': item['count']
-                    }
-                    for item in status_distribution
-                ]
+        active_orders = max(total_orders - completed_orders, 0)
+
+        status_breakdown = list(
+            orders.values("status")
+            .annotate(count=Count("id"))
+            .order_by("-count")
+        )
+        service_breakdown = list(
+            orders.values("service_type")
+            .annotate(count=Count("id"))
+            .order_by("-count")
+        )
+        payment_breakdown = list(
+            orders.values("payment_method")
+            .annotate(count=Count("id"))
+            .order_by("-count")
+        )
+
+        trend_qs = (
+            orders.annotate(period=self._period_trunc("created_at", group_by))
+            .values("period")
+            .annotate(
+                orders=Count("id"),
+                delivered=Count("id", filter=Q(status=Order.OrderStatus.DELIVERED)),
+                cancelled=Count("id", filter=Q(status=Order.OrderStatus.CANCELLED)),
+                revenue=self._sum_money("total_price"),
+            )
+            .order_by("period")
+        )
+
+        trend = [
+            {
+                "period_start": self._format_period(item["period"], group_by),
+                "orders": item["orders"],
+                "delivered": item["delivered"],
+                "cancelled": item["cancelled"],
+                "revenue": float(item["revenue"]),
             }
+            for item in trend_qs
+        ]
+
+        result = {
+            "meta": self._build_meta(start_date, end_date, range_mode, group_by),
+            "summary": {
+                "total_orders": total_orders,
+                "active_orders": active_orders,
+                "delivered_orders": summary["delivered_orders"],
+                "cancelled_orders": summary["cancelled_orders"],
+                "returned_orders": summary["returned_orders"],
+                "fulfillment_rate": round((summary["delivered_orders"] / total_orders) * 100, 2)
+                if total_orders
+                else 0,
+                "total_revenue": float(summary["total_revenue"]),
+                "average_order_value": round(float(summary["avg_order_value"]), 2),
+            },
+            "status_breakdown": status_breakdown,
+            "service_breakdown": service_breakdown,
+            "payment_breakdown": payment_breakdown,
+            "trend": trend,
         }
-        
+
         return api_response(
-            result=performance_data,
+            result=result,
             is_success=True,
-            status_code=status.HTTP_200_OK
+            status_code=status.HTTP_200_OK,
         )
 
 
-class TransportBucketStatsAPIView(APIView):
-    """
-    Get transport bucket statistics and shipping data
-    """
-    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+class RevenueAnalyticsAPIView(AnalyticsBaseAPIView):
+    """Revenue analytics with dynamic date filtering and grouped trend data."""
 
     def get(self, request):
-        courier_provider = request.courier
-        
-        # All buckets
-        all_buckets = TransportBucket.objects.filter(courier_provider=courier_provider)
-        
-        # Active buckets (not closed)
-        active_buckets = all_buckets.filter(closed_at__isnull=True)
-        
-        # Closed buckets
-        closed_buckets = all_buckets.filter(closed_at__isnull=False)
-        
-        # Get bucket details with order counts
-        active_bucket_details = []
-        for bucket in active_buckets:
-            order_count = BucketOrder.objects.filter(bucket=bucket).count()
-            active_bucket_details.append({
-                'bucket_number': bucket.bucket_number,
-                'origin_city': bucket.origin_city,
-                'order_count': order_count,
-                'created_at': bucket.created_at,
-            })
-        
-        # Total orders in transit (in buckets)
-        total_orders_in_buckets = BucketOrder.objects.filter(
-            bucket__courier_provider=courier_provider,
-            bucket__closed_at__isnull=True
-        ).count()
-        
-        bucket_stats = {
-            'total_buckets': all_buckets.count(),
-            'active_buckets': active_buckets.count(),
-            'closed_buckets': closed_buckets.count(),
-            'active_bucket_details': active_bucket_details,
-            'orders_in_transit': total_orders_in_buckets,
-        }
-        
-        return api_response(
-            result=bucket_stats,
-            is_success=True,
-            status_code=status.HTTP_200_OK
+        start_date, end_date, range_mode, error_response = self._resolve_date_window(
+            request
+        )
+        if error_response:
+            return error_response
+
+        group_by, group_error = self._resolve_group_by(request, start_date, end_date)
+        if group_error:
+            return group_error
+
+        orders = self._orders_in_window(request.courier, start_date, end_date)
+
+        summary = orders.aggregate(
+            total_revenue=self._sum_money("total_price"),
+            paid_revenue=self._sum_money(
+                "total_price",
+                q_filter=Q(payment_status=Order.PaymentStatus.PAID),
+            ),
+            pending_revenue=self._sum_money(
+                "total_price",
+                q_filter=Q(payment_status=Order.PaymentStatus.PENDING),
+            ),
+            order_count=Count("id"),
+            average_order_value=self._avg_money("total_price"),
         )
 
+        trend_qs = (
+            orders.annotate(period=self._period_trunc("created_at", group_by))
+            .values("period")
+            .annotate(
+                revenue=self._sum_money("total_price"),
+                paid_revenue=self._sum_money(
+                    "total_price",
+                    q_filter=Q(payment_status=Order.PaymentStatus.PAID),
+                ),
+                order_count=Count("id"),
+            )
+            .order_by("period")
+        )
 
-class RevenueAnalyticsAPIView(APIView):
-    """
-    Detailed revenue analytics by various dimensions
-    """
-    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+        breakdown_service = list(
+            orders.values("service_type")
+            .annotate(revenue=self._sum_money("total_price"), orders=Count("id"))
+            .order_by("-revenue")
+        )
+        breakdown_payment = list(
+            orders.values("payment_method")
+            .annotate(revenue=self._sum_money("total_price"), orders=Count("id"))
+            .order_by("-revenue")
+        )
+        breakdown_order_type = list(
+            orders.values("order_type")
+            .annotate(revenue=self._sum_money("total_price"), orders=Count("id"))
+            .order_by("-revenue")
+        )
 
-    def get(self, request):
-        courier_provider = request.courier
-        days = int(request.query_params.get('days', 30))
-        
-        start_date = timezone.now().date() - timedelta(days=days)
-        orders = Order.objects.filter(
-            courier_provider=courier_provider,
-            created_at__date__gte=start_date
+        top_sender_cities = list(
+            orders.values("sender_city")
+            .annotate(revenue=self._sum_money("total_price"), orders=Count("id"))
+            .order_by("-revenue")[:10]
         )
-        
-        # Revenue by service type
-        revenue_by_service = orders.values('service_type').annotate(
-            total_revenue=Sum('total_price'),
-            order_count=Count('id')
+        top_receiver_cities = list(
+            orders.values("receiver_city")
+            .annotate(revenue=self._sum_money("total_price"), orders=Count("id"))
+            .order_by("-revenue")[:10]
         )
-        
-        # Revenue by package type
-        revenue_by_package = orders.values('package_type').annotate(
-            total_revenue=Sum('total_price'),
-            order_count=Count('id')
-        )
-        
-        # Revenue by payment method
-        revenue_by_payment = orders.values('payment_method').annotate(
-            total_revenue=Sum('total_price'),
-            order_count=Count('id')
-        )
-        
-        # Revenue by order type
-        revenue_by_order_type = orders.values('order_type').annotate(
-            total_revenue=Sum('total_price'),
-            order_count=Count('id')
-        )
-        
-        # Top cities by revenue (sender)
-        top_sender_cities = orders.values('sender_city').annotate(
-            total_revenue=Sum('total_price'),
-            order_count=Count('id')
-        ).order_by('-total_revenue')[:10]
-        
-        # Top cities by revenue (receiver)
-        top_receiver_cities = orders.values('receiver_city').annotate(
-            total_revenue=Sum('total_price'),
-            order_count=Count('id')
-        ).order_by('-total_revenue')[:10]
-        
-        analytics = {
-            'by_service_type': [
+
+        result = {
+            "meta": self._build_meta(start_date, end_date, range_mode, group_by),
+            "summary": {
+                "total_revenue": float(summary["total_revenue"]),
+                "paid_revenue": float(summary["paid_revenue"]),
+                "pending_revenue": float(summary["pending_revenue"]),
+                "order_count": summary["order_count"],
+                "average_order_value": round(float(summary["average_order_value"]), 2),
+            },
+            "trend": [
                 {
-                    'service_type': item['service_type'],
-                    'revenue': float(item['total_revenue'] or 0),
-                    'orders': item['order_count']
+                    "period_start": self._format_period(item["period"], group_by),
+                    "revenue": float(item["revenue"]),
+                    "paid_revenue": float(item["paid_revenue"]),
+                    "order_count": item["order_count"],
                 }
-                for item in revenue_by_service
+                for item in trend_qs
             ],
-            'by_package_type': [
+            "breakdown": {
+                "service_type": [
+                    {
+                        "service_type": item["service_type"],
+                        "revenue": float(item["revenue"]),
+                        "orders": item["orders"],
+                    }
+                    for item in breakdown_service
+                ],
+                "payment_method": [
+                    {
+                        "payment_method": item["payment_method"],
+                        "revenue": float(item["revenue"]),
+                        "orders": item["orders"],
+                    }
+                    for item in breakdown_payment
+                ],
+                "order_type": [
+                    {
+                        "order_type": item["order_type"],
+                        "revenue": float(item["revenue"]),
+                        "orders": item["orders"],
+                    }
+                    for item in breakdown_order_type
+                ],
+            },
+            "top_sender_cities": [
                 {
-                    'package_type': item['package_type'],
-                    'revenue': float(item['total_revenue'] or 0),
-                    'orders': item['order_count']
-                }
-                for item in revenue_by_package
-            ],
-            'by_payment_method': [
-                {
-                    'payment_method': item['payment_method'],
-                    'revenue': float(item['total_revenue'] or 0),
-                    'orders': item['order_count']
-                }
-                for item in revenue_by_payment
-            ],
-            'by_order_type': [
-                {
-                    'order_type': item['order_type'],
-                    'revenue': float(item['total_revenue'] or 0),
-                    'orders': item['order_count']
-                }
-                for item in revenue_by_order_type
-            ],
-            'top_sender_cities': [
-                {
-                    'city': item['sender_city'],
-                    'revenue': float(item['total_revenue'] or 0),
-                    'orders': item['order_count']
+                    "city": item["sender_city"],
+                    "revenue": float(item["revenue"]),
+                    "orders": item["orders"],
                 }
                 for item in top_sender_cities
             ],
-            'top_receiver_cities': [
+            "top_receiver_cities": [
                 {
-                    'city': item['receiver_city'],
-                    'revenue': float(item['total_revenue'] or 0),
-                    'orders': item['order_count']
+                    "city": item["receiver_city"],
+                    "revenue": float(item["revenue"]),
+                    "orders": item["orders"],
                 }
                 for item in top_receiver_cities
             ],
         }
-        
+
         return api_response(
-            result=analytics,
+            result=result,
             is_success=True,
-            status_code=status.HTTP_200_OK
+            status_code=status.HTTP_200_OK,
         )
 
 
-class RecentActivityAPIView(APIView):
-    """
-    Get recent order activities and updates
-    """
-    permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+class ShipmentsAnalyticsAPIView(AnalyticsBaseAPIView):
+    """Shipment and transport analytics scoped to the selected date window."""
 
     def get(self, request):
+        start_date, end_date, range_mode, error_response = self._resolve_date_window(
+            request
+        )
+        if error_response:
+            return error_response
+
+        group_by, group_error = self._resolve_group_by(request, start_date, end_date)
+        if group_error:
+            return group_error
+
         courier_provider = request.courier
-        limit = int(request.query_params.get('limit', 20))
-        
-        # Recent orders
-        recent_orders = Order.objects.filter(
-            courier_provider=courier_provider
-        ).order_by('-created_at')[:limit]
-        
-        recent_order_data = [
-            {
-                'order_number': order.order_number,
-                'status': order.status,
-                'sender_city': order.sender_city,
-                'receiver_city': order.receiver_city,
-                'total_price': float(order.total_price),
-                'created_at': order.created_at,
-            }
-            for order in recent_orders
-        ]
-        
-        # Recent order tracking updates
-        recent_tracking = OrderTracking.objects.filter(
-            order__courier_provider=courier_provider
-        ).select_related('order').order_by('-created_at')[:limit]
-        
-        recent_tracking_data = [
-            {
-                'order_number': tracking.order.order_number,
-                'status': tracking.status,
-                'location_city': tracking.location_city,
-                'remarks': tracking.remarks,
-                'created_at': tracking.created_at,
-            }
-            for tracking in recent_tracking
-        ]
-        
-        activity_data = {
-            'recent_orders': recent_order_data,
-            'recent_tracking_updates': recent_tracking_data,
+        buckets = TransportBucket.objects.filter(
+            courier_provider=courier_provider,
+            created_at__date__range=(start_date, end_date),
+        )
+
+        buckets_summary = buckets.aggregate(
+            created_buckets=Count("id"),
+            avg_orders_per_bucket=Coalesce(
+                Avg("bucket_orders__id", output_field=self._money_field()),
+                self._zero_money(),
+                output_field=self._money_field(),
+            ),
+        )
+        closed_buckets_in_range = TransportBucket.objects.filter(
+            courier_provider=courier_provider,
+            closed_at__date__range=(start_date, end_date),
+        )
+
+        close_duration = closed_buckets_in_range.aggregate(
+            avg_close_time=Avg(
+                ExpressionWrapper(
+                    F("closed_at") - F("created_at"),
+                    output_field=DurationField(),
+                )
+            )
+        )["avg_close_time"]
+        avg_close_hours = (
+            round(close_duration.total_seconds() / 3600, 2) if close_duration else 0
+        )
+
+        trend_qs = (
+            buckets.annotate(period=self._period_trunc("created_at", group_by))
+            .values("period")
+            .annotate(
+                created_buckets=Count("id"),
+                orders_loaded=Count("bucket_orders__id"),
+            )
+            .order_by("period")
+        )
+
+        routes_qs = (
+            self._orders_in_window(courier_provider, start_date, end_date)
+            .values("sender_city", "receiver_city")
+            .annotate(
+                order_count=Count("id"),
+                total_revenue=self._sum_money("total_price"),
+            )
+            .order_by("-order_count")[:10]
+        )
+
+        result = {
+            "meta": self._build_meta(start_date, end_date, range_mode, group_by),
+            "summary": {
+                "created_buckets": buckets_summary["created_buckets"],
+                "active_buckets": TransportBucket.objects.filter(
+                    courier_provider=courier_provider,
+                    closed_at__isnull=True,
+                ).count(),
+                "closed_buckets_in_range": closed_buckets_in_range.count(),
+                "orders_in_active_buckets": BucketOrder.objects.filter(
+                    bucket__courier_provider=courier_provider,
+                    bucket__closed_at__isnull=True,
+                ).count(),
+                "avg_orders_per_bucket": round(
+                    float(buckets_summary["avg_orders_per_bucket"]),
+                    2,
+                ),
+                "avg_close_time_hours": avg_close_hours,
+            },
+            "trend": [
+                {
+                    "period_start": self._format_period(item["period"], group_by),
+                    "created_buckets": item["created_buckets"],
+                    "orders_loaded": item["orders_loaded"],
+                }
+                for item in trend_qs
+            ],
+            "top_routes": [
+                {
+                    "from_city": item["sender_city"],
+                    "to_city": item["receiver_city"],
+                    "order_count": item["order_count"],
+                    "total_revenue": float(item["total_revenue"]),
+                }
+                for item in routes_qs
+            ],
         }
-        
+
         return api_response(
-            result=activity_data,
+            result=result,
             is_success=True,
-            status_code=status.HTTP_200_OK
+            status_code=status.HTTP_200_OK,
         )

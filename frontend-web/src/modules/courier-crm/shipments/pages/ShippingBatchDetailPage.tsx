@@ -9,6 +9,7 @@ import {
   User,
   Ban,
   AlertTriangle,
+  Lock,
 } from "lucide-react";
 import { bucketService } from "@/services/bucketService";
 import type { TransportBucket } from "@/types/bucket";
