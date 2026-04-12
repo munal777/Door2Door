@@ -79,3 +79,12 @@ class InvoiceServiceTests(TestCase):
 
 		self.assertEqual(first_invoice.id, second_invoice.id)
 		self.assertEqual(Invoice.objects.count(), 1)
+
+
+class InvoiceModelTests(TestCase):
+	def test_generate_invoice_number_matches_expected_format(self):
+		invoice_number = Invoice.generate_invoice_number()
+
+		self.assertTrue(invoice_number.startswith("INV"))
+		self.assertEqual(len(invoice_number), 12)
+		self.assertTrue(invoice_number[3:].isdigit())
