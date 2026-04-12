@@ -4,6 +4,7 @@ import type { PublicLocation } from "@/types/pricing";
 import { Input } from "./input";
 import { Label } from "./label";
 import { Loader2, MapPin, AlertCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface LocationTypeaheadProps {
   id?: string;
@@ -14,6 +15,7 @@ interface LocationTypeaheadProps {
   required?: boolean;
   disabled?: boolean;
   className?: string;
+  inputClassName?: string;
 }
 
 export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
@@ -25,6 +27,7 @@ export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
   required = false,
   disabled = false,
   className = "",
+  inputClassName,
 }) => {
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<PublicLocation[]>([]);
@@ -118,14 +121,14 @@ export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
   };
 
   return (
-    <div ref={wrapperRef} className={`relative space-y-2 ${className}`}>
+    <div ref={wrapperRef} className={cn("relative space-y-2", className)}>
       {label && (
         <Label htmlFor={id}>
           {label} {required && <span className="text-red-600">*</span>}
         </Label>
       )}
       <div className="relative">
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
           <MapPin size={16} />
         </div>
         <Input
@@ -136,11 +139,11 @@ export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
           placeholder={placeholder}
           required={required}
           disabled={disabled}
-          className="pl-10 pr-10"
+          className={cn("pl-10 pr-10", inputClassName)}
           autoComplete="off"
         />
         {isLoading && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
             <Loader2 size={16} className="animate-spin" />
           </div>
         )}
@@ -153,21 +156,26 @@ export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
 
       {/* Dropdown */}
       {showDropdown && suggestions.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+        <div className="absolute z-50 mt-1 w-full max-h-60 overflow-auto rounded-lg border border-border/70 bg-popover shadow-md">
           {suggestions.map((location, index) => (
             <button
               key={`${location.city}-${location.state}-${index}`}
               type="button"
               onClick={() => handleSelectLocation(location)}
-              className="w-full px-4 py-3 text-left hover:bg-gray-50 focus:bg-gray-50 focus:outline-none transition-colors border-b border-gray-100 last:border-b-0"
+              className="w-full border-b border-border/60 px-4 py-3 text-left transition-colors hover:bg-accent focus:bg-accent focus:outline-none last:border-b-0"
             >
               <div className="flex items-start gap-2">
-                <MapPin size={16} className="text-gray-400 mt-1 shrink-0" />
+                <MapPin
+                  size={16}
+                  className="mt-1 shrink-0 text-muted-foreground"
+                />
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-foreground">
                     {location.city}
                   </div>
-                  <div className="text-sm text-gray-500">{location.state}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {location.state}
+                  </div>
                 </div>
               </div>
             </button>
@@ -177,7 +185,7 @@ export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
 
       {/* No results message */}
       {showDropdown && suggestions.length === 0 && !isLoading && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg p-4 text-center text-gray-500 text-sm">
+        <div className="absolute z-50 mt-1 w-full rounded-lg border border-border/70 bg-popover p-4 text-center text-sm text-muted-foreground shadow-md">
           No locations found for "{inputValue}"
         </div>
       )}
@@ -195,7 +203,7 @@ export const LocationTypeahead: React.FC<LocationTypeaheadProps> = ({
         !showDropdown &&
         inputValue.length > 0 &&
         inputValue.length < 2 && (
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="mt-1 text-xs text-muted-foreground">
             Type at least 2 characters to search
           </p>
         )}

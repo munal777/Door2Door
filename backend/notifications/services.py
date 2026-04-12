@@ -1,9 +1,14 @@
 from typing import Dict, List
 
+import logging
+
 import requests
 from django.utils import timezone
 
 from notifications.models import UserPushToken
+
+
+logger = logging.getLogger(__name__)
 
 
 class PushNotificationService:
@@ -45,8 +50,22 @@ class PushNotificationService:
             )
             response.raise_for_status()
             payload = response.json()
-        except Exception:
+        except Exception as exc:
+            logger.exception(
+                'Expo push send failed for user_id=%s order_number=%s',
+                user_id,
+                order_number,
+                exc_info=exc,
+            )
             return
+
+        if isinstance(payload, dict) and payload.get('errors'):
+            logger.warning(
+                'Expo push send returned top-level errors for user_id=%s order_number=%s: %s',
+                user_id,
+                order_number,
+                payload.get('errors'),
+            )
 
         cls._process_expo_send_results(tokens=tokens, expo_payload=payload)
 
@@ -72,6 +91,13 @@ class PushNotificationService:
 
             details = result.get('details') or {}
             error_code = details.get('error')
+
+            logger.warning(
+                'Expo push delivery error for token_id=%s: status=%s details=%s',
+                tokens[index].get('id'),
+                result.get('status'),
+                details,
+            )
 
             if error_code in {'DeviceNotRegistered', 'InvalidExpoPushToken'}:
                 invalid_token_ids.append(tokens[index]['id'])
