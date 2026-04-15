@@ -1,20 +1,22 @@
-import React, { useMemo } from "react";
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
+/**
+ * Payment Result Screen — eSewa success / failure
+ */
+
+import React, { useMemo } from 'react';
+import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   CheckCircle2,
   CircleAlert,
+  Package,
   ReceiptText,
   TicketCheck,
-} from "lucide-react-native";
+} from 'lucide-react-native';
+import { BorderRadius, Colors, FontSizes, Shadows, Spacing } from '@/constants/theme';
 
-import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
+type PaymentStatus = 'success' | 'failed';
 
-type PaymentStatus = "success" | "failed";
-
-function getSingleParam(
-  value: string | string[] | undefined,
-): string | undefined {
+function getSingleParam(value: string | string[] | undefined): string | undefined {
   if (Array.isArray(value)) return value[0];
   return value;
 }
@@ -26,123 +28,123 @@ export default function EsewaPaymentResultScreen() {
     transaction_uuid?: string | string[];
     order_number?: string | string[];
     transaction_code?: string | string[];
+    total_amount?: string | string[];
   }>();
 
-  const status = useMemo(() => {
-    const value = getSingleParam(params.status);
-    return value === "success" || value === "failed" ? value : "failed";
+  const status = useMemo<PaymentStatus>(() => {
+    const v = getSingleParam(params.status);
+    return v === 'success' ? 'success' : 'failed';
   }, [params.status]);
 
   const message = useMemo(
-    () => getSingleParam(params.message) ?? "Payment status is unavailable.",
+    () => getSingleParam(params.message) ?? 'Payment status is unavailable.',
     [params.message],
   );
+  const transactionUuid = useMemo(() => getSingleParam(params.transaction_uuid), [params.transaction_uuid]);
+  const orderNumber = useMemo(() => getSingleParam(params.order_number), [params.order_number]);
+  const transactionCode = useMemo(() => getSingleParam(params.transaction_code), [params.transaction_code]);
+  const totalAmount = useMemo(() => getSingleParam(params.total_amount), [params.total_amount]);
 
-  const transactionUuid = useMemo(
-    () => getSingleParam(params.transaction_uuid),
-    [params.transaction_uuid],
-  );
-
-  const orderNumber = useMemo(
-    () => getSingleParam(params.order_number),
-    [params.order_number],
-  );
-
-  const transactionCode = useMemo(
-    () => getSingleParam(params.transaction_code),
-    [params.transaction_code],
-  );
-
-  const isSuccess = status === "success";
+  const isSuccess = status === 'success';
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: Colors.background }]}
-    >
+    <SafeAreaView style={styles.container}>
       <View style={styles.content}>
+
+        {/* Icon */}
         <View
           style={[
-            styles.iconWrap,
-            {
-              backgroundColor: isSuccess
-                ? "rgba(34, 197, 94, 0.12)"
-                : "rgba(239, 68, 68, 0.12)",
-            },
+            styles.iconCircle,
+            { backgroundColor: isSuccess ? Colors.successBg : Colors.errorBg },
           ]}
         >
           {isSuccess ? (
-            <CheckCircle2 size={44} color="#22c55e" strokeWidth={2.2} />
+            <CheckCircle2 size={52} color={Colors.success} strokeWidth={2} />
           ) : (
-            <CircleAlert size={44} color="#ef4444" strokeWidth={2.2} />
+            <CircleAlert size={52} color={Colors.error} strokeWidth={2} />
           )}
         </View>
 
-        <Text style={[styles.title, { color: Colors.text }]}>
-          {isSuccess ? "Payment successful" : "Payment failed"}
+        {/* Title & message */}
+        <Text style={[styles.title, { color: isSuccess ? Colors.success : Colors.error }]}>
+          {isSuccess ? 'Payment Successful' : 'Payment Failed'}
         </Text>
 
-        <Text style={[styles.message, { color: Colors.mutedForeground }]}>
-          {message}
-        </Text>
+        {totalAmount ? (
+          <Text style={styles.amount}>NPR {totalAmount}</Text>
+        ) : null}
 
-        <View style={[styles.card, { borderColor: Colors.border }]}>
-          <View style={styles.row}>
-            <TicketCheck size={18} color={Colors.primary} strokeWidth={2} />
-            <Text style={[styles.label, { color: Colors.text }]}>Status</Text>
-            <Text
-              style={[
-                styles.value,
-                { color: isSuccess ? "#22c55e" : "#ef4444" },
-              ]}
-            >
-              {isSuccess ? "Success" : "Failed"}
+        <Text style={styles.message}>{message}</Text>
+
+        {/* Detail card */}
+        <View style={styles.card}>
+          <View style={[styles.statusRow, { backgroundColor: isSuccess ? Colors.successBg : Colors.errorBg }]}>
+            {isSuccess ? (
+              <CheckCircle2 size={16} color={Colors.success} strokeWidth={2.5} />
+            ) : (
+              <CircleAlert size={16} color={Colors.error} strokeWidth={2.5} />
+            )}
+            <Text style={[styles.statusText, { color: isSuccess ? Colors.success : Colors.error }]}>
+              {isSuccess ? 'Payment verified & confirmed' : 'Payment could not be processed'}
             </Text>
           </View>
 
           {orderNumber ? (
-            <View style={styles.row}>
-              <ReceiptText size={18} color={Colors.primary} strokeWidth={2} />
-              <Text style={[styles.label, { color: Colors.text }]}>Order</Text>
-              <Text style={[styles.value, { color: Colors.text }]}>
-                {orderNumber}
-              </Text>
+            <View style={styles.detailRow}>
+              <View style={styles.detailIcon}>
+                <Package size={14} color={Colors.primary} strokeWidth={2} />
+              </View>
+              <Text style={styles.detailLabel}>Order</Text>
+              <Text style={styles.detailValue}>{orderNumber}</Text>
             </View>
           ) : null}
 
           {transactionUuid ? (
-            <View style={styles.row}>
-              <ReceiptText size={18} color={Colors.primary} strokeWidth={2} />
-              <Text style={[styles.label, { color: Colors.text }]}>Txn ID</Text>
-              <Text style={[styles.value, { color: Colors.text }]}>
-                {transactionUuid}
-              </Text>
+            <View style={styles.detailRow}>
+              <View style={styles.detailIcon}>
+                <ReceiptText size={14} color={Colors.primary} strokeWidth={2} />
+              </View>
+              <Text style={styles.detailLabel}>Transaction ID</Text>
+              <Text style={styles.detailValue} numberOfLines={1}>{transactionUuid}</Text>
             </View>
           ) : null}
 
           {transactionCode ? (
-            <View style={styles.row}>
-              <ReceiptText size={18} color={Colors.primary} strokeWidth={2} />
-              <Text style={[styles.label, { color: Colors.text }]}>Code</Text>
-              <Text style={[styles.value, { color: Colors.text }]}>
-                {transactionCode}
-              </Text>
+            <View style={styles.detailRow}>
+              <View style={styles.detailIcon}>
+                <TicketCheck size={14} color={Colors.primary} strokeWidth={2} />
+              </View>
+              <Text style={styles.detailLabel}>Code</Text>
+              <Text style={styles.detailValue}>{transactionCode}</Text>
             </View>
           ) : null}
         </View>
 
-        <Pressable
-          style={[styles.primaryButton, { backgroundColor: Colors.primary }]}
-          onPress={() => router.replace("/(tabs)/shipments" as any)}
-        >
-          <Text
-            style={[
-              styles.primaryButtonText,
-              { color: Colors.primaryForeground },
-            ]}
+        {/* Actions */}
+        <View style={styles.actions}>
+          {isSuccess && orderNumber ? (
+            <Pressable
+              style={[styles.btn, { backgroundColor: Colors.secondary }]}
+              onPress={() =>
+                router.replace({
+                  pathname: '/(tabs)/track',
+                  params: { orderNumber },
+                } as any)
+              }
+            >
+              <Text style={[styles.btnText, { color: Colors.primary }]}>Track Shipment</Text>
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            style={[styles.btn, styles.btnPrimary]}
+            onPress={() => router.replace('/(tabs)/shipments' as any)}
           >
-            Back to shipments
-          </Text>
-        </Pressable>
+            <Text style={[styles.btnText, { color: Colors.primaryForeground }]}>
+              Back to Shipments
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -151,60 +153,108 @@ export default function EsewaPaymentResultScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
   },
   content: {
     flex: 1,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.xl,
-    justifyContent: "center",
-    gap: Spacing.lg,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.md,
   },
-  iconWrap: {
-    width: 88,
-    height: 88,
-    alignSelf: "center",
+  iconCircle: {
+    width: 104,
+    height: 104,
     borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.sm,
   },
   title: {
-    fontSize: FontSizes.xl,
-    fontWeight: "800",
-    textAlign: "center",
+    fontSize: FontSizes['2xl'],
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  amount: {
+    fontSize: FontSizes['3xl'],
+    fontWeight: '800',
+    color: Colors.text,
+    textAlign: 'center',
   },
   message: {
     fontSize: FontSizes.md,
-    textAlign: "center",
+    color: Colors.mutedForeground,
+    textAlign: 'center',
     lineHeight: 22,
   },
   card: {
+    width: '100%',
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
     borderWidth: 1,
-    borderRadius: BorderRadius.lg,
-    padding: Spacing.md,
-    gap: Spacing.md,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    borderColor: Colors.border,
+    overflow: 'hidden',
+    ...Shadows.sm,
+    marginVertical: Spacing.xs,
   },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.sm,
+    padding: Spacing.md,
   },
-  label: {
+  statusText: {
     fontSize: FontSizes.sm,
-    fontWeight: "700",
-    width: 70,
-  },
-  value: {
+    fontWeight: '600',
     flex: 1,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 2,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  detailIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detailLabel: {
     fontSize: FontSizes.sm,
+    fontWeight: '600',
+    color: Colors.text,
+    width: 100,
   },
-  primaryButton: {
-    borderRadius: BorderRadius.md,
+  detailValue: {
+    fontSize: FontSizes.sm,
+    color: Colors.mutedForeground,
+    flex: 1,
+  },
+  actions: {
+    width: '100%',
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
+  },
+  btn: {
+    borderRadius: BorderRadius.lg,
     paddingVertical: Spacing.md,
-    alignItems: "center",
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  primaryButtonText: {
+  btnPrimary: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  btnText: {
     fontSize: FontSizes.md,
-    fontWeight: "700",
+    fontWeight: '700',
   },
 });

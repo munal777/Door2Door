@@ -1,56 +1,65 @@
 /**
  * Door2Door Mobile App Theme
- * Colors aligned with web app's indigo/purple brand theme
+ * Colors aligned with web app's orange brand theme (#f57c20)
  */
 
 import { Platform } from 'react-native';
 
-// Door2Door Brand Colors - Indigo/Purple Theme (matching web app)
+// Door2Door Brand Colors — Orange Theme (matching web app index.css)
 export const Colors = {
-  // Base colors
-  text: '#252525', // foreground
+  // Base
+  text: '#111827',
   background: '#FFFFFF',
-  
-  // Primary brand color - Indigo-600
-  primary: '#4F46E5',
+
+  // Primary brand color — Door2Door Orange
+  primary: '#f57c20',
   primaryForeground: '#FFFFFF',
-  
+
   // Secondary
-  secondary: '#F5F3FF', // Indigo-50
-  secondaryForeground: '#374151',
-  
+  secondary: '#fff4ec',
+  secondaryForeground: '#1f2937',
+
   // Accent
-  accent: '#F5F3FF',
-  accentForeground: '#4F46E5',
-  
+  accent: '#fff4ec',
+  accentForeground: '#1f2937',
+
   // Muted
-  muted: '#F9FAFB',
-  mutedForeground: '#9CA3AF',
-  
+  muted: '#f8fafc',
+  mutedForeground: '#6b7280',
+
   // Destructive
-  destructive: '#EF4444',
+  destructive: '#e03e3e',
   destructiveForeground: '#FFFFFF',
-  
+
   // Border and input
-  border: '#E5E7EB',
-  input: '#E5E7EB',
-  ring: '#4F46E5',
-  
+  border: '#e5e7eb',
+  input: '#FFFFFF',
+  ring: '#f57c20',
+
   // Card
   card: '#FFFFFF',
-  cardForeground: '#252525',
-  
+  cardForeground: '#111827',
+
   // Tab bar
   tabIconDefault: '#9CA3AF',
-  tabIconSelected: '#4F46E5',
-  tint: '#4F46E5',
+  tabIconSelected: '#f57c20',
+  tint: '#f57c20',
   icon: '#9CA3AF',
-  
+
   // Status colors
   success: '#10B981',
+  successBg: 'rgba(16, 185, 129, 0.10)',
   warning: '#F59E0B',
+  warningBg: 'rgba(245, 158, 11, 0.10)',
   info: '#3B82F6',
-  error: '#EF4444', // Alias for destructive
+  infoBg: 'rgba(59, 130, 246, 0.10)',
+  error: '#e03e3e',
+  errorBg: 'rgba(224, 62, 62, 0.10)',
+
+  // Aliases
+  primaryLight: '#fff4ec',
+  primaryDark: '#d96918',
+  primaryMid: '#ff9a52',
 };
 
 export const Spacing = {
@@ -64,9 +73,10 @@ export const Spacing = {
 
 export const BorderRadius = {
   sm: 8,
-  md: 10,
-  lg: 12,
-  xl: 16,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  '2xl': 24,
   full: 9999,
 };
 
@@ -78,8 +88,32 @@ export const FontSizes = {
   xl: 20,
   '2xl': 24,
   xxl: 24,
-  '3xl': 32,
-  xxxl: 32,
+  '3xl': 30,
+  xxxl: 30,
+};
+
+export const Shadows = {
+  sm: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  md: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  lg: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 8,
+  },
 };
 
 export const Fonts = Platform.select({

@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -9,33 +9,38 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
-import MapView, { PROVIDER_GOOGLE, Region } from "react-native-maps";
-import * as Location from "expo-location";
-import { useRouter } from "expo-router";
+} from 'react-native';
+import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import * as Location from 'expo-location';
+import { useRouter } from 'expo-router';
 import {
+  AlertTriangle,
   ArrowLeft,
   Briefcase,
   ChevronRight,
   Crosshair,
   House,
   MapPin,
+  Plus,
   Star,
   Trash2,
-} from "lucide-react-native";
+} from 'lucide-react-native';
 
-import { Button } from "@/components/ui/Button";
-import { addressService } from "@/services/address.service";
-import { ApiResponse } from "@/types/api";
+import { Button } from '@/components/ui/Button';
+import { Toast } from '@/components/ui/Toast';
+import { useToast } from '@/hooks/useToast';
+import { addressService } from '@/services/address.service';
+import { ApiResponse } from '@/types/api';
 import {
   ADDRESS_LABEL_OPTIONS,
   AddressLabel,
   SavedAddress,
   SavedAddressPayload,
-} from "@/types/address";
-import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
+} from '@/types/address';
+import { BorderRadius, Colors, FontSizes, Shadows, Spacing } from '@/constants/theme';
 
-type ScreenMode = "list" | "map" | "details";
+// ─── Types ────────────────────────────────────────────────────────────────────
+type ScreenMode = 'list' | 'map' | 'details';
 type FormErrors = Partial<Record<keyof SavedAddressPayload, string>>;
 
 type ReverseGeocodeResult = {
@@ -44,6 +49,7 @@ type ReverseGeocodeResult = {
   state: string;
 };
 
+// ─── Constants ────────────────────────────────────────────────────────────────
 const DEFAULT_REGION: Region = {
   latitude: 27.7172,
   longitude: 85.324,
@@ -52,127 +58,163 @@ const DEFAULT_REGION: Region = {
 };
 
 const EMPTY_FORM: SavedAddressPayload = {
-  label: "home",
-  address_line: "",
-  landmark: "",
-  city: "",
-  state: "",
-  latitude: "",
-  longitude: "",
+  label: 'home',
+  address_line: '',
+  landmark: '',
+  city: '',
+  state: '',
+  latitude: '',
+  longitude: '',
   is_default: false,
 };
 
-function formatApiError(
-  error: ApiResponse["ErrorMessage"] | string | undefined,
-) {
-  if (!error) return "Something went wrong. Please try again.";
-
-  if (typeof error === "string") return error;
-
-  if (Array.isArray(error)) return error.join("\n");
-
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function formatApiError(error: ApiResponse['ErrorMessage'] | string | undefined) {
+  if (!error) return 'Something went wrong. Please try again.';
+  if (typeof error === 'string') return error;
+  if (Array.isArray(error)) return error.join('\n');
   return Object.entries(error)
-    .map(([field, messages]) => `${field}: ${messages.join(", ")}`)
-    .join("\n");
+    .map(([field, messages]) => `${field}: ${messages.join(', ')}`)
+    .join('\n');
 }
 
 function getLabelMeta(label: AddressLabel) {
   return (
-    ADDRESS_LABEL_OPTIONS.find((option) => option.value === label) ??
-    ADDRESS_LABEL_OPTIONS[0]
+    ADDRESS_LABEL_OPTIONS.find((opt) => opt.value === label) ?? ADDRESS_LABEL_OPTIONS[0]
   );
 }
 
 function buildResolvedTitle(result?: Location.LocationGeocodedAddress | null) {
-  if (!result) return "Selected location";
-
-  const primary = [
-    result.name,
-    result.street,
-    result.district,
-    result.subregion,
-  ].filter(Boolean);
-
-  if (primary.length > 0) {
-    return primary.join(", ");
-  }
-
-  return "Selected location";
+  if (!result) return 'Selected location';
+  const primary = [result.name, result.street, result.district, result.subregion].filter(Boolean);
+  return primary.length > 0 ? primary.join(', ') : 'Selected location';
 }
 
-function labelIcon(label: AddressLabel, color: string) {
-  switch (label) {
-    case "home":
-      return <House size={20} color={color} strokeWidth={2.3} />;
-    case "work":
-      return <Briefcase size={20} color={color} strokeWidth={2.3} />;
-    default:
-      return <Star size={20} color={color} strokeWidth={2.3} />;
-  }
+function labelIcon(label: AddressLabel, color: string, size = 20) {
+  if (label === 'home') return <House size={size} color={color} strokeWidth={2.2} />;
+  if (label === 'work') return <Briefcase size={size} color={color} strokeWidth={2.2} />;
+  return <Star size={size} color={color} strokeWidth={2.2} />;
 }
 
+// ─── Delete Confirmation Modal ────────────────────────────────────────────────
+interface DeleteModalProps {
+  visible: boolean;
+  label: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+function DeleteConfirmModal({ visible, label, onCancel, onConfirm }: DeleteModalProps) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={del.backdrop}>
+        <View style={del.card}>
+          <View style={del.iconWrap}>
+            <AlertTriangle size={28} color={Colors.error} strokeWidth={2} />
+          </View>
+          <Text style={del.title}>Delete {label} address?</Text>
+          <Text style={del.message}>
+            This saved address will be permanently removed from your account.
+          </Text>
+          <View style={del.actions}>
+            <Button title="Cancel" variant="outline" onPress={onCancel} style={del.btn} />
+            <Button title="Delete" variant="destructive" onPress={onConfirm} style={del.btn} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const del = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xl,
+  },
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    padding: Spacing.xl,
+    width: '100%',
+    alignItems: 'center',
+    gap: Spacing.md,
+    ...Shadows.lg,
+  },
+  iconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.errorBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { fontSize: FontSizes.xl, fontWeight: '800', color: Colors.text },
+  message: {
+    fontSize: FontSizes.md,
+    color: Colors.mutedForeground,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  actions: { flexDirection: 'row', gap: Spacing.sm, width: '100%', marginTop: Spacing.xs },
+  btn: { flex: 1 },
+});
+
+// ─── Main Screen ─────────────────────────────────────────────────────────────
 export default function SavedAddressesScreen() {
   const router = useRouter();
+  const [toastRef, toast] = useToast();
   const mapRef = useRef<MapView | null>(null);
   const geocodeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastResolvedCoordsRef = useRef<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
+  const lastResolvedCoordsRef = useRef<{ latitude: number; longitude: number } | null>(null);
   const activeResolveIdRef = useRef(0);
 
-  const [mode, setMode] = useState<ScreenMode>("list");
+  const [mode, setMode] = useState<ScreenMode>('list');
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [screenError, setScreenError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editingAddress, setEditingAddress] = useState<SavedAddress | null>(
-    null,
-  );
-  const [selectedLabel, setSelectedLabel] = useState<AddressLabel>("home");
+  const [editingAddress, setEditingAddress] = useState<SavedAddress | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState<AddressLabel>('home');
   const [mapRegion, setMapRegion] = useState<Region>(DEFAULT_REGION);
   const [selectedCoordinates, setSelectedCoordinates] = useState<{
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [resolvedLocation, setResolvedLocation] =
-    useState<ReverseGeocodeResult>({
-      title: "Move pin to set your address",
-      city: "",
-      state: "",
-    });
+  const [resolvedLocation, setResolvedLocation] = useState<ReverseGeocodeResult>({
+    title: 'Move pin to set your address',
+    city: '',
+    state: '',
+  });
   const [isResolvingLocation, setIsResolvingLocation] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [formData, setFormData] = useState<SavedAddressPayload>(EMPTY_FORM);
   const [formErrors, setFormErrors] = useState<FormErrors>({});
+  const [deleteModal, setDeleteModal] = useState<{
+    visible: boolean;
+    address: SavedAddress | null;
+  }>({ visible: false, address: null });
 
-  const usedLabels = useMemo(
-    () => new Set(addresses.map((address) => address.label)),
-    [addresses],
+  const usedLabels = useMemo(() => new Set(addresses.map((a) => a.label)), [addresses]);
+
+  const availableNewLabel = useMemo(
+    () => ADDRESS_LABEL_OPTIONS.find((opt) => !usedLabels.has(opt.value))?.value ?? 'other',
+    [usedLabels],
   );
 
-  const availableNewLabel = useMemo(() => {
-    return (
-      ADDRESS_LABEL_OPTIONS.find((option) => !usedLabels.has(option.value))
-        ?.value ?? "other"
-    );
-  }, [usedLabels]);
-
   const hasUnusedLabel = useMemo(
-    () => ADDRESS_LABEL_OPTIONS.some((option) => !usedLabels.has(option.value)),
+    () => ADDRESS_LABEL_OPTIONS.some((opt) => !usedLabels.has(opt.value)),
     [usedLabels],
   );
 
   const loadAddresses = async (refresh = false) => {
-    if (refresh) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
+    if (refresh) setIsRefreshing(true);
+    else setIsLoading(true);
 
     const response = await addressService.list();
-
     if (response.IsSuccess) {
       setAddresses(response.Result ?? []);
       setScreenError(null);
@@ -180,11 +222,8 @@ export default function SavedAddressesScreen() {
       setScreenError(formatApiError(response.ErrorMessage));
     }
 
-    if (refresh) {
-      setIsRefreshing(false);
-    } else {
-      setIsLoading(false);
-    }
+    if (refresh) setIsRefreshing(false);
+    else setIsLoading(false);
   };
 
   useEffect(() => {
@@ -193,114 +232,69 @@ export default function SavedAddressesScreen() {
 
   useEffect(() => {
     return () => {
-      if (geocodeDebounceRef.current) {
-        clearTimeout(geocodeDebounceRef.current);
-      }
+      if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
     };
   }, []);
 
   const resolveCoordinates = async (latitude: number, longitude: number) => {
-    const lastCoords = lastResolvedCoordsRef.current;
+    const last = lastResolvedCoordsRef.current;
     if (
-      lastCoords &&
-      Math.abs(lastCoords.latitude - latitude) < 0.00008 &&
-      Math.abs(lastCoords.longitude - longitude) < 0.00008
-    ) {
+      last &&
+      Math.abs(last.latitude - latitude) < 0.00008 &&
+      Math.abs(last.longitude - longitude) < 0.00008
+    )
       return;
-    }
 
     activeResolveIdRef.current += 1;
-    const currentResolveId = activeResolveIdRef.current;
-
+    const currentId = activeResolveIdRef.current;
     setSelectedCoordinates({ latitude, longitude });
     setIsResolvingLocation(true);
 
     try {
-      const results = await Location.reverseGeocodeAsync({
-        latitude,
-        longitude,
-      });
+      const results = await Location.reverseGeocodeAsync({ latitude, longitude });
+      if (currentId !== activeResolveIdRef.current) return;
 
-      if (currentResolveId !== activeResolveIdRef.current) {
-        return;
-      }
-
-      const topResult = results[0] ?? null;
+      const top = results[0] ?? null;
       lastResolvedCoordsRef.current = { latitude, longitude };
-
       setResolvedLocation({
-        title: buildResolvedTitle(topResult),
-        city:
-          topResult?.city || topResult?.district || topResult?.subregion || "",
-        state: topResult?.region || topResult?.country || "",
+        title: buildResolvedTitle(top),
+        city: top?.city || top?.district || top?.subregion || '',
+        state: top?.region || top?.country || '',
       });
     } catch {
-      setResolvedLocation({
-        title: "Selected location",
-        city: "",
-        state: "",
-      });
+      setResolvedLocation({ title: 'Selected location', city: '', state: '' });
     } finally {
-      if (currentResolveId === activeResolveIdRef.current) {
-        setIsResolvingLocation(false);
-      }
+      if (currentId === activeResolveIdRef.current) setIsResolvingLocation(false);
     }
   };
 
-  const queueResolveCoordinates = (latitude: number, longitude: number) => {
-    if (geocodeDebounceRef.current) {
-      clearTimeout(geocodeDebounceRef.current);
-    }
-
-    geocodeDebounceRef.current = setTimeout(() => {
-      void resolveCoordinates(latitude, longitude);
-    }, 260);
+  const queueResolveCoordinates = (lat: number, lng: number) => {
+    if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
+    geocodeDebounceRef.current = setTimeout(() => void resolveCoordinates(lat, lng), 260);
   };
 
   const requestCurrentLocation = async () => {
     try {
       setIsLocating(true);
       const permission = await Location.requestForegroundPermissionsAsync();
-
-      if (permission.status !== "granted") {
-        Alert.alert(
-          "Location permission required",
-          "Allow location access to center the map on your current position.",
-        );
+      if (permission.status !== 'granted') {
+        toast.warning('Location permission required to centre the map on your position.');
         return;
       }
-
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-
-      const nextRegion = {
-        latitude,
-        longitude,
-        latitudeDelta: 0.012,
-        longitudeDelta: 0.012,
-      };
-
-      setMapRegion(nextRegion);
-      mapRef.current?.animateToRegion(nextRegion, 280);
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const { latitude, longitude } = pos.coords;
+      const next = { latitude, longitude, latitudeDelta: 0.012, longitudeDelta: 0.012 };
+      setMapRegion(next);
+      mapRef.current?.animateToRegion(next, 280);
       queueResolveCoordinates(latitude, longitude);
     } catch {
-      Alert.alert(
-        "Unable to fetch location",
-        "Move the map manually to pin the address.",
-      );
+      toast.error('Unable to fetch location. Move the map manually to pin the address.');
     } finally {
       setIsLocating(false);
     }
   };
 
-  const beginAddressFlow = async (
-    label: AddressLabel,
-    existingAddress?: SavedAddress,
-  ) => {
+  const beginAddressFlow = async (label: AddressLabel, existingAddress?: SavedAddress) => {
     setScreenError(null);
     setFormErrors({});
     setEditingAddress(existingAddress ?? null);
@@ -310,95 +304,65 @@ export default function SavedAddressesScreen() {
       ? {
           label: existingAddress.label,
           address_line: existingAddress.address_line,
-          landmark: existingAddress.landmark || "",
+          landmark: existingAddress.landmark || '',
           city: existingAddress.city,
           state: existingAddress.state,
           latitude: String(existingAddress.latitude),
           longitude: String(existingAddress.longitude),
           is_default: existingAddress.is_default,
         }
-      : {
-          ...EMPTY_FORM,
-          label,
-          is_default: addresses.length === 0,
-        };
+      : { ...EMPTY_FORM, label, is_default: addresses.length === 0 };
 
     setFormData(nextForm);
 
-    const latitude = existingAddress
-      ? Number(existingAddress.latitude)
-      : DEFAULT_REGION.latitude;
-    const longitude = existingAddress
-      ? Number(existingAddress.longitude)
-      : DEFAULT_REGION.longitude;
-
-    setMapRegion({
-      latitude,
-      longitude,
-      latitudeDelta: 0.012,
-      longitudeDelta: 0.012,
-    });
-
-    setMode("map");
-    await resolveCoordinates(latitude, longitude);
+    const lat = existingAddress ? Number(existingAddress.latitude) : DEFAULT_REGION.latitude;
+    const lng = existingAddress ? Number(existingAddress.longitude) : DEFAULT_REGION.longitude;
+    setMapRegion({ latitude: lat, longitude: lng, latitudeDelta: 0.012, longitudeDelta: 0.012 });
+    setMode('map');
+    await resolveCoordinates(lat, lng);
   };
 
   const goToDetails = () => {
     if (!selectedCoordinates) {
-      Alert.alert("Pin required", "Move the map to select your address first.");
+      toast.warning('Move the map to select your address first.');
       return;
     }
-
-    setFormData((current) => ({
-      ...current,
+    setFormData((cur) => ({
+      ...cur,
       label: selectedLabel,
-      city: resolvedLocation.city || current.city,
-      state: resolvedLocation.state || current.state,
+      city: resolvedLocation.city || cur.city,
+      state: resolvedLocation.state || cur.state,
       latitude: selectedCoordinates.latitude.toFixed(6),
       longitude: selectedCoordinates.longitude.toFixed(6),
     }));
-
-    setMode("details");
+    setMode('details');
   };
 
   const validateForm = () => {
-    const nextErrors: FormErrors = {};
+    const errs: FormErrors = {};
+    if (!formData.address_line.trim()) errs.address_line = 'Address details are required.';
+    if (!formData.city.trim()) errs.city = 'City is required.';
+    if (!formData.state.trim()) errs.state = 'State is required.';
 
-    if (!formData.address_line.trim()) {
-      nextErrors.address_line = "Address details are required.";
-    }
-    if (!formData.city.trim()) {
-      nextErrors.city = "City is required.";
-    }
-    if (!formData.state.trim()) {
-      nextErrors.state = "State is required.";
-    }
-
-    const duplicate = addresses.find(
-      (address) =>
-        address.label === formData.label && address.id !== editingAddress?.id,
+    const dup = addresses.find(
+      (a) => a.label === formData.label && a.id !== editingAddress?.id,
     );
+    if (dup) errs.label = `${getLabelMeta(formData.label).label} address is already saved.`;
 
-    if (duplicate) {
-      nextErrors.label = `${getLabelMeta(formData.label).label} address is already saved.`;
-    }
-
-    setFormErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    setFormErrors(errs);
+    return Object.keys(errs).length === 0;
   };
 
   const submitAddress = async () => {
     if (!validateForm()) return;
-
     setIsSubmitting(true);
+
     const payload: SavedAddressPayload = {
       ...formData,
       address_line: formData.address_line.trim(),
       landmark: formData.landmark.trim(),
       city: formData.city.trim(),
       state: formData.state.trim(),
-      latitude: formData.latitude,
-      longitude: formData.longitude,
       label: selectedLabel,
     };
 
@@ -407,100 +371,89 @@ export default function SavedAddressesScreen() {
       : await addressService.create(payload);
 
     if (response.IsSuccess) {
-      setMode("list");
+      setMode('list');
       setEditingAddress(null);
       setFormData(EMPTY_FORM);
       await loadAddresses();
       setIsSubmitting(false);
+      toast.success(editingAddress ? 'Address updated!' : 'Address saved!');
       return;
     }
 
-    const message = formatApiError(response.ErrorMessage);
-    setScreenError(message);
-    Alert.alert(
-      editingAddress ? "Could not update address" : "Could not save address",
-      message,
-    );
+    const msg = formatApiError(response.ErrorMessage);
+    setScreenError(msg);
+    toast.error(msg);
     setIsSubmitting(false);
   };
 
-  const confirmDelete = (address: SavedAddress) => {
-    Alert.alert(
-      `Delete ${getLabelMeta(address.label).label} address?`,
-      "This saved address will be removed from your account.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            const response = await addressService.remove(address.id);
-            if (response.IsSuccess) {
-              setMode("list");
-              await loadAddresses();
-              return;
-            }
-
-            Alert.alert(
-              "Could not delete address",
-              formatApiError(response.ErrorMessage),
-            );
-          },
-        },
-      ],
-    );
+  const initiateDelete = (address: SavedAddress) => {
+    setDeleteModal({ visible: true, address });
   };
 
-  const handleMapRegionSettled = async (region: Region) => {
+  const confirmDelete = async () => {
+    const address = deleteModal.address;
+    setDeleteModal({ visible: false, address: null });
+    if (!address) return;
+
+    const response = await addressService.remove(address.id);
+    if (response.IsSuccess) {
+      setMode('list');
+      await loadAddresses();
+      toast.success('Address deleted.');
+    } else {
+      toast.error(formatApiError(response.ErrorMessage));
+    }
+  };
+
+  const handleMapRegionSettled = (region: Region) => {
     setMapRegion(region);
     queueResolveCoordinates(region.latitude, region.longitude);
   };
 
   const existingByLabel = useMemo(() => {
-    const entries = new Map<AddressLabel, SavedAddress>();
-    addresses.forEach((address) => entries.set(address.label, address));
-    return entries;
+    const map = new Map<AddressLabel, SavedAddress>();
+    addresses.forEach((a) => map.set(a.label, a));
+    return map;
   }, [addresses]);
 
-  if (mode === "map") {
+  // ─── MAP MODE ──────────────────────────────────────────────────────────────
+  if (mode === 'map') {
     return (
-      <View style={[styles.fullscreen, { backgroundColor: Colors.background }]}>
+      <View style={styles.fullscreen}>
+        <Toast ref={toastRef} />
         <MapView
           ref={mapRef}
           provider={PROVIDER_GOOGLE}
-          style={styles.mapScreenMap}
+          style={styles.mapFull}
           initialRegion={mapRegion}
           onRegionChangeComplete={handleMapRegionSettled}
         />
 
+        {/* Centre pin */}
         <View pointerEvents="none" style={styles.centerPinWrap}>
-          <View style={[styles.pinHead, { backgroundColor: Colors.text }]}>
-            <MapPin
-              size={20}
-              color={Colors.primaryForeground}
-              fill={Colors.primaryForeground}
-            />
+          <View style={styles.pinHead}>
+            <MapPin size={22} color="#fff" fill="#fff" />
           </View>
         </View>
 
+        {/* Back button */}
         <TouchableOpacity
-          style={[styles.overlayBackButton, { backgroundColor: Colors.card }]}
-          onPress={() => setMode("list")}
+          style={styles.overlayBtn}
+          onPress={() => setMode('list')}
           activeOpacity={0.85}
         >
-          <ArrowLeft size={22} color={Colors.text} />
+          <ArrowLeft size={22} color={Colors.text} strokeWidth={2.5} />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.adjustPinChip, { backgroundColor: Colors.text }]}
-          activeOpacity={0.9}
-        >
-          <Text style={styles.adjustPinText}>Adjust Pin</Text>
-          <ChevronRight size={16} color={Colors.primaryForeground} />
-        </TouchableOpacity>
+        {/* Adjust pin chip */}
+        <View style={styles.adjustChip}>
+          <MapPin size={14} color="#fff" strokeWidth={2} />
+          <Text style={styles.adjustChipText}>Adjust Pin</Text>
+        </View>
 
+        {/* Locate me button */}
         <TouchableOpacity
-          style={[styles.mapLocateButton, { backgroundColor: Colors.card }]}
+          style={styles.locateBtn}
           onPress={() => void requestCurrentLocation()}
           activeOpacity={0.85}
           disabled={isLocating}
@@ -508,73 +461,48 @@ export default function SavedAddressesScreen() {
           {isLocating ? (
             <ActivityIndicator size="small" color={Colors.primary} />
           ) : (
-            <Crosshair size={20} color={Colors.text} />
+            <Crosshair size={20} color={Colors.text} strokeWidth={2} />
           )}
         </TouchableOpacity>
 
-        <View style={[styles.bottomSheet, { backgroundColor: Colors.card }]}>
-          <Text style={[styles.sheetTitle, { color: Colors.text }]}>
-            Help us find you easily
-          </Text>
-          <Text
-            style={[styles.sheetSubtitle, { color: Colors.mutedForeground }]}
-          >
-            Move the pin to your preferred location to save the address
+        {/* Bottom sheet */}
+        <View style={styles.bottomSheet}>
+          <View style={styles.sheetHandle} />
+          <Text style={styles.sheetTitle}>Find your location</Text>
+          <Text style={styles.sheetSubtitle}>
+            Move the pin to your preferred spot, then confirm.
           </Text>
 
-          <View
-            style={[
-              styles.locationPreviewCard,
-              { borderColor: Colors.border, backgroundColor: Colors.muted },
-            ]}
-          >
-            <View style={styles.locationPreviewIcon}>
-              <MapPin size={18} color={Colors.mutedForeground} />
-            </View>
+          <View style={styles.locationPreview}>
+            <MapPin size={18} color={Colors.mutedForeground} strokeWidth={2} />
             <View style={styles.locationPreviewCopy}>
-              <Text
-                style={[styles.locationPreviewTitle, { color: Colors.text }]}
-                numberOfLines={2}
-              >
-                {isResolvingLocation
-                  ? "Resolving address..."
-                  : resolvedLocation.title}
+              <Text style={styles.locationPreviewTitle} numberOfLines={2}>
+                {isResolvingLocation ? 'Resolving…' : resolvedLocation.title}
               </Text>
-              <Text
-                style={[
-                  styles.locationPreviewMeta,
-                  { color: Colors.mutedForeground },
-                ]}
-              >
-                {resolvedLocation.city || "City pending"}
-                {resolvedLocation.state ? `, ${resolvedLocation.state}` : ""}
+              <Text style={styles.locationPreviewSub}>
+                {resolvedLocation.city || 'City pending'}
+                {resolvedLocation.state ? `, ${resolvedLocation.state}` : ''}
               </Text>
             </View>
-            <TouchableOpacity activeOpacity={0.8}>
-              <Text style={[styles.changeText, { color: Colors.text }]}>
-                Change
-              </Text>
-            </TouchableOpacity>
           </View>
 
-          <Button
-            title="Add address details"
-            onPress={goToDetails}
-            fullWidth
-            style={styles.primaryCta}
-          />
+          <Button title="Confirm location" onPress={goToDetails} fullWidth size="lg" />
         </View>
       </View>
     );
   }
 
-  if (mode === "details") {
+  // ─── DETAILS MODE ─────────────────────────────────────────────────────────
+  if (mode === 'details') {
     return (
-      <View style={[styles.fullscreen, { backgroundColor: Colors.background }]}>
+      <View style={styles.fullscreen}>
+        <Toast ref={toastRef} />
+
+        {/* Static map thumb */}
         <View style={styles.detailsMapWrap}>
           <MapView
             provider={PROVIDER_GOOGLE}
-            style={styles.detailsMap}
+            style={styles.mapFull}
             region={mapRegion}
             scrollEnabled={false}
             zoomEnabled={false}
@@ -582,293 +510,216 @@ export default function SavedAddressesScreen() {
             pitchEnabled={false}
           />
           <View pointerEvents="none" style={styles.detailsPinOverlay}>
-            <View style={[styles.pinHead, { backgroundColor: Colors.text }]}>
-              <MapPin
-                size={20}
-                color={Colors.primaryForeground}
-                fill={Colors.primaryForeground}
-              />
+            <View style={styles.pinHead}>
+              <MapPin size={22} color="#fff" fill="#fff" />
             </View>
           </View>
           <TouchableOpacity
-            style={[styles.overlayBackButton, { backgroundColor: Colors.card }]}
-            onPress={() => setMode("map")}
+            style={styles.overlayBtn}
+            onPress={() => setMode('map')}
             activeOpacity={0.85}
           >
-            <ArrowLeft size={22} color={Colors.text} />
+            <ArrowLeft size={22} color={Colors.text} strokeWidth={2.5} />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.adjustPinChip, { backgroundColor: Colors.text }]}
-            onPress={() => setMode("map")}
+            style={styles.adjustChipSmall}
+            onPress={() => setMode('map')}
             activeOpacity={0.9}
           >
-            <Text style={styles.adjustPinText}>Adjust Pin</Text>
-            <ChevronRight size={16} color={Colors.primaryForeground} />
+            <Text style={styles.adjustChipText}>Adjust Pin</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView
-          style={[styles.detailsSheet, { backgroundColor: Colors.card }]}
-          contentContainerStyle={styles.detailsSheetContent}
+          style={styles.detailsSheet}
+          contentContainerStyle={styles.detailsContent}
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <Text style={[styles.detailsTitle, { color: Colors.text }]}>
-            Enter delivery details
-          </Text>
-          <Text
-            style={[styles.detailsSubtitle, { color: Colors.mutedForeground }]}
-          >
-            To ensure smooth pickups and deliveries
-          </Text>
-
-          <View
-            style={[
-              styles.locationPreviewCard,
-              { borderColor: Colors.border, backgroundColor: Colors.muted },
-            ]}
-          >
-            <View style={styles.locationPreviewIcon}>
-              <MapPin size={18} color={Colors.mutedForeground} />
-            </View>
+          {/* Location preview */}
+          <View style={styles.locationPreview}>
+            <MapPin size={18} color={Colors.mutedForeground} strokeWidth={2} />
             <View style={styles.locationPreviewCopy}>
-              <Text
-                style={[styles.locationPreviewTitle, { color: Colors.text }]}
-                numberOfLines={2}
-              >
+              <Text style={styles.locationPreviewTitle} numberOfLines={2}>
                 {resolvedLocation.title}
               </Text>
-              <Text
-                style={[
-                  styles.locationPreviewMeta,
-                  { color: Colors.mutedForeground },
-                ]}
-              >
-                {formData.city || resolvedLocation.city || "City pending"}
-                {formData.state || resolvedLocation.state
+              <Text style={styles.locationPreviewSub}>
+                {formData.city || resolvedLocation.city || 'City pending'}
+                {(formData.state || resolvedLocation.state)
                   ? `, ${formData.state || resolvedLocation.state}`
-                  : ""}
+                  : ''}
               </Text>
             </View>
-            <TouchableOpacity
-              onPress={() => setMode("map")}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.changeText, { color: Colors.text }]}>
-                Change
-              </Text>
+            <TouchableOpacity onPress={() => setMode('map')} activeOpacity={0.8}>
+              <Text style={styles.changeText}>Change</Text>
             </TouchableOpacity>
           </View>
 
-          <Text style={[styles.inputLabel, { color: Colors.text }]}>
-            Address details
-          </Text>
+          {/* Address line */}
+          <Text style={styles.fieldLabel}>Address details</Text>
           <TextInput
             style={[
               styles.largeInput,
               {
-                borderColor: formErrors.address_line
-                  ? Colors.destructive
-                  : Colors.border,
+                borderColor: formErrors.address_line ? Colors.destructive : Colors.border,
                 color: Colors.text,
               },
             ]}
             placeholder="House / Road / Block / Sector etc."
             placeholderTextColor={Colors.mutedForeground}
             value={formData.address_line}
-            onChangeText={(text) => {
-              setFormData((current) => ({ ...current, address_line: text }));
-              setFormErrors((current) => ({
-                ...current,
-                address_line: undefined,
-              }));
+            onChangeText={(t) => {
+              setFormData((c) => ({ ...c, address_line: t }));
+              setFormErrors((c) => ({ ...c, address_line: undefined }));
             }}
+            multiline
           />
-          <Text style={[styles.helperText, { color: Colors.mutedForeground }]}>
-            e.g. House 49/B, Road 7, Flat 2A, opposite of B Mall...
+          <Text style={styles.helperText}>
+            e.g. House 49/B, Road 7, Flat 2A, opposite B Mall…
           </Text>
           {formErrors.address_line ? (
-            <Text style={[styles.errorText, { color: Colors.destructive }]}>
-              {formErrors.address_line}
-            </Text>
+            <Text style={styles.fieldError}>{formErrors.address_line}</Text>
           ) : null}
 
-          <Text style={[styles.inputLabel, { color: Colors.text }]}>
-            Address Label
-          </Text>
-          <View style={styles.labelPillRow}>
-            {ADDRESS_LABEL_OPTIONS.map((option) => {
-              const isLocked =
-                usedLabels.has(option.value) &&
-                option.value !== editingAddress?.label;
-              const isSelected = selectedLabel === option.value;
-              const activeColor = isSelected
-                ? Colors.primaryForeground
-                : Colors.text;
-
+          {/* Label pills */}
+          <Text style={styles.fieldLabel}>Address Label</Text>
+          <View style={styles.pillRow}>
+            {ADDRESS_LABEL_OPTIONS.map((opt) => {
+              const locked = usedLabels.has(opt.value) && opt.value !== editingAddress?.label;
+              const active = selectedLabel === opt.value;
               return (
                 <TouchableOpacity
-                  key={option.value}
+                  key={opt.value}
                   style={[
-                    styles.labelPill,
-                    {
-                      backgroundColor: isSelected ? Colors.text : Colors.card,
-                      borderColor: isSelected ? Colors.text : Colors.border,
-                      opacity: isLocked ? 0.45 : 1,
-                    },
+                    styles.pill,
+                    active && styles.pillActive,
+                    { opacity: locked ? 0.4 : 1 },
                   ]}
                   onPress={() => {
-                    if (isLocked) return;
-                    setSelectedLabel(option.value);
-                    setFormData((current) => ({
-                      ...current,
-                      label: option.value,
-                    }));
-                    setFormErrors((current) => ({
-                      ...current,
-                      label: undefined,
-                    }));
+                    if (locked) return;
+                    setSelectedLabel(opt.value);
+                    setFormData((c) => ({ ...c, label: opt.value }));
+                    setFormErrors((c) => ({ ...c, label: undefined }));
                   }}
-                  disabled={isLocked}
-                  activeOpacity={0.85}
+                  disabled={locked}
+                  activeOpacity={0.8}
                 >
-                  {labelIcon(option.value, activeColor)}
-                  <Text style={[styles.labelPillText, { color: activeColor }]}>
-                    {option.label}
+                  {labelIcon(opt.value, active ? Colors.primaryForeground : Colors.text, 16)}
+                  <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                    {opt.label}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </View>
-          {formErrors.label ? (
-            <Text style={[styles.errorText, { color: Colors.destructive }]}>
-              {formErrors.label}
-            </Text>
-          ) : null}
+          {formErrors.label ? <Text style={styles.fieldError}>{formErrors.label}</Text> : null}
 
-          <Text style={[styles.inputLabel, { color: Colors.text }]}>
-            Landmark
-          </Text>
+          {/* Landmark */}
+          <Text style={styles.fieldLabel}>Landmark (optional)</Text>
           <TextInput
-            style={[
-              styles.textInput,
-              { borderColor: Colors.border, color: Colors.text },
-            ]}
+            style={[styles.textInput, { borderColor: Colors.border, color: Colors.text }]}
             placeholder="Optional nearby landmark"
             placeholderTextColor={Colors.mutedForeground}
             value={formData.landmark}
-            onChangeText={(text) =>
-              setFormData((current) => ({ ...current, landmark: text }))
-            }
+            onChangeText={(t) => setFormData((c) => ({ ...c, landmark: t }))}
           />
 
+          {/* City / State */}
           <View style={styles.cityStateRow}>
             <View style={styles.cityStateCol}>
-              <Text style={[styles.inputLabel, { color: Colors.text }]}>
-                City
-              </Text>
+              <Text style={styles.fieldLabel}>City</Text>
               <TextInput
                 style={[
                   styles.textInput,
-                  {
-                    borderColor: formErrors.city
-                      ? Colors.destructive
-                      : Colors.border,
-                    color: Colors.text,
-                  },
+                  { borderColor: formErrors.city ? Colors.destructive : Colors.border, color: Colors.text },
                 ]}
                 placeholder="City"
                 placeholderTextColor={Colors.mutedForeground}
                 value={formData.city}
-                onChangeText={(text) => {
-                  setFormData((current) => ({ ...current, city: text }));
-                  setFormErrors((current) => ({ ...current, city: undefined }));
+                onChangeText={(t) => {
+                  setFormData((c) => ({ ...c, city: t }));
+                  setFormErrors((c) => ({ ...c, city: undefined }));
                 }}
               />
+              {formErrors.city ? <Text style={styles.fieldError}>{formErrors.city}</Text> : null}
             </View>
             <View style={styles.cityStateCol}>
-              <Text style={[styles.inputLabel, { color: Colors.text }]}>
-                State
-              </Text>
+              <Text style={styles.fieldLabel}>State</Text>
               <TextInput
                 style={[
                   styles.textInput,
-                  {
-                    borderColor: formErrors.state
-                      ? Colors.destructive
-                      : Colors.border,
-                    color: Colors.text,
-                  },
+                  { borderColor: formErrors.state ? Colors.destructive : Colors.border, color: Colors.text },
                 ]}
                 placeholder="State"
                 placeholderTextColor={Colors.mutedForeground}
                 value={formData.state}
-                onChangeText={(text) => {
-                  setFormData((current) => ({ ...current, state: text }));
-                  setFormErrors((current) => ({
-                    ...current,
-                    state: undefined,
-                  }));
+                onChangeText={(t) => {
+                  setFormData((c) => ({ ...c, state: t }));
+                  setFormErrors((c) => ({ ...c, state: undefined }));
                 }}
               />
+              {formErrors.state ? <Text style={styles.fieldError}>{formErrors.state}</Text> : null}
             </View>
           </View>
-          {(formErrors.city || formErrors.state) && (
-            <Text style={[styles.errorText, { color: Colors.destructive }]}>
-              {formErrors.city || formErrors.state}
-            </Text>
-          )}
 
-          <Text
-            style={[styles.coordinateMeta, { color: Colors.mutedForeground }]}
-          >
-            Pinned coordinates: {formData.latitude}, {formData.longitude}
+          {/* Coordinates info */}
+          <Text style={styles.coordMeta}>
+            📍 {formData.latitude}, {formData.longitude}
           </Text>
 
+          {/* Save button */}
           <Button
-            title={editingAddress ? "Update address" : "Save address"}
+            title={editingAddress ? 'Update address' : 'Save address'}
             onPress={() => void submitAddress()}
             isLoading={isSubmitting}
             fullWidth
-            style={styles.primaryCta}
+            size="lg"
           />
 
+          {/* Delete */}
           {editingAddress ? (
             <TouchableOpacity
-              style={styles.removeButton}
-              onPress={() => confirmDelete(editingAddress)}
-              activeOpacity={0.85}
+              style={styles.deleteRow}
+              onPress={() => initiateDelete(editingAddress)}
+              activeOpacity={0.8}
             >
-              <Trash2 size={16} color={Colors.destructive} />
-              <Text
-                style={[styles.removeButtonText, { color: Colors.destructive }]}
-              >
-                Delete this address
-              </Text>
+              <Trash2 size={16} color={Colors.error} strokeWidth={2} />
+              <Text style={styles.deleteText}>Delete this address</Text>
             </TouchableOpacity>
           ) : null}
         </ScrollView>
+
+        {/* Delete confirmation modal */}
+        <DeleteConfirmModal
+          visible={deleteModal.visible}
+          label={deleteModal.address ? getLabelMeta(deleteModal.address.label).label : ''}
+          onCancel={() => setDeleteModal({ visible: false, address: null })}
+          onConfirm={confirmDelete}
+        />
       </View>
     );
   }
 
+  // ─── LIST MODE ────────────────────────────────────────────────────────────
   return (
-    <View style={[styles.fullscreen, { backgroundColor: "#F3F6FB" }]}>
-      <View
-        style={[
-          styles.listHeader,
-          { backgroundColor: Colors.card, borderBottomColor: Colors.border },
-        ]}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.8}>
-          <ArrowLeft size={26} color={Colors.text} />
+    <View style={styles.fullscreen}>
+      <Toast ref={toastRef} />
+
+      {/* Header */}
+      <View style={styles.listHeader}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => router.back()}
+          activeOpacity={0.8}
+        >
+          <ArrowLeft size={22} color={Colors.text} strokeWidth={2.5} />
         </TouchableOpacity>
-        <Text style={[styles.listHeaderTitle, { color: Colors.text }]}>
-          Saved Address
-        </Text>
-        <View style={styles.listHeaderPlaceholder} />
+        <Text style={styles.listHeaderTitle}>Saved Addresses</Text>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
+        style={styles.listScroll}
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
@@ -877,466 +728,361 @@ export default function SavedAddressesScreen() {
             tintColor={Colors.primary}
           />
         }
+        showsVerticalScrollIndicator={false}
       >
+        {/* Inline error */}
         {screenError ? (
-          <View
-            style={[
-              styles.inlineBanner,
-              { borderColor: "#FECACA", backgroundColor: "#FEF2F2" },
-            ]}
-          >
-            <Text
-              style={[styles.inlineBannerText, { color: Colors.destructive }]}
-            >
-              {screenError}
-            </Text>
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerText}>{screenError}</Text>
           </View>
         ) : null}
 
+        {/* Loading */}
         {isLoading ? (
-          <View style={styles.loadingState}>
+          <View style={styles.center}>
             <ActivityIndicator size="large" color={Colors.primary} />
           </View>
         ) : (
           <>
-            {(["home", "work"] as AddressLabel[]).map((label) => {
-              const address = existingByLabel.get(label);
+            {/* Home & Work rows */}
+            {(['home', 'work'] as AddressLabel[]).map((label) => {
+              const addr = existingByLabel.get(label);
               const meta = getLabelMeta(label);
-
               return (
                 <TouchableOpacity
                   key={label}
-                  style={[
-                    styles.addressRow,
-                    {
-                      backgroundColor: Colors.card,
-                      borderBottomColor: Colors.border,
-                    },
-                  ]}
-                  onPress={() => void beginAddressFlow(label, address)}
+                  style={styles.addressCard}
+                  onPress={() => void beginAddressFlow(label, addr)}
                   activeOpacity={0.85}
                 >
-                  <View
-                    style={[
-                      styles.addressRowIcon,
-                      { backgroundColor: Colors.secondary },
-                    ]}
-                  >
-                    {labelIcon(label, Colors.mutedForeground)}
+                  <View style={[styles.addrIcon, addr && styles.addrIconFilled]}>
+                    {labelIcon(label, addr ? Colors.primary : Colors.mutedForeground)}
                   </View>
-                  <View style={styles.addressRowCopy}>
-                    <Text
-                      style={[styles.addressRowTitle, { color: Colors.text }]}
-                    >
-                      {meta.label}
+                  <View style={styles.addrCopy}>
+                    <Text style={styles.addrTitle}>{meta.label}</Text>
+                    <Text style={styles.addrSubtitle} numberOfLines={1}>
+                      {addr ? addr.address_line : `Set ${meta.label.toLowerCase()} address`}
                     </Text>
-                    <Text
-                      style={[
-                        styles.addressRowSubtitle,
-                        { color: Colors.mutedForeground },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {address
-                        ? address.address_line
-                        : `Set ${meta.label.toLowerCase()} address`}
-                    </Text>
+                    {addr ? (
+                      <Text style={styles.addrCity} numberOfLines={1}>
+                        {addr.city}, {addr.state}
+                      </Text>
+                    ) : null}
                   </View>
-                  <ChevronRight size={22} color={Colors.mutedForeground} />
+                  <ChevronRight size={18} color={Colors.mutedForeground} strokeWidth={2} />
                 </TouchableOpacity>
               );
             })}
 
-            {existingByLabel.get("other") ? (
+            {/* Other (if saved) */}
+            {existingByLabel.get('other') ? (
               <TouchableOpacity
-                style={[
-                  styles.saveNewRow,
-                  {
-                    backgroundColor: Colors.card,
-                    borderBottomColor: Colors.border,
-                  },
-                ]}
-                onPress={() =>
-                  void beginAddressFlow("other", existingByLabel.get("other"))
-                }
+                style={styles.addressCard}
+                onPress={() => void beginAddressFlow('other', existingByLabel.get('other'))}
                 activeOpacity={0.85}
               >
-                <View
-                  style={[
-                    styles.newAddressIconWrap,
-                    { backgroundColor: Colors.secondary },
-                  ]}
-                >
-                  {labelIcon("other", Colors.mutedForeground)}
+                <View style={[styles.addrIcon, styles.addrIconFilled]}>
+                  {labelIcon('other', Colors.primary)}
                 </View>
-                <View style={styles.addressRowCopy}>
-                  <Text
-                    style={[styles.addressRowTitle, { color: Colors.text }]}
-                  >
-                    Other
+                <View style={styles.addrCopy}>
+                  <Text style={styles.addrTitle}>Other</Text>
+                  <Text style={styles.addrSubtitle} numberOfLines={1}>
+                    {existingByLabel.get('other')?.address_line}
                   </Text>
-                  <Text
-                    style={[
-                      styles.addressRowSubtitle,
-                      { color: Colors.mutedForeground },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {existingByLabel.get("other")?.address_line}
+                  <Text style={styles.addrCity} numberOfLines={1}>
+                    {existingByLabel.get('other')?.city},{' '}
+                    {existingByLabel.get('other')?.state}
                   </Text>
                 </View>
-                <ChevronRight size={22} color={Colors.mutedForeground} />
+                <ChevronRight size={18} color={Colors.mutedForeground} strokeWidth={2} />
               </TouchableOpacity>
             ) : null}
 
+            {/* Add new */}
             {hasUnusedLabel ? (
               <TouchableOpacity
-                style={[
-                  styles.saveNewRow,
-                  {
-                    backgroundColor: Colors.card,
-                    borderBottomColor: Colors.border,
-                  },
-                ]}
+                style={styles.addNewCard}
                 onPress={() => void beginAddressFlow(availableNewLabel)}
                 activeOpacity={0.85}
               >
-                <View
-                  style={[
-                    styles.newAddressIconWrap,
-                    { backgroundColor: "#FEE2E2" },
-                  ]}
-                >
-                  <MapPin
-                    size={18}
-                    color={Colors.destructive}
-                    fill={Colors.destructive}
-                  />
+                <View style={styles.addNewIcon}>
+                  <Plus size={20} color={Colors.primary} strokeWidth={2.5} />
                 </View>
-                <View style={styles.addressRowCopy}>
-                  <Text
-                    style={[styles.addressRowTitle, { color: Colors.text }]}
-                  >
-                    Save New Address
-                  </Text>
-                </View>
-                <ChevronRight size={22} color={Colors.mutedForeground} />
+                <Text style={styles.addNewText}>Save New Address</Text>
+                <ChevronRight size={18} color={Colors.primary} strokeWidth={2} />
               </TouchableOpacity>
             ) : null}
           </>
         )}
       </ScrollView>
+
+      {/* Delete confirmation modal */}
+      <DeleteConfirmModal
+        visible={deleteModal.visible}
+        label={deleteModal.address ? getLabelMeta(deleteModal.address.label).label : ''}
+        onCancel={() => setDeleteModal({ visible: false, address: null })}
+        onConfirm={confirmDelete}
+      />
     </View>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  fullscreen: {
-    flex: 1,
-  },
+  fullscreen: { flex: 1, backgroundColor: Colors.muted },
+
+  // List header
   listHeader: {
-    height: 84,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.xl,
+    paddingBottom: Spacing.md,
+    backgroundColor: Colors.background,
     borderBottomWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    borderBottomColor: Colors.border,
   },
-  listHeaderTitle: {
-    fontSize: FontSizes.xxl,
-    fontWeight: "600",
-  },
-  listHeaderPlaceholder: {
-    width: 26,
-  },
-  listContent: {
-    paddingTop: Spacing.md,
-  },
-  inlineBanner: {
-    marginHorizontal: Spacing.md,
-    marginBottom: Spacing.md,
-    padding: Spacing.md,
-    borderWidth: 1,
+  backBtn: {
+    width: 40,
+    height: 40,
     borderRadius: BorderRadius.md,
+    backgroundColor: Colors.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  inlineBannerText: {
-    fontSize: FontSizes.sm,
-    lineHeight: 20,
+  listHeaderTitle: { fontSize: FontSizes.lg, fontWeight: '800', color: Colors.text },
+  listScroll: { flex: 1 },
+  listContent: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: Spacing.xxl },
+
+  // Error banner
+  errorBanner: {
+    backgroundColor: Colors.errorBg,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    borderColor: Colors.error + '40',
+    padding: Spacing.md,
   },
-  loadingState: {
-    paddingTop: 120,
-    alignItems: "center",
-    justifyContent: "center",
+  errorBannerText: { fontSize: FontSizes.sm, color: Colors.error, lineHeight: 20 },
+
+  center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 80 },
+
+  // Address cards
+  addressCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.md,
+    gap: Spacing.md,
+    ...Shadows.sm,
   },
-  addressRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: 20,
-    borderBottomWidth: 1,
-  },
-  addressRowIcon: {
+  addrIcon: {
     width: 44,
     height: 44,
-    borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: Spacing.md,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  addressRowCopy: {
-    flex: 1,
+  addrIconFilled: { backgroundColor: Colors.primaryLight },
+  addrCopy: { flex: 1 },
+  addrTitle: { fontSize: FontSizes.md, fontWeight: '700', color: Colors.text, marginBottom: 2 },
+  addrSubtitle: { fontSize: FontSizes.sm, color: Colors.text, opacity: 0.8 },
+  addrCity: { fontSize: FontSizes.xs, color: Colors.mutedForeground, marginTop: 2 },
+
+  addNewCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1.5,
+    borderColor: Colors.primary + '40',
+    borderStyle: 'dashed',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: Spacing.md,
+    gap: Spacing.md,
   },
-  addressRowTitle: {
-    fontSize: FontSizes.xl,
-    fontWeight: "500",
-    marginBottom: 6,
-  },
-  addressRowSubtitle: {
-    fontSize: FontSizes.lg,
-  },
-  saveNewRow: {
-    marginTop: Spacing.md,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: 20,
-    borderBottomWidth: 1,
-  },
-  newAddressIconWrap: {
+  addNewIcon: {
     width: 44,
     height: 44,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addNewText: { flex: 1, fontSize: FontSizes.md, fontWeight: '700', color: Colors.primary },
+
+  // Map
+  mapFull: { flex: 1 },
+  centerPinWrap: {
+    position: 'absolute',
+    top: '40%',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  pinHead: {
+    width: 40,
+    height: 40,
     borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: Spacing.md,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Shadows.md,
   },
-  mapScreenMap: {
-    flex: 1,
-  },
-  overlayBackButton: {
-    position: "absolute",
+  overlayBtn: {
+    position: 'absolute',
     top: 56,
     left: 16,
     width: 44,
     height: 44,
     borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 5,
+    backgroundColor: Colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Shadows.md,
   },
-  adjustPinChip: {
-    position: "absolute",
-    top: 84,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+  adjustChip: {
+    position: 'absolute',
+    top: 60,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 18,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primary,
+    ...Shadows.sm,
   },
-  adjustPinText: {
-    color: Colors.primaryForeground,
-    fontSize: FontSizes.md,
-    fontWeight: "700",
+  adjustChipSmall: {
+    position: 'absolute',
+    top: 60,
+    right: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.text,
   },
-  centerPinWrap: {
-    position: "absolute",
-    top: "40%",
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  pinHead: {
-    width: 38,
-    height: 38,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: -2,
-  },
-  mapLocateButton: {
-    position: "absolute",
-    right: 20,
-    bottom: 200,
+  adjustChipText: { color: '#fff', fontSize: FontSizes.sm, fontWeight: '700' },
+  locateBtn: {
+    position: 'absolute',
+    right: 16,
+    bottom: 220,
     width: 48,
     height: 48,
     borderRadius: BorderRadius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 5,
+    backgroundColor: Colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Shadows.md,
   },
+
+  // Bottom sheet (map mode)
   bottomSheet: {
-    position: "absolute",
+    position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: BorderRadius['2xl'],
+    borderTopRightRadius: BorderRadius['2xl'],
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    paddingBottom: Spacing.xl,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.xxl,
+    gap: Spacing.md,
+    ...Shadows.lg,
   },
-  sheetTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 8,
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.border,
+    alignSelf: 'center',
+    marginBottom: Spacing.xs,
   },
-  sheetSubtitle: {
-    fontSize: FontSizes.md,
-    lineHeight: 22,
-    marginBottom: Spacing.md,
-  },
-  locationPreviewCard: {
-    minHeight: 80,
+  sheetTitle: { fontSize: FontSizes.xl, fontWeight: '800', color: Colors.text },
+  sheetSubtitle: { fontSize: FontSizes.sm, color: Colors.mutedForeground, lineHeight: 20 },
+  locationPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.muted,
+    borderRadius: BorderRadius.md,
     borderWidth: 1,
-    borderRadius: 18,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.md,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: Spacing.lg,
+    borderColor: Colors.border,
+    padding: Spacing.md,
   },
-  locationPreviewIcon: {
-    marginRight: Spacing.md,
-  },
-  locationPreviewCopy: {
-    flex: 1,
-    paddingRight: Spacing.md,
-  },
-  locationPreviewTitle: {
-    fontSize: FontSizes.lg,
-    fontWeight: "500",
-    lineHeight: 28,
-  },
-  locationPreviewMeta: {
-    fontSize: FontSizes.sm,
-    marginTop: 2,
-  },
-  changeText: {
-    fontSize: FontSizes.md,
-    fontWeight: "600",
-    textDecorationLine: "underline",
-  },
-  primaryCta: {
-    backgroundColor: Colors.primary,
-    borderRadius: BorderRadius.full,
-    minHeight: 58,
-  },
-  detailsMapWrap: {
-    height: 330,
-    position: "relative",
-  },
-  detailsMap: {
-    flex: 1,
-  },
+  locationPreviewCopy: { flex: 1 },
+  locationPreviewTitle: { fontSize: FontSizes.sm, fontWeight: '600', color: Colors.text },
+  locationPreviewSub: { fontSize: FontSizes.xs, color: Colors.mutedForeground, marginTop: 2 },
+  changeText: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.primary },
+
+  // Details mode
+  detailsMapWrap: { height: 300, position: 'relative' },
   detailsPinOverlay: {
-    position: "absolute",
-    top: "42%",
+    position: 'absolute',
+    top: '40%',
     left: 0,
     right: 0,
-    alignItems: "center",
+    alignItems: 'center',
   },
-  detailsSheet: {
-    flex: 1,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -18,
-  },
-  detailsSheetContent: {
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xl,
-    paddingBottom: 56,
-  },
-  detailsTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    marginBottom: 8,
-  },
-  detailsSubtitle: {
-    fontSize: FontSizes.md,
-    lineHeight: 22,
-    marginBottom: Spacing.md,
-  },
-  inputLabel: {
-    fontSize: FontSizes.xl,
-    fontWeight: "700",
-    marginBottom: 12,
-  },
+  detailsSheet: { flex: 1, backgroundColor: Colors.card, marginTop: -20, borderTopLeftRadius: BorderRadius['2xl'], borderTopRightRadius: BorderRadius['2xl'] },
+  detailsContent: { padding: Spacing.lg, paddingBottom: 56, gap: Spacing.xs },
+
+  // Form fields
+  fieldLabel: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.text, marginBottom: 6, marginTop: Spacing.sm },
   largeInput: {
-    minHeight: 74,
+    minHeight: 72,
     borderWidth: 1,
-    borderRadius: 18,
-    paddingHorizontal: 18,
-    fontSize: 17,
-    marginBottom: 8,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
+    fontSize: FontSizes.md,
+    textAlignVertical: 'top',
+    backgroundColor: Colors.background,
   },
-  helperText: {
-    fontSize: FontSizes.sm,
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-  },
-  errorText: {
-    fontSize: FontSizes.sm,
-    marginBottom: Spacing.md,
-  },
-  labelPillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: Spacing.sm,
-  },
-  labelPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
+  helperText: { fontSize: FontSizes.xs, color: Colors.mutedForeground, lineHeight: 18 },
+  fieldError: { fontSize: FontSizes.xs, color: Colors.destructive, fontWeight: '500', marginTop: 2 },
+
+  // Label pills
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.xs },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
     borderRadius: BorderRadius.full,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    backgroundColor: Colors.card,
   },
-  labelPillText: {
-    fontSize: FontSizes.md,
-    fontWeight: "600",
-  },
+  pillActive: { borderColor: Colors.primary, backgroundColor: Colors.primary },
+  pillText: { fontSize: FontSizes.sm, fontWeight: '600', color: Colors.text },
+  pillTextActive: { color: '#fff' },
+
   textInput: {
-    height: 58,
+    height: 52,
     borderWidth: 1,
-    borderRadius: 18,
-    paddingHorizontal: 18,
+    borderRadius: BorderRadius.md,
+    paddingHorizontal: Spacing.md,
     fontSize: FontSizes.md,
-    marginBottom: Spacing.lg,
+    backgroundColor: Colors.background,
   },
-  cityStateRow: {
-    flexDirection: "row",
-    gap: Spacing.md,
+  cityStateRow: { flexDirection: 'row', gap: Spacing.sm },
+  cityStateCol: { flex: 1 },
+  coordMeta: { fontSize: FontSizes.xs, color: Colors.mutedForeground, marginVertical: Spacing.sm },
+
+  deleteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.xs,
+    marginTop: Spacing.md,
+    paddingVertical: Spacing.sm,
   },
-  cityStateCol: {
-    flex: 1,
-  },
-  coordinateMeta: {
-    fontSize: FontSizes.sm,
-    lineHeight: 20,
-    marginBottom: Spacing.lg,
-  },
-  removeButton: {
-    marginTop: Spacing.lg,
-    alignSelf: "center",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  removeButtonText: {
-    fontSize: FontSizes.md,
-    fontWeight: "600",
-  },
+  deleteText: { fontSize: FontSizes.sm, fontWeight: '600', color: Colors.error },
 });

@@ -2,87 +2,87 @@
  * Reusable Input Component
  */
 
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
-  View,
-  TextInput,
-  Text,
   StyleSheet,
+  Text,
+  TextInput,
   TextInputProps,
   TouchableOpacity,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { Colors, BorderRadius, FontSizes, Spacing } from "@/constants/theme";
+  View,
+} from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
+import { Colors, BorderRadius, FontSizes, Spacing } from '@/constants/theme';
 
 interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
+  hint?: string;
   isPassword?: boolean;
+  leftIcon?: React.ReactNode;
 }
 
 export const Input = ({
   label,
   error,
+  hint,
   isPassword = false,
+  leftIcon,
   style,
   ...props
 }: InputProps) => {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+
+  const borderColor = error
+    ? Colors.destructive
+    : isFocused
+    ? Colors.primary
+    : Colors.border;
 
   return (
     <View style={styles.container}>
-      {label && (
-        <Text
-          style={[
-            styles.label,
-            {
-              color: Colors.text,
-            },
-          ]}
-        >
-          {label}
-        </Text>
-      )}
-      <View style={styles.inputContainer}>
+      {label ? (
+        <Text style={styles.label}>{label}</Text>
+      ) : null}
+
+      <View style={[styles.inputWrapper, { borderColor, borderWidth: isFocused ? 1.5 : 1 }]}>
+        {leftIcon ? <View style={styles.leftIcon}>{leftIcon}</View> : null}
+
         <TextInput
           style={[
             styles.input,
-            {
-              backgroundColor: Colors.background,
-              borderColor: error ? Colors.destructive : Colors.border,
-              color: Colors.text,
-            },
+            leftIcon ? styles.inputWithLeftIcon : null,
+            isPassword ? styles.inputWithRightIcon : null,
             style,
           ]}
           placeholderTextColor={Colors.mutedForeground}
           secureTextEntry={isPassword && !isPasswordVisible}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           {...props}
         />
-        {isPassword && (
+
+        {isPassword ? (
           <TouchableOpacity
-            style={styles.eyeIcon}
+            style={styles.rightIcon}
             onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Ionicons
-              name={isPasswordVisible ? "eye-outline" : "eye-off-outline"}
-              size={20}
-              color={Colors.mutedForeground}
-            />
+            {isPasswordVisible ? (
+              <EyeOff size={18} color={Colors.mutedForeground} strokeWidth={2} />
+            ) : (
+              <Eye size={18} color={Colors.mutedForeground} strokeWidth={2} />
+            )}
           </TouchableOpacity>
-        )}
+        ) : null}
       </View>
-      {error && (
-        <Text
-          style={[
-            styles.error,
-            {
-              color: Colors.destructive,
-            },
-          ]}
-        >
-          {error}
-        </Text>
-      )}
+
+      {error ? (
+        <Text style={styles.error}>{error}</Text>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : null}
     </View>
   );
 };
@@ -93,28 +93,50 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: FontSizes.sm,
-    fontWeight: "500",
-    marginBottom: Spacing.xs,
+    fontWeight: '600',
+    color: Colors.text,
+    marginBottom: 6,
   },
-  inputContainer: {
-    position: "relative",
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.background,
+    borderRadius: BorderRadius.md,
+    overflow: 'hidden',
   },
   input: {
-    borderWidth: 1,
-    borderRadius: BorderRadius.md,
+    flex: 1,
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.md,
+    paddingVertical: Spacing.sm + 4,
     fontSize: FontSizes.md,
+    color: Colors.text,
   },
-  eyeIcon: {
-    position: "absolute",
+  inputWithLeftIcon: {
+    paddingLeft: Spacing.xs,
+  },
+  inputWithRightIcon: {
+    paddingRight: Spacing.xl + Spacing.xs,
+  },
+  leftIcon: {
+    paddingLeft: Spacing.md,
+    paddingRight: Spacing.xs,
+  },
+  rightIcon: {
+    position: 'absolute',
     right: Spacing.md,
     top: 0,
     bottom: 0,
-    justifyContent: "center",
+    justifyContent: 'center',
   },
   error: {
     fontSize: FontSizes.xs,
-    marginTop: Spacing.xs,
+    color: Colors.destructive,
+    marginTop: 5,
+    fontWeight: '500',
+  },
+  hint: {
+    fontSize: FontSizes.xs,
+    color: Colors.mutedForeground,
+    marginTop: 5,
   },
 });
