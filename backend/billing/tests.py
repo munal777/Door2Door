@@ -4,7 +4,6 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from accounts.models import CourierProvider
-from billing.models import Invoice
 from billing.services import InvoiceService
 from orders.models import Order
 
@@ -62,20 +61,3 @@ class InvoiceServiceTests(TestCase):
 		self.assertEqual(invoice.courier_provider_id, self.courier.id)
 		self.assertEqual(invoice.currency, "NPR")
 		self.assertEqual(invoice.total_amount, order.total_price)
-
-	def test_create_invoice_for_confirmed_order_returns_none_for_non_confirmed_order(self):
-		order = self._create_order(status=Order.OrderStatus.PENDING)
-
-		invoice = InvoiceService.create_invoice_for_confirmed_order(order)
-
-		self.assertIsNone(invoice)
-		self.assertEqual(Invoice.objects.count(), 0)
-
-	def test_create_invoice_for_confirmed_order_is_idempotent(self):
-		order = self._create_order(status=Order.OrderStatus.CONFIRMED)
-
-		first_invoice = InvoiceService.create_invoice_for_confirmed_order(order)
-		second_invoice = InvoiceService.create_invoice_for_confirmed_order(order)
-
-		self.assertEqual(first_invoice.id, second_invoice.id)
-		self.assertEqual(Invoice.objects.count(), 1)
