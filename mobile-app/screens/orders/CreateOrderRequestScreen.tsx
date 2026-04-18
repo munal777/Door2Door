@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -7,8 +7,8 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { router } from 'expo-router';
+} from "react-native";
+import { router } from "expo-router";
 import {
   ArrowLeft,
   BookMarked,
@@ -22,26 +22,36 @@ import {
   Star,
   Truck,
   X,
-} from 'lucide-react-native';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { PickupLocationMapPicker } from '@/components/ui/PickupLocationMapPicker';
-import { LocationAutocomplete } from '@/components/ui/LocationAutocomplete';
-import { Toast } from '@/components/ui/Toast';
-import { useToast } from '@/hooks/useToast';
-import { Colors, Spacing, FontSizes, BorderRadius, Shadows } from '@/constants/theme';
-import { useAuth } from '@/contexts/AuthContext';
-import { addressService } from '@/services/address.service';
-import { orderRequestService } from '@/services/order-request.service';
-import { pricingService } from '@/services/pricing.service';
-import { SavedAddress } from '@/types/address';
-import { OrderRequestCreatePayload } from '@/types/order-request';
-import { PriceEstimationResult } from '@/types/pricing';
+} from "lucide-react-native";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { PickupLocationMapPicker } from "@/components/ui/PickupLocationMapPicker";
+import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
+import { Toast } from "@/components/ui/Toast";
+import { useToast } from "@/hooks/useToast";
+import {
+  Colors,
+  Spacing,
+  FontSizes,
+  BorderRadius,
+  Shadows,
+} from "@/constants/theme";
+import { useAuth } from "@/contexts/AuthContext";
+import { addressService } from "@/services/address.service";
+import { orderRequestService } from "@/services/order-request.service";
+import { pricingService } from "@/services/pricing.service";
+import { SavedAddress } from "@/types/address";
+import {
+  OrderRequestCreatePayload,
+  OrderRequestPaymentMethod,
+} from "@/types/order-request";
+import { PriceEstimationResult } from "@/types/pricing";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type PackageType = 'document' | 'package';
-type ServiceType = 'standard' | 'express';
-type ValidationMode = 'estimate' | 'submit';
+type PackageType = "document" | "package";
+type ServiceType = "standard" | "express";
+type ValidationMode = "estimate" | "submit";
 
 interface FormState {
   pickupName: string;
@@ -58,6 +68,7 @@ interface FormState {
   deliveryLongitude: string;
   packageType: PackageType;
   serviceType: ServiceType;
+  paymentMethod: OrderRequestPaymentMethod;
   weight: string;
   length: string;
   width: string;
@@ -67,27 +78,54 @@ interface FormState {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const PACKAGE_TYPES: Array<{ label: string; value: PackageType }> = [
-  { label: 'Document', value: 'document' },
-  { label: 'Package', value: 'package' },
+  { label: "Document", value: "document" },
+  { label: "Package", value: "package" },
 ];
 const SERVICE_TYPES: Array<{ label: string; value: ServiceType }> = [
-  { label: 'Standard', value: 'standard' },
-  { label: 'Express', value: 'express' },
+  { label: "Standard", value: "standard" },
+  { label: "Express", value: "express" },
+];
+const PAYMENT_METHODS: Array<{
+  label: string;
+  value: OrderRequestPaymentMethod;
+  hint: string;
+}> = [
+  {
+    label: "Cash on Delivery",
+    value: "cod",
+    hint: "Receiver pays when parcel is delivered",
+  },
+  {
+    label: "eSewa",
+    value: "esewa",
+    hint: "Pay online after courier accepts the request",
+  },
+  {
+    label: "Sender Prepaid",
+    value: "sender_prepaid",
+    hint: "Sender handles payment before delivery",
+  },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function parseLocation(location: string): { city: string; state: string } | null {
+function parseLocation(
+  location: string,
+): { city: string; state: string } | null {
   const trimmed = location.trim();
   if (!trimmed) return null;
-  if (trimmed.includes(',')) {
-    const parts = trimmed.split(',').map((p) => p.trim());
-    if (parts.length >= 2 && parts[0] && parts[1]) return { city: parts[0], state: parts[1] };
+  if (trimmed.includes(",")) {
+    const parts = trimmed.split(",").map((p) => p.trim());
+    if (parts.length >= 2 && parts[0] && parts[1])
+      return { city: parts[0], state: parts[1] };
   }
-  return { city: trimmed, state: '' };
+  return { city: trimmed, state: "" };
 }
 
 function normalizeStateForApi(state: string): string {
-  return state.trim().replace(/\s+province\s*$/i, '').replace(/\s{2,}/g, ' ');
+  return state
+    .trim()
+    .replace(/\s+province\s*$/i, "")
+    .replace(/\s{2,}/g, " ");
 }
 
 function toFixedNumber(value: number, dp: number): number {
@@ -96,22 +134,24 @@ function toFixedNumber(value: number, dp: number): number {
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (!err) return fallback;
-  if (Array.isArray(err)) return err.join(', ');
-  if (typeof err === 'string') return err;
-  if (typeof err === 'object') {
+  if (Array.isArray(err)) return err.join(", ");
+  if (typeof err === "string") return err;
+  if (typeof err === "object") {
     const vals = Object.values(err as Record<string, unknown>)
       .flatMap((v) => (Array.isArray(v) ? v : [v]))
       .map(String)
       .filter(Boolean)
-      .join(', ');
+      .join(", ");
     return vals || fallback;
   }
   return fallback;
 }
 
 function labelIcon(label: string, color: string, size = 18) {
-  if (label === 'home') return <Home size={size} color={color} strokeWidth={2} />;
-  if (label === 'work') return <Briefcase size={size} color={color} strokeWidth={2} />;
+  if (label === "home")
+    return <Home size={size} color={color} strokeWidth={2} />;
+  if (label === "work")
+    return <Briefcase size={size} color={color} strokeWidth={2} />;
   return <Star size={size} color={color} strokeWidth={2} />;
 }
 
@@ -123,7 +163,12 @@ interface SavedAddressSheetProps {
   onSelect: (address: SavedAddress) => void;
 }
 
-function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSheetProps) {
+function SavedAddressSheet({
+  visible,
+  title,
+  onClose,
+  onSelect,
+}: SavedAddressSheetProps) {
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -137,7 +182,12 @@ function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSh
   }, [visible]);
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
       <View style={sheet.backdrop}>
         <View style={sheet.panel}>
           {/* Handle */}
@@ -146,7 +196,11 @@ function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSh
           {/* Header */}
           <View style={sheet.header}>
             <Text style={sheet.headerTitle}>{title}</Text>
-            <TouchableOpacity style={sheet.closeBtn} onPress={onClose} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={sheet.closeBtn}
+              onPress={onClose}
+              activeOpacity={0.8}
+            >
               <X size={18} color={Colors.text} strokeWidth={2.5} />
             </TouchableOpacity>
           </View>
@@ -159,7 +213,11 @@ function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSh
             </View>
           ) : addresses.length === 0 ? (
             <View style={sheet.center}>
-              <BookMarked size={32} color={Colors.mutedForeground} strokeWidth={1.5} />
+              <BookMarked
+                size={32}
+                color={Colors.mutedForeground}
+                strokeWidth={1.5}
+              />
               <Text style={sheet.emptyTitle}>No saved addresses</Text>
               <Text style={sheet.emptySubtitle}>
                 Save addresses in your profile to use them here.
@@ -171,7 +229,10 @@ function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSh
                 <TouchableOpacity
                   key={addr.id}
                   style={sheet.addressRow}
-                  onPress={() => { onSelect(addr); onClose(); }}
+                  onPress={() => {
+                    onSelect(addr);
+                    onClose();
+                  }}
                   activeOpacity={0.8}
                 >
                   <View style={sheet.addrIcon}>
@@ -180,10 +241,14 @@ function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSh
                   <View style={sheet.addrCopy}>
                     <Text style={sheet.addrLabel}>
                       {addr.label.charAt(0).toUpperCase() + addr.label.slice(1)}
-                      {addr.is_default ? '  ★' : ''}
+                      {addr.is_default ? "  ★" : ""}
                     </Text>
-                    <Text style={sheet.addrLine} numberOfLines={1}>{addr.address_line}</Text>
-                    <Text style={sheet.addrCity}>{addr.city}, {addr.state}</Text>
+                    <Text style={sheet.addrLine} numberOfLines={1}>
+                      {addr.address_line}
+                    </Text>
+                    <Text style={sheet.addrCity}>
+                      {addr.city}, {addr.state}
+                    </Text>
                   </View>
                 </TouchableOpacity>
               ))}
@@ -198,14 +263,14 @@ function SavedAddressSheet({ visible, title, onClose, onSelect }: SavedAddressSh
 const sheet = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
   },
   panel: {
     backgroundColor: Colors.card,
     borderTopLeftRadius: BorderRadius.xl,
     borderTopRightRadius: BorderRadius.xl,
-    maxHeight: '70%',
+    maxHeight: "70%",
     paddingBottom: Spacing.xxl,
   },
   handle: {
@@ -213,46 +278,50 @@ const sheet = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: Colors.border,
-    alignSelf: 'center',
+    alignSelf: "center",
     marginTop: Spacing.sm,
     marginBottom: Spacing.md,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
   },
-  headerTitle: { fontSize: FontSizes.lg, fontWeight: '700', color: Colors.text },
+  headerTitle: {
+    fontSize: FontSizes.lg,
+    fontWeight: "700",
+    color: Colors.text,
+  },
   closeBtn: {
     width: 32,
     height: 32,
     borderRadius: BorderRadius.sm,
     backgroundColor: Colors.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   list: { marginTop: Spacing.sm },
   center: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: Spacing.xxl,
     gap: Spacing.sm,
   },
   loadingText: { fontSize: FontSizes.sm, color: Colors.mutedForeground },
-  emptyTitle: { fontSize: FontSizes.md, fontWeight: '700', color: Colors.text },
+  emptyTitle: { fontSize: FontSizes.md, fontWeight: "700", color: Colors.text },
   emptySubtitle: {
     fontSize: FontSizes.sm,
     color: Colors.mutedForeground,
-    textAlign: 'center',
+    textAlign: "center",
     paddingHorizontal: Spacing.xl,
   },
   addressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
     paddingVertical: Spacing.md,
@@ -264,11 +333,16 @@ const sheet = StyleSheet.create({
     height: 40,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   addrCopy: { flex: 1 },
-  addrLabel: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.primary, marginBottom: 2 },
+  addrLabel: {
+    fontSize: FontSizes.sm,
+    fontWeight: "700",
+    color: Colors.primary,
+    marginBottom: 2,
+  },
   addrLine: { fontSize: FontSizes.sm, color: Colors.text },
   addrCity: { fontSize: FontSizes.xs, color: Colors.mutedForeground },
 });
@@ -298,7 +372,9 @@ function ChipRow({
               onPress={() => onSelect(opt.value)}
               activeOpacity={0.8}
             >
-              <Text style={[ch.chipText, active && ch.chipTextActive]}>{opt.label}</Text>
+              <Text style={[ch.chipText, active && ch.chipTextActive]}>
+                {opt.label}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -309,49 +385,111 @@ function ChipRow({
 
 const ch = StyleSheet.create({
   block: { marginBottom: Spacing.md },
-  label: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.text, marginBottom: Spacing.sm },
-  row: { flexDirection: 'row', gap: Spacing.sm },
+  label: {
+    fontSize: FontSizes.sm,
+    fontWeight: "700",
+    color: Colors.text,
+    marginBottom: Spacing.sm,
+  },
+  row: { flexDirection: "row", gap: Spacing.sm },
   chip: {
     flex: 1,
     borderWidth: 1.5,
     borderColor: Colors.border,
     borderRadius: BorderRadius.md,
     paddingVertical: Spacing.sm + 2,
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: Colors.card,
   },
-  chipActive: { borderColor: Colors.primary, backgroundColor: Colors.primaryLight },
-  chipText: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.text },
+  chipActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  chipText: { fontSize: FontSizes.sm, fontWeight: "700", color: Colors.text },
   chipTextActive: { color: Colors.primary },
 });
+
+function PaymentMethodSelector({
+  selected,
+  onSelect,
+}: {
+  selected: OrderRequestPaymentMethod;
+  onSelect: (v: OrderRequestPaymentMethod) => void;
+}) {
+  return (
+    <View style={styles.paymentMethodBlock}>
+      <Text style={styles.paymentMethodLabel}>Payment Method</Text>
+      <View style={styles.paymentMethodList}>
+        {PAYMENT_METHODS.map((method) => {
+          const active = selected === method.value;
+          return (
+            <TouchableOpacity
+              key={method.value}
+              style={[
+                styles.paymentMethodCard,
+                active && styles.paymentMethodCardActive,
+              ]}
+              onPress={() => onSelect(method.value)}
+              activeOpacity={0.85}
+            >
+              <View
+                style={[
+                  styles.paymentMethodRadio,
+                  active && styles.paymentMethodRadioActive,
+                ]}
+              >
+                {active ? <View style={styles.paymentMethodRadioDot} /> : null}
+              </View>
+
+              <View style={styles.paymentMethodCopy}>
+                <Text
+                  style={[
+                    styles.paymentMethodTitle,
+                    active && styles.paymentMethodTitleActive,
+                  ]}
+                >
+                  {method.label}
+                </Text>
+                <Text style={styles.paymentMethodHint}>{method.hint}</Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 
 // ─── Main Screen ─────────────────────────────────────────────────────────────
 export default function CreateOrderRequestScreen() {
   const { user } = useAuth();
   const [toastRef, toast] = useToast();
+  const insets = useSafeAreaInsets();
 
-  const defaultPickupName = `${user?.first_name ?? ''} ${user?.last_name ?? ''}`.trim();
+  const defaultPickupName =
+    `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
 
   const [formData, setFormData] = useState<FormState>({
     pickupName: defaultPickupName,
-    pickupPhone: user?.phone_number ?? '',
-    pickupAddress: '',
-    pickupLocation: '',
-    pickupLatitude: '',
-    pickupLongitude: '',
-    deliveryName: '',
-    deliveryPhone: '',
-    deliveryAddress: '',
-    deliveryLocation: '',
-    deliveryLatitude: '',
-    deliveryLongitude: '',
-    packageType: 'document',
-    serviceType: 'standard',
-    weight: '',
-    length: '',
-    width: '',
-    height: '',
-    packageDescription: '',
+    pickupPhone: user?.phone_number ?? "",
+    pickupAddress: "",
+    pickupLocation: "",
+    pickupLatitude: "",
+    pickupLongitude: "",
+    deliveryName: "",
+    deliveryPhone: "",
+    deliveryAddress: "",
+    deliveryLocation: "",
+    deliveryLatitude: "",
+    deliveryLongitude: "",
+    packageType: "document",
+    serviceType: "standard",
+    paymentMethod: "cod",
+    weight: "",
+    length: "",
+    width: "",
+    height: "",
+    packageDescription: "",
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -359,22 +497,32 @@ export default function CreateOrderRequestScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [showMapPicker, setShowMapPicker] = useState(false);
-  const [mapPickerTarget, setMapPickerTarget] = useState<'pickup' | 'delivery'>('pickup');
-  const [estimateResult, setEstimateResult] = useState<PriceEstimationResult | null>(null);
+  const [mapPickerTarget, setMapPickerTarget] = useState<"pickup" | "delivery">(
+    "pickup",
+  );
+  const [estimateResult, setEstimateResult] =
+    useState<PriceEstimationResult | null>(null);
+  const [showPriceModal, setShowPriceModal] = useState(false);
   const [savedAddressSheet, setSavedAddressSheet] = useState<{
     visible: boolean;
-    target: 'pickup' | 'delivery';
-  }>({ visible: false, target: 'pickup' });
+    target: "pickup" | "delivery";
+  }>({ visible: false, target: "pickup" });
 
   const clearTransientState = (field: string) => {
     setEstimateResult(null);
     setErrors((currentErrors) => {
-      if (!currentErrors[field] && !field.includes('Latitude') && !field.includes('Longitude'))
+      if (
+        !currentErrors[field] &&
+        !field.includes("Latitude") &&
+        !field.includes("Longitude")
+      )
         return currentErrors;
       const next = { ...currentErrors };
       delete next[field];
-      if (field === 'pickupLatitude' || field === 'pickupLongitude') delete next.pickupPin;
-      if (field === 'deliveryLatitude' || field === 'deliveryLongitude') delete next.deliveryPin;
+      if (field === "pickupLatitude" || field === "pickupLongitude")
+        delete next.pickupPin;
+      if (field === "deliveryLatitude" || field === "deliveryLongitude")
+        delete next.deliveryPin;
       return next;
     });
   };
@@ -384,18 +532,22 @@ export default function CreateOrderRequestScreen() {
     clearTransientState(field);
   };
 
-  const openMapPickerFor = (target: 'pickup' | 'delivery') => {
+  const openMapPickerFor = (target: "pickup" | "delivery") => {
     setMapPickerTarget(target);
     setShowMapPicker(true);
   };
 
   // Fill form fields from a saved address
-  const applySavedAddress = (addr: SavedAddress, target: 'pickup' | 'delivery') => {
+  const applySavedAddress = (
+    addr: SavedAddress,
+    target: "pickup" | "delivery",
+  ) => {
     const locationStr = `${addr.city}, ${addr.state}`;
-    if (target === 'pickup') {
+    if (target === "pickup") {
       setFormData((cur) => ({
         ...cur,
-        pickupAddress: addr.address_line + (addr.landmark ? `, ${addr.landmark}` : ''),
+        pickupAddress:
+          addr.address_line + (addr.landmark ? `, ${addr.landmark}` : ""),
         pickupLocation: locationStr,
         pickupLatitude: String(addr.latitude),
         pickupLongitude: String(addr.longitude),
@@ -403,7 +555,8 @@ export default function CreateOrderRequestScreen() {
     } else {
       setFormData((cur) => ({
         ...cur,
-        deliveryAddress: addr.address_line + (addr.landmark ? `, ${addr.landmark}` : ''),
+        deliveryAddress:
+          addr.address_line + (addr.landmark ? `, ${addr.landmark}` : ""),
         deliveryLocation: locationStr,
         deliveryLatitude: String(addr.latitude),
         deliveryLongitude: String(addr.longitude),
@@ -414,33 +567,44 @@ export default function CreateOrderRequestScreen() {
 
   const validateForm = (mode: ValidationMode) => {
     const errs: Record<string, string> = {};
-    if (!formData.pickupName.trim()) errs.pickupName = 'Pickup name is required';
-    if (!formData.pickupPhone.trim()) errs.pickupPhone = 'Pickup phone is required';
-    if (!formData.pickupAddress.trim()) errs.pickupAddress = 'Pickup address is required';
-    if (!formData.deliveryName.trim()) errs.deliveryName = 'Delivery name is required';
-    if (!formData.deliveryPhone.trim()) errs.deliveryPhone = 'Delivery phone is required';
-    if (!formData.deliveryAddress.trim()) errs.deliveryAddress = 'Delivery address is required';
+    if (!formData.pickupName.trim())
+      errs.pickupName = "Pickup name is required";
+    if (!formData.pickupPhone.trim())
+      errs.pickupPhone = "Pickup phone is required";
+    if (!formData.pickupAddress.trim())
+      errs.pickupAddress = "Pickup address is required";
+    if (!formData.deliveryName.trim())
+      errs.deliveryName = "Delivery name is required";
+    if (!formData.deliveryPhone.trim())
+      errs.deliveryPhone = "Delivery phone is required";
+    if (!formData.deliveryAddress.trim())
+      errs.deliveryAddress = "Delivery address is required";
 
     const pickup = parseLocation(formData.pickupLocation);
-    if (!pickup?.city || !pickup?.state) errs.pickupLocation = 'Choose pickup city and state from the list';
+    if (!pickup?.city || !pickup?.state)
+      errs.pickupLocation = "Choose pickup city and state from the list";
     const delivery = parseLocation(formData.deliveryLocation);
-    if (!delivery?.city || !delivery?.state) errs.deliveryLocation = 'Choose delivery city and state from the list';
+    if (!delivery?.city || !delivery?.state)
+      errs.deliveryLocation = "Choose delivery city and state from the list";
 
     if (!formData.weight.trim() || Number(formData.weight) <= 0)
-      errs.weight = 'Weight must be greater than 0';
+      errs.weight = "Weight must be greater than 0";
 
     if (showOptionalFields) {
-      (['length', 'width', 'height'] as const).forEach((f) => {
-        if (formData[f].trim() && Number(formData[f]) <= 0) errs[f] = 'Value must be greater than 0';
+      (["length", "width", "height"] as const).forEach((f) => {
+        if (formData[f].trim() && Number(formData[f]) <= 0)
+          errs[f] = "Value must be greater than 0";
       });
     }
 
-    if (mode === 'submit') {
-      if (!estimateResult) errs.estimate = 'Preview the price before submitting';
-      if (!formData.pickupLatitude.trim() || isNaN(Number(formData.pickupLatitude)))
-        errs.pickupPin = 'Pin the pickup coordinates before submitting';
-      if (!formData.deliveryLatitude.trim() || isNaN(Number(formData.deliveryLatitude)))
-        errs.deliveryPin = 'Pin the delivery coordinates before submitting';
+    if (mode === "submit") {
+      if (!estimateResult)
+        errs.estimate = "Preview the price before submitting";
+      if (
+        !formData.pickupLatitude.trim() ||
+        isNaN(Number(formData.pickupLatitude))
+      )
+        errs.pickupPin = "Pin the pickup coordinates before submitting";
     }
 
     setErrors(errs);
@@ -470,11 +634,20 @@ export default function CreateOrderRequestScreen() {
       package_type: formData.packageType,
       weight: toFixedNumber(Number(formData.weight), 2),
       service_type: formData.serviceType,
-      estimated_price: toFixedNumber(Number(estimateResult?.total_price || 0), 2),
+      payment_method: formData.paymentMethod,
+      estimated_price: toFixedNumber(
+        Number(estimateResult?.total_price || 0),
+        2,
+      ),
     };
 
-    if (formData.packageDescription.trim()) payload.package_description = formData.packageDescription.trim();
-    if (formData.length.trim() && formData.width.trim() && formData.height.trim()) {
+    if (formData.packageDescription.trim())
+      payload.package_description = formData.packageDescription.trim();
+    if (
+      formData.length.trim() &&
+      formData.width.trim() &&
+      formData.height.trim()
+    ) {
       payload.length = toFixedNumber(Number(formData.length), 2);
       payload.width = toFixedNumber(Number(formData.width), 2);
       payload.height = toFixedNumber(Number(formData.height), 2);
@@ -483,11 +656,11 @@ export default function CreateOrderRequestScreen() {
   };
 
   const handleEstimatePrice = async () => {
-    if (!validateForm('estimate')) return;
+    if (!validateForm("estimate")) return;
     const pickup = parseLocation(formData.pickupLocation);
     const delivery = parseLocation(formData.deliveryLocation);
     if (!pickup || !delivery) {
-      toast.warning('Select both pickup and delivery locations.');
+      toast.warning("Select both pickup and delivery locations.");
       return;
     }
 
@@ -502,7 +675,9 @@ export default function CreateOrderRequestScreen() {
       delivery_city: delivery.city,
       delivery_state: normalizeStateForApi(delivery.state),
       service_type: formData.serviceType,
-      ...(formData.length.trim() && formData.width.trim() && formData.height.trim()
+      ...(formData.length.trim() &&
+      formData.width.trim() &&
+      formData.height.trim()
         ? {
             length: toFixedNumber(Number(formData.length), 2),
             width: toFixedNumber(Number(formData.width), 2),
@@ -516,28 +691,34 @@ export default function CreateOrderRequestScreen() {
 
     if (response.IsSuccess && response.Result) {
       setEstimateResult(response.Result);
+      setShowPriceModal(true);
       return;
     }
-    toast.error(getErrorMessage(response.ErrorMessage, 'Failed to estimate the delivery price.'));
+    toast.error(
+      getErrorMessage(
+        response.ErrorMessage,
+        "Failed to estimate the delivery price.",
+      ),
+    );
   };
 
   const handleSubmit = async () => {
-    if (!validateForm('submit')) {
-      if (!formData.pickupLatitude.trim() || isNaN(Number(formData.pickupLatitude))) {
-        openMapPickerFor('pickup');
-        toast.warning('Pin your pickup location on the map first.');
-      } else if (!formData.deliveryLatitude.trim() || isNaN(Number(formData.deliveryLatitude))) {
-        openMapPickerFor('delivery');
-        toast.warning('Pin your delivery location on the map first.');
+    if (!validateForm("submit")) {
+      if (
+        !formData.pickupLatitude.trim() ||
+        isNaN(Number(formData.pickupLatitude))
+      ) {
+        openMapPickerFor("pickup");
+        toast.warning("Pin your pickup location on the map first.");
       } else if (!estimateResult) {
-        toast.warning('Please preview the price first.');
+        toast.warning("Please preview the price first.");
       }
       return;
     }
 
     const payload = buildPayload();
     if (!payload) {
-      toast.error('Invalid location data. Please reselect the locations.');
+      toast.error("Invalid location data. Please reselect the locations.");
       return;
     }
 
@@ -546,11 +727,18 @@ export default function CreateOrderRequestScreen() {
     setIsSubmitting(false);
 
     if (response.IsSuccess && response.Result) {
-      toast.success(response.Result.message || 'Request submitted successfully!');
+      toast.success(
+        response.Result.message || "Request submitted successfully!",
+      );
       setTimeout(() => router.back(), 1500);
       return;
     }
-    toast.error(getErrorMessage(response.ErrorMessage, 'Failed to submit the order request.'));
+    toast.error(
+      getErrorMessage(
+        response.ErrorMessage,
+        "Failed to submit the order request.",
+      ),
+    );
   };
 
   // ─── UI helpers ─────────────────────────────────────────────────────────────
@@ -562,7 +750,7 @@ export default function CreateOrderRequestScreen() {
   }: {
     icon: any;
     title: string;
-    target: 'pickup' | 'delivery';
+    target: "pickup" | "delivery";
     children: React.ReactNode;
   }) => (
     <View style={styles.card}>
@@ -590,39 +778,41 @@ export default function CreateOrderRequestScreen() {
     target,
     latKey,
     lngKey,
-    locationKey,
     errorKey,
   }: {
-    target: 'pickup' | 'delivery';
+    target: "pickup" | "delivery";
     latKey: keyof FormState;
     lngKey: keyof FormState;
-    locationKey: keyof FormState;
     errorKey: string;
   }) => {
     const hasPinned = Boolean(formData[latKey]) && Boolean(formData[lngKey]);
     return (
-      <>
+      <View>
         <TouchableOpacity
-          style={[styles.mapPinTrigger, errors[errorKey] && styles.mapPinTriggerError]}
+          style={[
+            styles.smallPinBtn,
+            errors[errorKey] && styles.smallPinBtnError,
+          ]}
           onPress={() => openMapPickerFor(target)}
           activeOpacity={0.8}
         >
-          <View style={[styles.mapPinIcon, hasPinned && styles.mapPinIconDone]}>
-            <MapPin size={18} color={hasPinned ? Colors.success : Colors.primary} strokeWidth={2} />
-          </View>
-          <View style={styles.mapPinCopy}>
-            <Text style={styles.mapPinTitle}>
-              {hasPinned ? 'Location pinned ✓' : `Pin ${target} location on map`}
-            </Text>
-            <Text style={styles.mapPinSubtitle} numberOfLines={1}>
-              {hasPinned
-                ? (formData[locationKey] as string) || 'Coordinates set'
-                : 'Tap to open map and drop a pin'}
-            </Text>
+          <View
+            style={[
+              styles.smallPinIconWrap,
+              hasPinned && styles.smallPinIconWrapDone,
+            ]}
+          >
+            <MapPin
+              size={18}
+              color={hasPinned ? Colors.success : Colors.primary}
+              strokeWidth={2}
+            />
           </View>
         </TouchableOpacity>
-        {errors[errorKey] ? <Text style={styles.errorText}>{errors[errorKey]}</Text> : null}
-      </>
+        {errors[errorKey] ? (
+          <Text style={styles.errorText}>{errors[errorKey]}</Text>
+        ) : null}
+      </View>
     );
   };
 
@@ -631,8 +821,12 @@ export default function CreateOrderRequestScreen() {
       <Toast ref={toastRef} />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
+      <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => router.back()}
+          activeOpacity={0.8}
+        >
           <ArrowLeft size={20} color={Colors.text} strokeWidth={2.5} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Create Shipment</Text>
@@ -641,7 +835,10 @@ export default function CreateOrderRequestScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + Spacing.xl },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -653,7 +850,7 @@ export default function CreateOrderRequestScreen() {
                 label="Name"
                 placeholder="Pickup contact"
                 value={formData.pickupName}
-                onChangeText={(t) => updateFormData('pickupName', t)}
+                onChangeText={(t) => updateFormData("pickupName", t)}
                 error={errors.pickupName}
               />
             </View>
@@ -662,7 +859,7 @@ export default function CreateOrderRequestScreen() {
                 label="Phone"
                 placeholder="98XXXXXXXX"
                 value={formData.pickupPhone}
-                onChangeText={(t) => updateFormData('pickupPhone', t)}
+                onChangeText={(t) => updateFormData("pickupPhone", t)}
                 error={errors.pickupPhone}
                 keyboardType="phone-pad"
               />
@@ -673,28 +870,31 @@ export default function CreateOrderRequestScreen() {
             label="Address"
             placeholder="Street, area, landmarks"
             value={formData.pickupAddress}
-            onChangeText={(t) => updateFormData('pickupAddress', t)}
+            onChangeText={(t) => updateFormData("pickupAddress", t)}
             error={errors.pickupAddress}
             multiline
             numberOfLines={2}
             style={styles.multiline}
           />
 
-          <LocationAutocomplete
-            label="City, State"
-            placeholder="Select pickup city, state"
-            value={formData.pickupLocation}
-            onChangeText={(t) => updateFormData('pickupLocation', t)}
-            error={errors.pickupLocation}
-          />
-
-          <MapPinTrigger
-            target="pickup"
-            latKey="pickupLatitude"
-            lngKey="pickupLongitude"
-            locationKey="pickupLocation"
-            errorKey="pickupPin"
-          />
+          <View style={styles.row}>
+            <LocationAutocomplete
+              label="Pickup"
+              placeholder="City, state"
+              value={formData.pickupLocation}
+              onChangeText={(t) => updateFormData("pickupLocation", t)}
+              error={errors.pickupLocation}
+              style={{ flex: 1 }}
+            />
+            <View style={styles.pinWrapper}>
+              <MapPinTrigger
+                target="pickup"
+                latKey="pickupLatitude"
+                lngKey="pickupLongitude"
+                errorKey="pickupPin"
+              />
+            </View>
+          </View>
         </SectionCard>
 
         {/* ── Delivery ───────────────────────────────────────────────────── */}
@@ -705,7 +905,7 @@ export default function CreateOrderRequestScreen() {
                 label="Name"
                 placeholder="Receiver name"
                 value={formData.deliveryName}
-                onChangeText={(t) => updateFormData('deliveryName', t)}
+                onChangeText={(t) => updateFormData("deliveryName", t)}
                 error={errors.deliveryName}
               />
             </View>
@@ -714,7 +914,7 @@ export default function CreateOrderRequestScreen() {
                 label="Phone"
                 placeholder="98XXXXXXXX"
                 value={formData.deliveryPhone}
-                onChangeText={(t) => updateFormData('deliveryPhone', t)}
+                onChangeText={(t) => updateFormData("deliveryPhone", t)}
                 error={errors.deliveryPhone}
                 keyboardType="phone-pad"
               />
@@ -725,28 +925,31 @@ export default function CreateOrderRequestScreen() {
             label="Address"
             placeholder="Street, area, landmarks"
             value={formData.deliveryAddress}
-            onChangeText={(t) => updateFormData('deliveryAddress', t)}
+            onChangeText={(t) => updateFormData("deliveryAddress", t)}
             error={errors.deliveryAddress}
             multiline
             numberOfLines={2}
             style={styles.multiline}
           />
 
-          <LocationAutocomplete
-            label="City, State"
-            placeholder="Select delivery city, state"
-            value={formData.deliveryLocation}
-            onChangeText={(t) => updateFormData('deliveryLocation', t)}
-            error={errors.deliveryLocation}
-          />
-
-          <MapPinTrigger
-            target="delivery"
-            latKey="deliveryLatitude"
-            lngKey="deliveryLongitude"
-            locationKey="deliveryLocation"
-            errorKey="deliveryPin"
-          />
+          <View style={styles.row}>
+            <LocationAutocomplete
+              label="Delivery"
+              placeholder="City, state"
+              value={formData.deliveryLocation}
+              onChangeText={(t) => updateFormData("deliveryLocation", t)}
+              error={errors.deliveryLocation}
+              style={{ flex: 1 }}
+            />
+            <View style={styles.pinWrapper}>
+              <MapPinTrigger
+                target="delivery"
+                latKey="deliveryLatitude"
+                lngKey="deliveryLongitude"
+                errorKey="deliveryPin"
+              />
+            </View>
+          </View>
         </SectionCard>
 
         {/* ── Package Details ─────────────────────────────────────────────── */}
@@ -755,14 +958,19 @@ export default function CreateOrderRequestScreen() {
             title="Package Type"
             options={PACKAGE_TYPES}
             selected={formData.packageType}
-            onSelect={(v) => updateFormData('packageType', v as PackageType)}
+            onSelect={(v) => updateFormData("packageType", v as PackageType)}
           />
 
           <ChipRow
             title="Service Type"
             options={SERVICE_TYPES}
             selected={formData.serviceType}
-            onSelect={(v) => updateFormData('serviceType', v as ServiceType)}
+            onSelect={(v) => updateFormData("serviceType", v as ServiceType)}
+          />
+
+          <PaymentMethodSelector
+            selected={formData.paymentMethod}
+            onSelect={(v) => updateFormData("paymentMethod", v)}
           />
 
           <View style={styles.row}>
@@ -771,7 +979,7 @@ export default function CreateOrderRequestScreen() {
                 label="Weight (kg)"
                 placeholder="e.g. 0.50"
                 value={formData.weight}
-                onChangeText={(t) => updateFormData('weight', t)}
+                onChangeText={(t) => updateFormData("weight", t)}
                 error={errors.weight}
                 keyboardType="decimal-pad"
               />
@@ -784,9 +992,17 @@ export default function CreateOrderRequestScreen() {
               >
                 <Text style={styles.optionalToggleLabel}>Dimensions</Text>
                 {showOptionalFields ? (
-                  <ChevronUp size={16} color={Colors.mutedForeground} strokeWidth={2} />
+                  <ChevronUp
+                    size={16}
+                    color={Colors.mutedForeground}
+                    strokeWidth={2}
+                  />
                 ) : (
-                  <ChevronDown size={16} color={Colors.mutedForeground} strokeWidth={2} />
+                  <ChevronDown
+                    size={16}
+                    color={Colors.mutedForeground}
+                    strokeWidth={2}
+                  />
                 )}
               </TouchableOpacity>
             </View>
@@ -795,7 +1011,7 @@ export default function CreateOrderRequestScreen() {
           {showOptionalFields ? (
             <>
               <View style={styles.row}>
-                {(['length', 'width', 'height'] as const).map((dim) => (
+                {(["length", "width", "height"] as const).map((dim) => (
                   <View key={dim} style={styles.third}>
                     <Input
                       label={`${dim.charAt(0).toUpperCase() + dim.slice(1)} (cm)`}
@@ -812,7 +1028,7 @@ export default function CreateOrderRequestScreen() {
                 label="Package description"
                 placeholder="Optional note about the parcel"
                 value={formData.packageDescription}
-                onChangeText={(t) => updateFormData('packageDescription', t)}
+                onChangeText={(t) => updateFormData("packageDescription", t)}
                 multiline
                 numberOfLines={2}
                 style={styles.multiline}
@@ -821,81 +1037,135 @@ export default function CreateOrderRequestScreen() {
           ) : null}
         </View>
 
-        {/* ── Estimate CTA ────────────────────────────────────────────────── */}
+        {/* ── Submit ──────────────────────────────────────────────────────── */}
         <Button
-          title="Preview Price"
+          title="Continue"
           onPress={handleEstimatePrice}
           isLoading={isEstimating}
           fullWidth
           size="lg"
-          variant="secondary"
-        />
-
-        {errors.estimate ? (
-          <Text style={styles.errorText}>{errors.estimate}</Text>
-        ) : null}
-
-        {/* ── Price preview card ──────────────────────────────────────────── */}
-        {estimateResult ? (
-          <View style={styles.estimateCard}>
-            <View style={styles.estimateTop}>
-              <View style={styles.estimateIconWrap}>
-                <CheckCircle2 size={20} color={Colors.success} strokeWidth={2.5} />
-              </View>
-              <View style={styles.estimateCopy}>
-                <Text style={styles.estimateLabel}>Estimated price</Text>
-                <Text style={styles.estimatePrice}>
-                  NPR {estimateResult.total_price.toFixed(2)}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.estimateHint}>
-              If this price works for you, submit the request for a courier to review.
-            </Text>
-          </View>
-        ) : null}
-
-        {/* ── Submit ──────────────────────────────────────────────────────── */}
-        <Button
-          title={estimateResult ? 'Submit Request' : 'Preview price first'}
-          onPress={handleSubmit}
-          isLoading={isSubmitting}
-          fullWidth
-          size="lg"
-          disabled={!estimateResult || isSubmitting}
         />
       </ScrollView>
+
+      {/* Price Review Modal */}
+      <Modal visible={showPriceModal} animationType="slide" transparent>
+        <View style={sheet.backdrop}>
+          <View
+            style={[
+              sheet.panel,
+              {
+                paddingHorizontal: Spacing.lg,
+                paddingBottom: insets.bottom + Spacing.lg,
+              },
+            ]}
+          >
+            <View style={sheet.handle} />
+            <Text
+              style={[
+                sheet.headerTitle,
+                { textAlign: "center", marginBottom: Spacing.md },
+              ]}
+            >
+              Confirm Shipment
+            </Text>
+
+            {estimateResult && (
+              <View style={[styles.estimateCard, { marginBottom: Spacing.xl }]}>
+                <View style={styles.estimateTop}>
+                  <View style={styles.estimateIconWrap}>
+                    <CheckCircle2
+                      size={24}
+                      color={Colors.success}
+                      strokeWidth={2.5}
+                    />
+                  </View>
+                  <View style={styles.estimateCopy}>
+                    <Text
+                      style={[styles.estimateLabel, { fontSize: FontSizes.sm }]}
+                    >
+                      Estimated fare
+                    </Text>
+                    <Text style={[styles.estimatePrice, { fontSize: 28 }]}>
+                      NPR {estimateResult.total_price.toFixed(2)}
+                    </Text>
+                  </View>
+                </View>
+                <Text
+                  style={[
+                    styles.estimateHint,
+                    { fontSize: FontSizes.sm, marginTop: Spacing.xs },
+                  ]}
+                >
+                  By confirming, this request will be sent to nearby courier
+                  services.
+                </Text>
+              </View>
+            )}
+
+            <Button
+              title="Confirm & Submit"
+              onPress={handleSubmit}
+              isLoading={isSubmitting}
+              fullWidth
+              size="lg"
+            />
+            <View style={{ height: Spacing.md }} />
+            <Button
+              title="Cancel"
+              variant="outline"
+              onPress={() => setShowPriceModal(false)}
+              disabled={isSubmitting}
+              fullWidth
+              size="lg"
+            />
+          </View>
+        </View>
+      </Modal>
 
       {/* Map picker */}
       <PickupLocationMapPicker
         visible={showMapPicker}
         initialLatitude={
-          mapPickerTarget === 'pickup'
-            ? formData.pickupLatitude ? Number(formData.pickupLatitude) : undefined
-            : formData.deliveryLatitude ? Number(formData.deliveryLatitude) : undefined
+          mapPickerTarget === "pickup"
+            ? formData.pickupLatitude
+              ? Number(formData.pickupLatitude)
+              : undefined
+            : formData.deliveryLatitude
+              ? Number(formData.deliveryLatitude)
+              : undefined
         }
         initialLongitude={
-          mapPickerTarget === 'pickup'
-            ? formData.pickupLongitude ? Number(formData.pickupLongitude) : undefined
-            : formData.deliveryLongitude ? Number(formData.deliveryLongitude) : undefined
+          mapPickerTarget === "pickup"
+            ? formData.pickupLongitude
+              ? Number(formData.pickupLongitude)
+              : undefined
+            : formData.deliveryLongitude
+              ? Number(formData.deliveryLongitude)
+              : undefined
         }
-        title={mapPickerTarget === 'pickup' ? 'Pin Pickup Location' : 'Pin Delivery Location'}
-        confirmButtonTitle={mapPickerTarget === 'pickup' ? 'Confirm Pickup Pin' : 'Confirm Delivery Pin'}
+        title={
+          mapPickerTarget === "pickup"
+            ? "Pin Pickup Location"
+            : "Pin Delivery Location"
+        }
+        confirmButtonTitle={
+          mapPickerTarget === "pickup"
+            ? "Confirm Pickup Pin"
+            : "Confirm Delivery Pin"
+        }
         pinRequiredMessage={
-          mapPickerTarget === 'pickup'
-            ? 'Tap on the map to choose pickup location.'
-            : 'Tap on the map to choose delivery location.'
+          mapPickerTarget === "pickup"
+            ? "Tap on the map to choose pickup location."
+            : "Tap on the map to choose delivery location."
         }
         onClose={() => setShowMapPicker(false)}
-        onConfirm={({ latitude, longitude, city, state }) => {
-          if (mapPickerTarget === 'pickup') {
-            updateFormData('pickupLatitude', latitude.toFixed(6));
-            updateFormData('pickupLongitude', longitude.toFixed(6));
-            if (city && state) updateFormData('pickupLocation', `${city}, ${state}`);
+        onConfirm={({ latitude, longitude }) => {
+          if (mapPickerTarget === "pickup") {
+            updateFormData("pickupLatitude", latitude.toFixed(6));
+            updateFormData("pickupLongitude", longitude.toFixed(6));
           } else {
-            updateFormData('deliveryLatitude', latitude.toFixed(6));
-            updateFormData('deliveryLongitude', longitude.toFixed(6));
-            if (city && state) updateFormData('deliveryLocation', `${city}, ${state}`);
+            updateFormData("deliveryLatitude", latitude.toFixed(6));
+            updateFormData("deliveryLongitude", longitude.toFixed(6));
           }
           setShowMapPicker(false);
         }}
@@ -904,7 +1174,7 @@ export default function CreateOrderRequestScreen() {
       {/* Saved address bottom-sheet */}
       <SavedAddressSheet
         visible={savedAddressSheet.visible}
-        title={`${savedAddressSheet.target === 'pickup' ? 'Pickup' : 'Delivery'} — Saved Addresses`}
+        title={`${savedAddressSheet.target === "pickup" ? "Pickup" : "Delivery"} — Saved Addresses`}
         onClose={() => setSavedAddressSheet((s) => ({ ...s, visible: false }))}
         onSelect={(addr) => applySavedAddress(addr, savedAddressSheet.target)}
       />
@@ -916,11 +1186,10 @@ export default function CreateOrderRequestScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.muted },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.xl,
     paddingBottom: Spacing.md,
     backgroundColor: Colors.background,
     borderBottomWidth: 1,
@@ -931,10 +1200,14 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  headerTitle: { fontSize: FontSizes.lg, fontWeight: '800', color: Colors.text },
+  headerTitle: {
+    fontSize: FontSizes.lg,
+    fontWeight: "800",
+    color: Colors.text,
+  },
   scroll: { flex: 1 },
   content: { padding: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md },
   card: {
@@ -946,44 +1219,115 @@ const styles = StyleSheet.create({
     ...Shadows.sm,
   },
   cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: Spacing.md,
   },
-  cardHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  cardHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
   cardIconWrap: {
     width: 34,
     height: 34,
     borderRadius: BorderRadius.sm,
     backgroundColor: Colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  cardTitle: { fontSize: FontSizes.md, fontWeight: '700', color: Colors.text },
+  cardTitle: { fontSize: FontSizes.md, fontWeight: "700", color: Colors.text },
   savedAddressBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     backgroundColor: Colors.primaryLight,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 5,
     borderRadius: BorderRadius.sm,
     borderWidth: 1,
-    borderColor: Colors.primary + '30',
+    borderColor: Colors.primary + "30",
   },
-  savedAddressBtnText: { fontSize: FontSizes.xs, fontWeight: '700', color: Colors.primary },
-  row: { flexDirection: 'row', gap: Spacing.sm },
+  savedAddressBtnText: {
+    fontSize: FontSizes.xs,
+    fontWeight: "700",
+    color: Colors.primary,
+  },
+  paymentMethodBlock: {
+    marginBottom: Spacing.md,
+  },
+  paymentMethodLabel: {
+    fontSize: FontSizes.sm,
+    fontWeight: "700",
+    color: Colors.text,
+    marginBottom: Spacing.sm,
+  },
+  paymentMethodList: {
+    gap: Spacing.xs,
+  },
+  paymentMethodCard: {
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.card,
+    paddingHorizontal: Spacing.sm + 2,
+    paddingVertical: Spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  paymentMethodCardActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  paymentMethodRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: BorderRadius.full,
+    borderWidth: 1.5,
+    borderColor: Colors.mutedForeground,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.card,
+  },
+  paymentMethodRadioActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryForeground,
+  },
+  paymentMethodRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primary,
+  },
+  paymentMethodCopy: {
+    flex: 1,
+  },
+  paymentMethodTitle: {
+    fontSize: FontSizes.sm,
+    fontWeight: "700",
+    color: Colors.text,
+  },
+  paymentMethodTitleActive: {
+    color: Colors.primary,
+  },
+  paymentMethodHint: {
+    fontSize: FontSizes.xs,
+    color: Colors.mutedForeground,
+    marginTop: 2,
+  },
+  row: { flexDirection: "row", gap: Spacing.sm },
   half: { flex: 1 },
   third: { flex: 1 },
-  multiline: { minHeight: 72, textAlignVertical: 'top' },
+  multiline: { minHeight: 72, textAlignVertical: "top" },
   mapPinTrigger: {
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: BorderRadius.md,
     padding: Spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.md,
     marginTop: Spacing.xs,
     marginBottom: Spacing.sm,
@@ -995,13 +1339,21 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: BorderRadius.sm,
     backgroundColor: Colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   mapPinIconDone: { backgroundColor: Colors.successBg },
   mapPinCopy: { flex: 1 },
-  mapPinTitle: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.text },
-  mapPinSubtitle: { fontSize: FontSizes.xs, color: Colors.mutedForeground, marginTop: 2 },
+  mapPinTitle: {
+    fontSize: FontSizes.sm,
+    fontWeight: "700",
+    color: Colors.text,
+  },
+  mapPinSubtitle: {
+    fontSize: FontSizes.xs,
+    color: Colors.mutedForeground,
+    marginTop: 2,
+  },
   optionalToggle: {
     marginTop: 26,
     borderWidth: 1,
@@ -1009,32 +1361,78 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: 13,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     backgroundColor: Colors.muted,
   },
-  optionalToggleLabel: { fontSize: FontSizes.sm, fontWeight: '600', color: Colors.text },
-  errorText: { fontSize: FontSizes.xs, color: Colors.destructive, fontWeight: '500', marginTop: 4 },
+  optionalToggleLabel: {
+    fontSize: FontSizes.sm,
+    fontWeight: "600",
+    color: Colors.text,
+  },
+  errorText: {
+    fontSize: FontSizes.xs,
+    color: Colors.destructive,
+    fontWeight: "500",
+    marginTop: 4,
+  },
   estimateCard: {
     backgroundColor: Colors.successBg,
     borderRadius: BorderRadius.lg,
     borderWidth: 1,
-    borderColor: Colors.success + '40',
+    borderColor: Colors.success + "40",
     padding: Spacing.md,
     gap: Spacing.sm,
   },
-  estimateTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  estimateTop: { flexDirection: "row", alignItems: "center", gap: Spacing.md },
   estimateIconWrap: {
     width: 40,
     height: 40,
     borderRadius: BorderRadius.md,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
   },
   estimateCopy: { flex: 1 },
-  estimateLabel: { fontSize: FontSizes.xs, color: Colors.mutedForeground, fontWeight: '500' },
-  estimatePrice: { fontSize: FontSizes.xl, fontWeight: '800', color: Colors.success },
-  estimateHint: { fontSize: FontSizes.xs, color: Colors.mutedForeground, lineHeight: 18 },
+  estimateLabel: {
+    fontSize: FontSizes.xs,
+    color: Colors.mutedForeground,
+    fontWeight: "500",
+  },
+  estimatePrice: {
+    fontSize: FontSizes.xl,
+    fontWeight: "800",
+    color: Colors.success,
+  },
+  estimateHint: {
+    fontSize: FontSizes.xs,
+    color: Colors.mutedForeground,
+    lineHeight: 18,
+  },
+  pinWrapper: {
+    width: 52,
+    alignItems: "center",
+    paddingTop: 22,
+  },
+  smallPinBtn: {
+    height: 52,
+    width: 52,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.card,
+  },
+  smallPinBtnError: { borderColor: Colors.destructive },
+  smallPinIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  smallPinIconWrapDone: { backgroundColor: Colors.successBg },
 });

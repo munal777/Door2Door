@@ -4,7 +4,7 @@ from notifications.services import PushNotificationService
 
 
 @shared_task(bind=True, max_retries=0)
-def send_order_accepted_notification(user_id: int, order_number: str):
+def send_order_accepted_notification(self, user_id: int, order_number: str):
     """
     Async task to send the order-accepted push notification.
     """

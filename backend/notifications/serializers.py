@@ -15,3 +15,18 @@ class TokenRegisterSerializer(serializers.Serializer):
         if not token:
             raise serializers.ValidationError('Push token is required.')
         return token
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    class Meta:
+        from notifications.models import Notification
+        model = Notification
+        fields = [
+            'id',
+            'title',
+            'body',
+            'data',
+            'is_read',
+            'created_at',
+        ]
+        read_only_fields = fields

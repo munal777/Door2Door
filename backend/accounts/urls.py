@@ -39,6 +39,7 @@ from accounts.views.invitation import (
 from accounts.views.consumer import (
     AddressListCreateView,
     AddressDetailView,
+    ConsumerProfileUpdateView,
 )
 
 urlpatterns = [
@@ -77,7 +78,8 @@ urlpatterns = [
     path('riders/profile/', RiderProfileView.as_view(), name='rider-profile'),
     path('riders/availability/', update_availability_status, name='rider-availability'),
 
-    # Consumer saved address URLs
+    # Consumer URLs
+    path('consumer/profile/', ConsumerProfileUpdateView.as_view(), name='consumer-profile-update'),
     path('consumer/addresses/', AddressListCreateView.as_view(), name='consumer-address-list-create'),
     path('consumer/addresses/<int:pk>/', AddressDetailView.as_view(), name='consumer-address-detail'),
 ]

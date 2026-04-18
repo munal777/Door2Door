@@ -123,7 +123,7 @@ export default function ProfileScreen() {
             <MenuItem
               icon={<User size={18} color={Colors.primary} strokeWidth={2} />}
               title="Edit Profile"
-              onPress={() => {}}
+              onPress={() => router.push('/settings/edit-profile')}
             />
             <View style={styles.menuDivider} />
             <MenuItem
@@ -322,14 +322,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderRadius: BorderRadius.xl,
     padding: Spacing.xl,
-    width: '100%',
+    width: '90%',
+    maxWidth: 320,
     alignItems: 'center',
     gap: Spacing.md,
     ...Shadows.lg,
   },
   modalIconWrap: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     borderRadius: BorderRadius.full,
     backgroundColor: Colors.warningBg,
     alignItems: 'center',

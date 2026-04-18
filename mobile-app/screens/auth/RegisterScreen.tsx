@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Mail, Lock, Phone, User } from 'lucide-react-native';
@@ -102,6 +103,9 @@ export default function RegisterScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
+          <View style={styles.logoWrap}>
+            <Image source={require('@/assets/logo.png')} style={styles.brandLogo} />
+          </View>
           <Text style={styles.title}>Create account</Text>
           <Text style={styles.subtitle}>Join Door2Door today</Text>
         </View>
@@ -213,6 +217,16 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.xxl * 1.2,
     paddingBottom: Spacing.xl,
     paddingHorizontal: Spacing.xl,
+  },
+  logoWrap: {
+    alignItems: 'center',
+    marginBottom: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  brandLogo: {
+    height: 48,
+    width: 200,
+    resizeMode: 'contain',
   },
   title: {
     fontSize: FontSizes['2xl'],

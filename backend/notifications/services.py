@@ -5,7 +5,7 @@ import logging
 import requests
 from django.utils import timezone
 
-from notifications.models import UserPushToken
+from notifications.models import UserPushToken, Notification
 
 
 logger = logging.getLogger(__name__)
@@ -15,7 +15,22 @@ class PushNotificationService:
     EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 
     @classmethod
-    def send_order_accepted_notification(cls, user_id: int, order_number: str):
+    def send_notification(cls, user_id: int, title: str, body: str, data: dict = None):
+        """
+        Creates an in-app Notification record and attempts to send a mobile push via Expo.
+        """
+        if data is None:
+            data = {}
+
+        # 1. Save to in-app inbox
+        Notification.objects.create(
+            user_id=user_id,
+            title=title,
+            body=body,
+            data=data,
+        )
+
+        # 2. Get active push tokens
         tokens = list(
             UserPushToken.objects.filter(user_id=user_id, is_active=True).values('id', 'token')
         )
@@ -23,21 +38,36 @@ class PushNotificationService:
         if not tokens:
             return
 
+        # 3. Prepare Expo messages
         messages = [
             {
                 'to': token_row['token'],
                 'sound': 'default',
-                'title': 'Order Accepted',
-                'body': f'Your order {order_number} has been accepted.',
-                'data': {
-                    'screen': 'track',
-                    'orderNumber': order_number,
-                    'event': 'order_accepted',
-                },
+                'title': title,
+                'body': body,
+                'data': data,
             }
             for token_row in tokens
         ]
 
+        # 4. Dispatch to Expo
+        cls._dispatch_to_expo(user_id, messages, tokens)
+
+    @classmethod
+    def send_order_accepted_notification(cls, user_id: int, order_number: str):
+        cls.send_notification(
+            user_id=user_id,
+            title='Order Accepted',
+            body=f'Your order {order_number} has been accepted.',
+            data={
+                'screen': 'track',
+                'orderNumber': order_number,
+                'event': 'order_accepted',
+            }
+        )
+
+    @classmethod
+    def _dispatch_to_expo(cls, user_id: int, messages: List[Dict], tokens: List[Dict]):
         try:
             response = requests.post(
                 cls.EXPO_PUSH_URL,
@@ -52,18 +82,16 @@ class PushNotificationService:
             payload = response.json()
         except Exception as exc:
             logger.exception(
-                'Expo push send failed for user_id=%s order_number=%s',
+                'Expo push send failed for user_id=%s',
                 user_id,
-                order_number,
                 exc_info=exc,
             )
             return
 
         if isinstance(payload, dict) and payload.get('errors'):
             logger.warning(
-                'Expo push send returned top-level errors for user_id=%s order_number=%s: %s',
+                'Expo push send returned top-level errors for user_id=%s: %s',
                 user_id,
-                order_number,
                 payload.get('errors'),
             )
 

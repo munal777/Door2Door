@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Image,
 } from 'react-native';
 import { router } from 'expo-router';
 import { Mail, Lock } from 'lucide-react-native';
@@ -74,10 +75,7 @@ export default function LoginScreen() {
         {/* Brand header */}
         <View style={styles.header}>
           <View style={styles.logoWrap}>
-            <View style={styles.logoBadge}>
-              <Text style={styles.logoLetter}>D</Text>
-            </View>
-            <Text style={styles.brandName}>Door2Door</Text>
+            <Image source={require('@/assets/logo.png')} style={styles.brandLogo} />
           </View>
           <Text style={styles.title}>Welcome back</Text>
           <Text style={styles.subtitle}>Sign in to your account to continue</Text>
@@ -165,24 +163,10 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
     gap: Spacing.sm,
   },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: BorderRadius.lg,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoLetter: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  brandName: {
-    fontSize: FontSizes.xl,
-    fontWeight: '800',
-    color: Colors.primary,
-    letterSpacing: -0.5,
+  brandLogo: {
+    height: 48,
+    width: 200,
+    resizeMode: 'contain',
   },
   title: {
     fontSize: FontSizes['2xl'],
