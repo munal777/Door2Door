@@ -361,6 +361,7 @@ export default function CreateOrderRequestScreen() {
   const [showMapPicker, setShowMapPicker] = useState(false);
   const [mapPickerTarget, setMapPickerTarget] = useState<'pickup' | 'delivery'>('pickup');
   const [estimateResult, setEstimateResult] = useState<PriceEstimationResult | null>(null);
+  const [showPriceModal, setShowPriceModal] = useState(false);
   const [savedAddressSheet, setSavedAddressSheet] = useState<{
     visible: boolean;
     target: 'pickup' | 'delivery';
@@ -439,8 +440,6 @@ export default function CreateOrderRequestScreen() {
       if (!estimateResult) errs.estimate = 'Preview the price before submitting';
       if (!formData.pickupLatitude.trim() || isNaN(Number(formData.pickupLatitude)))
         errs.pickupPin = 'Pin the pickup coordinates before submitting';
-      if (!formData.deliveryLatitude.trim() || isNaN(Number(formData.deliveryLatitude)))
-        errs.deliveryPin = 'Pin the delivery coordinates before submitting';
     }
 
     setErrors(errs);
@@ -516,6 +515,7 @@ export default function CreateOrderRequestScreen() {
 
     if (response.IsSuccess && response.Result) {
       setEstimateResult(response.Result);
+      setShowPriceModal(true);
       return;
     }
     toast.error(getErrorMessage(response.ErrorMessage, 'Failed to estimate the delivery price.'));
@@ -526,9 +526,6 @@ export default function CreateOrderRequestScreen() {
       if (!formData.pickupLatitude.trim() || isNaN(Number(formData.pickupLatitude))) {
         openMapPickerFor('pickup');
         toast.warning('Pin your pickup location on the map first.');
-      } else if (!formData.deliveryLatitude.trim() || isNaN(Number(formData.deliveryLatitude))) {
-        openMapPickerFor('delivery');
-        toast.warning('Pin your delivery location on the map first.');
       } else if (!estimateResult) {
         toast.warning('Please preview the price first.');
       }
@@ -590,39 +587,27 @@ export default function CreateOrderRequestScreen() {
     target,
     latKey,
     lngKey,
-    locationKey,
     errorKey,
   }: {
     target: 'pickup' | 'delivery';
     latKey: keyof FormState;
     lngKey: keyof FormState;
-    locationKey: keyof FormState;
     errorKey: string;
   }) => {
     const hasPinned = Boolean(formData[latKey]) && Boolean(formData[lngKey]);
     return (
-      <>
+      <View>
         <TouchableOpacity
-          style={[styles.mapPinTrigger, errors[errorKey] && styles.mapPinTriggerError]}
+          style={[styles.smallPinBtn, errors[errorKey] && styles.smallPinBtnError]}
           onPress={() => openMapPickerFor(target)}
           activeOpacity={0.8}
         >
-          <View style={[styles.mapPinIcon, hasPinned && styles.mapPinIconDone]}>
+          <View style={[styles.smallPinIconWrap, hasPinned && styles.smallPinIconWrapDone]}>
             <MapPin size={18} color={hasPinned ? Colors.success : Colors.primary} strokeWidth={2} />
-          </View>
-          <View style={styles.mapPinCopy}>
-            <Text style={styles.mapPinTitle}>
-              {hasPinned ? 'Location pinned ✓' : `Pin ${target} location on map`}
-            </Text>
-            <Text style={styles.mapPinSubtitle} numberOfLines={1}>
-              {hasPinned
-                ? (formData[locationKey] as string) || 'Coordinates set'
-                : 'Tap to open map and drop a pin'}
-            </Text>
           </View>
         </TouchableOpacity>
         {errors[errorKey] ? <Text style={styles.errorText}>{errors[errorKey]}</Text> : null}
-      </>
+      </View>
     );
   };
 
@@ -680,21 +665,25 @@ export default function CreateOrderRequestScreen() {
             style={styles.multiline}
           />
 
-          <LocationAutocomplete
-            label="City, State"
-            placeholder="Select pickup city, state"
-            value={formData.pickupLocation}
-            onChangeText={(t) => updateFormData('pickupLocation', t)}
-            error={errors.pickupLocation}
-          />
-
-          <MapPinTrigger
-            target="pickup"
-            latKey="pickupLatitude"
-            lngKey="pickupLongitude"
-            locationKey="pickupLocation"
-            errorKey="pickupPin"
-          />
+          <View style={styles.row}>
+            <LocationAutocomplete
+              label="City, State"
+              placeholder="Select pickup city, state"
+              value={formData.pickupLocation}
+              onChangeText={(t) => updateFormData('pickupLocation', t)}
+              error={errors.pickupLocation}
+              style={{ flex: 1 }}
+            />
+            <View style={styles.pinWrapper}>
+              <Text style={[styles.pinLabel, { color: Colors.text }]}>Map Pin</Text>
+              <MapPinTrigger
+                target="pickup"
+                latKey="pickupLatitude"
+                lngKey="pickupLongitude"
+                errorKey="pickupPin"
+              />
+            </View>
+          </View>
         </SectionCard>
 
         {/* ── Delivery ───────────────────────────────────────────────────── */}
@@ -732,21 +721,25 @@ export default function CreateOrderRequestScreen() {
             style={styles.multiline}
           />
 
-          <LocationAutocomplete
-            label="City, State"
-            placeholder="Select delivery city, state"
-            value={formData.deliveryLocation}
-            onChangeText={(t) => updateFormData('deliveryLocation', t)}
-            error={errors.deliveryLocation}
-          />
-
-          <MapPinTrigger
-            target="delivery"
-            latKey="deliveryLatitude"
-            lngKey="deliveryLongitude"
-            locationKey="deliveryLocation"
-            errorKey="deliveryPin"
-          />
+          <View style={styles.row}>
+            <LocationAutocomplete
+              label="City, State"
+              placeholder="Select delivery city, state"
+              value={formData.deliveryLocation}
+              onChangeText={(t) => updateFormData('deliveryLocation', t)}
+              error={errors.deliveryLocation}
+              style={{ flex: 1 }}
+            />
+            <View style={styles.pinWrapper}>
+              <Text style={[styles.pinLabel, { color: Colors.text }]}>Map Pin</Text>
+              <MapPinTrigger
+                target="delivery"
+                latKey="deliveryLatitude"
+                lngKey="deliveryLongitude"
+                errorKey="deliveryPin"
+              />
+            </View>
+          </View>
         </SectionCard>
 
         {/* ── Package Details ─────────────────────────────────────────────── */}
@@ -821,50 +814,61 @@ export default function CreateOrderRequestScreen() {
           ) : null}
         </View>
 
-        {/* ── Estimate CTA ────────────────────────────────────────────────── */}
+        {/* ── Submit ──────────────────────────────────────────────────────── */}
         <Button
-          title="Preview Price"
+          title="Continue"
           onPress={handleEstimatePrice}
           isLoading={isEstimating}
           fullWidth
           size="lg"
-          variant="secondary"
-        />
-
-        {errors.estimate ? (
-          <Text style={styles.errorText}>{errors.estimate}</Text>
-        ) : null}
-
-        {/* ── Price preview card ──────────────────────────────────────────── */}
-        {estimateResult ? (
-          <View style={styles.estimateCard}>
-            <View style={styles.estimateTop}>
-              <View style={styles.estimateIconWrap}>
-                <CheckCircle2 size={20} color={Colors.success} strokeWidth={2.5} />
-              </View>
-              <View style={styles.estimateCopy}>
-                <Text style={styles.estimateLabel}>Estimated price</Text>
-                <Text style={styles.estimatePrice}>
-                  NPR {estimateResult.total_price.toFixed(2)}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.estimateHint}>
-              If this price works for you, submit the request for a courier to review.
-            </Text>
-          </View>
-        ) : null}
-
-        {/* ── Submit ──────────────────────────────────────────────────────── */}
-        <Button
-          title={estimateResult ? 'Submit Request' : 'Preview price first'}
-          onPress={handleSubmit}
-          isLoading={isSubmitting}
-          fullWidth
-          size="lg"
-          disabled={!estimateResult || isSubmitting}
         />
       </ScrollView>
+
+      {/* Price Review Modal */}
+      <Modal visible={showPriceModal} animationType="slide" transparent>
+        <View style={sheet.backdrop}>
+          <View style={[sheet.panel, { paddingHorizontal: Spacing.lg }]}>
+            <View style={sheet.handle} />
+            <Text style={[sheet.headerTitle, { textAlign: 'center', marginBottom: Spacing.md }]}>Confirm Shipment</Text>
+
+            {estimateResult && (
+              <View style={[styles.estimateCard, { marginBottom: Spacing.xl }]}>
+                <View style={styles.estimateTop}>
+                  <View style={styles.estimateIconWrap}>
+                    <CheckCircle2 size={24} color={Colors.success} strokeWidth={2.5} />
+                  </View>
+                  <View style={styles.estimateCopy}>
+                    <Text style={[styles.estimateLabel, { fontSize: FontSizes.sm }]}>Estimated fare</Text>
+                    <Text style={[styles.estimatePrice, { fontSize: 28 }]}>
+                      NPR {estimateResult.total_price.toFixed(2)}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={[styles.estimateHint, { fontSize: FontSizes.sm, marginTop: Spacing.xs }]}>
+                  By confirming, this request will be sent to nearby courier services.
+                </Text>
+              </View>
+            )}
+
+            <Button
+              title="Confirm & Submit"
+              onPress={handleSubmit}
+              isLoading={isSubmitting}
+              fullWidth
+              size="lg"
+            />
+            <View style={{ height: Spacing.md }} />
+            <Button
+              title="Cancel"
+              variant="outline"
+              onPress={() => setShowPriceModal(false)}
+              disabled={isSubmitting}
+              fullWidth
+              size="lg"
+            />
+          </View>
+        </View>
+      </Modal>
 
       {/* Map picker */}
       <PickupLocationMapPicker
@@ -887,15 +891,13 @@ export default function CreateOrderRequestScreen() {
             : 'Tap on the map to choose delivery location.'
         }
         onClose={() => setShowMapPicker(false)}
-        onConfirm={({ latitude, longitude, city, state }) => {
+        onConfirm={({ latitude, longitude }) => {
           if (mapPickerTarget === 'pickup') {
             updateFormData('pickupLatitude', latitude.toFixed(6));
             updateFormData('pickupLongitude', longitude.toFixed(6));
-            if (city && state) updateFormData('pickupLocation', `${city}, ${state}`);
           } else {
             updateFormData('deliveryLatitude', latitude.toFixed(6));
             updateFormData('deliveryLongitude', longitude.toFixed(6));
-            if (city && state) updateFormData('deliveryLocation', `${city}, ${state}`);
           }
           setShowMapPicker(false);
         }}
@@ -1037,4 +1039,33 @@ const styles = StyleSheet.create({
   estimateLabel: { fontSize: FontSizes.xs, color: Colors.mutedForeground, fontWeight: '500' },
   estimatePrice: { fontSize: FontSizes.xl, fontWeight: '800', color: Colors.success },
   estimateHint: { fontSize: FontSizes.xs, color: Colors.mutedForeground, lineHeight: 18 },
+  pinWrapper: {
+    width: 52,
+    alignItems: 'flex-start',
+  },
+  pinLabel: {
+    fontSize: FontSizes.sm,
+    fontWeight: '600',
+    marginBottom: Spacing.xs,
+  },
+  smallPinBtn: {
+    height: 52,
+    width: 52,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: BorderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.card,
+  },
+  smallPinBtnError: { borderColor: Colors.destructive },
+  smallPinIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  smallPinIconWrapDone: { backgroundColor: Colors.successBg },
 });

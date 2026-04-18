@@ -5,6 +5,35 @@ from myproject.utils import api_response
 
 from accounts.models import Address
 from accounts.serializers.consumer import AddressSerializer
+from accounts.serializers.profile import ConsumerProfileSerializer
+
+
+class ConsumerProfileUpdateView(generics.UpdateAPIView):
+    """Update consumer profile details."""
+    permission_classes = [IsConsumer]
+    serializer_class = ConsumerProfileSerializer
+
+    def get_object(self):
+        return self.request.user
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        
+        if serializer.is_valid():
+            serializer.save()
+            return api_response(
+                result=serializer.data,
+                is_success=True,
+                status_code=status.HTTP_200_OK,
+            )
+        
+        return api_response(
+            error_message=serializer.errors,
+            is_success=False,
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
 
 
 class AddressListCreateView(generics.ListCreateAPIView):

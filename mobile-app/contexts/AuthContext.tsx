@@ -34,6 +34,7 @@ interface AuthContextType {
   }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   handleUnauthorized: () => Promise<void>;
+  updateUser: (data: Partial<User>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -178,6 +179,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await storage.clearAll();
     setUser(null);
   };
+
+  const updateUser = async (updatedData: Partial<User>) => {
+    if (!user) return;
+    const nextUser = { ...user, ...updatedData } as User;
+    setUser(nextUser);
+    await storage.setUserData(nextUser);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -188,6 +197,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         register,
         logout,
         handleUnauthorized,
+        updateUser,
       }}
     >
       {children}

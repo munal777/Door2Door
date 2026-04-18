@@ -6,21 +6,36 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Bell, Calculator, Package2, User } from 'lucide-react-native';
 import { useAuth } from '@/contexts/AuthContext';
 import { ActionCard } from '@/components/ui/ActionCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { TrackingInput } from '@/components/ui/TrackingInput';
+import { ShipmentCard } from '@/components/ui/ShipmentCard';
 import { Colors, FontSizes, Spacing, BorderRadius, Shadows } from '@/constants/theme';
+import { orderRequestService } from '@/services/order-request.service';
+import { OrderRequestListItem } from '@/types/order-request';
 
 export default function HomeScreen() {
   const { user } = useAuth();
   const tabBarHeight = useBottomTabBarHeight();
+  const [recentShipments, setRecentShipments] = React.useState<OrderRequestListItem[]>([]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      orderRequestService.getOrderRequestList().then((res) => {
+        if (res.IsSuccess && res.Result) {
+          setRecentShipments(res.Result.slice(0, 3));
+        }
+      });
+    }, [])
+  );
 
   const handleTrackingSubmit = (trackingCode: string) => {
     const normalized = trackingCode.trim().toUpperCase();
@@ -36,7 +51,7 @@ export default function HomeScreen() {
       <View style={styles.topHeader}>
         <View>
           <Text style={styles.greeting}>{displayName}</Text>
-          <Text style={styles.brandLine}>Door2Door</Text>
+          <Image source={require('@/assets/logo.png')} style={styles.brandLogo} />
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -98,19 +113,33 @@ export default function HomeScreen() {
           </View>
 
           {/* Recent Shipments */}
-          <View style={styles.section}>
+          <View style={[styles.section, { paddingBottom: Spacing.xl }]}>
             <SectionHeader
-              title="Recent Shipments"
+              title="Recent Requests"
               actionLabel="View All"
               onAction={() => router.push('/(tabs)/shipments')}
             />
-            <EmptyState
-              Icon={Package2}
-              title="No recent shipments"
-              subtitle="Your active and recent shipments will appear here."
-              actionLabel="Create Shipment"
-              onAction={() => router.push('/order-request/create')}
-            />
+            {recentShipments.length > 0 ? (
+              <View style={{ gap: Spacing.sm }}>
+                {recentShipments.map((shipment) => (
+                  <ShipmentCard
+                    key={shipment.id}
+                    trackingNumber={shipment.request_number}
+                    status={shipment.status_display.toLowerCase()}
+                    location={`${shipment.pickup_city} to ${shipment.delivery_city}`}
+                    onPress={() => router.push('/(tabs)/shipments')}
+                  />
+                ))}
+              </View>
+            ) : (
+              <EmptyState
+                Icon={Package2}
+                title="No recent requests"
+                subtitle="Your active and recent requests will appear here."
+                actionLabel="Create Request"
+                onAction={() => router.push('/order-request/create')}
+              />
+            )}
           </View>
         </View>
       </ScrollView>
@@ -136,11 +165,11 @@ const styles = StyleSheet.create({
     color: Colors.mutedForeground,
     fontWeight: '500',
   },
-  brandLine: {
-    fontSize: FontSizes.xl,
-    fontWeight: '800',
-    color: Colors.primary,
-    letterSpacing: -0.5,
+  brandLogo: {
+    height: 28,
+    width: 140,
+    resizeMode: 'contain',
+    marginLeft: -4,
   },
   headerActions: {
     flexDirection: 'row',
@@ -157,6 +186,7 @@ const styles = StyleSheet.create({
   },
   profileBtn: {
     backgroundColor: Colors.primaryLight,
+    borderRadius: BorderRadius.full,
   },
   scrollView: {
     flex: 1,

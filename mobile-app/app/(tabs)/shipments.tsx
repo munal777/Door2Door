@@ -1,8 +1,4 @@
-/**
- * Shipments Screen — lists user's order requests
- */
-
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -28,11 +24,14 @@ const formatPrice = (value: number | string) => {
   return `NPR ${numeric.toFixed(2)}`;
 };
 
+type TabType = 'requested' | 'accepted';
+
 export default function ShipmentsScreen() {
   const [toastRef, toast] = useToast();
   const [requests, setRequests] = useState<OrderRequestListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabType>('requested');
 
   const loadRequests = useCallback(async () => {
     setIsLoading(true);
@@ -57,9 +56,44 @@ export default function ShipmentsScreen() {
 
   useFocusEffect(useCallback(() => { loadRequests(); }, [loadRequests]));
 
+  const filteredRequests = useMemo(() => {
+    return requests.filter(req => {
+      const isAcceptedDisplay = req.status_display?.toLowerCase() === 'accepted';
+      if (activeTab === 'accepted') {
+        return req.order_number || isAcceptedDisplay;
+      } else {
+        return !req.order_number && !isAcceptedDisplay;
+      }
+    });
+  }, [requests, activeTab]);
+
   return (
     <View style={styles.container}>
       <Toast ref={toastRef} />
+
+      {/* Tabs */}
+      <View style={styles.tabsContainer}>
+        <View style={styles.tabsInner}>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'requested' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('requested')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.tabText, activeTab === 'requested' && styles.tabTextActive]}>
+              Pending Approval
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.tabBtn, activeTab === 'accepted' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('accepted')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.tabText, activeTab === 'accepted' && styles.tabTextActive]}>
+              Accepted Orders
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isLoading ? (
@@ -75,16 +109,16 @@ export default function ShipmentsScreen() {
             actionLabel="Retry"
             onAction={loadRequests}
           />
-        ) : requests.length === 0 ? (
+        ) : filteredRequests.length === 0 ? (
           <EmptyState
             Icon={Package2}
-            title="No requests yet"
-            subtitle="Create your first shipment request to get started."
-            actionLabel="Create Shipment"
-            onAction={() => router.push('/order-request/create')}
+            title={activeTab === 'requested' ? "No pending requests" : "No accepted orders"}
+            subtitle={activeTab === 'requested' ? "Create a shipment request to get started." : "None of your requests have been accepted yet."}
+            actionLabel={activeTab === 'requested' ? "Create Shipment" : undefined}
+            onAction={activeTab === 'requested' ? () => router.push('/order-request/create') : undefined}
           />
         ) : (
-          requests.map((request) => {
+          filteredRequests.map((request) => {
             const hasOrder = Boolean(request.order_number);
             const canPayOnline = hasOrder && request.payment_status !== 'paid';
 
@@ -160,6 +194,36 @@ export default function ShipmentsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.muted },
+  tabsContainer: {
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+    backgroundColor: Colors.background,
+  },
+  tabsInner: {
+    flexDirection: 'row',
+    backgroundColor: Colors.muted,
+    borderRadius: BorderRadius.lg,
+    padding: 4,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: Spacing.sm + 2,
+    alignItems: 'center',
+    borderRadius: BorderRadius.md,
+  },
+  tabBtnActive: {
+    backgroundColor: Colors.card,
+    ...Shadows.sm,
+  },
+  tabText: {
+    fontSize: FontSizes.sm,
+    fontWeight: '600',
+    color: Colors.mutedForeground,
+  },
+  tabTextActive: {
+    color: Colors.text,
+  },
   content: { padding: Spacing.md, paddingBottom: Spacing.xxl },
   center: { alignItems: 'center', justifyContent: 'center', paddingVertical: Spacing.xxl, gap: Spacing.sm },
   loadingText: { fontSize: FontSizes.sm, color: Colors.mutedForeground },
@@ -212,6 +276,7 @@ const styles = StyleSheet.create({
   },
   paymentSection: {
     gap: Spacing.xs,
+    marginTop: Spacing.xs,
   },
   paymentStatusRow: {
     flexDirection: 'row',

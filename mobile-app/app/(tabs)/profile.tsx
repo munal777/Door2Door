@@ -123,7 +123,7 @@ export default function ProfileScreen() {
             <MenuItem
               icon={<User size={18} color={Colors.primary} strokeWidth={2} />}
               title="Edit Profile"
-              onPress={() => {}}
+              onPress={() => router.push('/settings/edit-profile')}
             />
             <View style={styles.menuDivider} />
             <MenuItem

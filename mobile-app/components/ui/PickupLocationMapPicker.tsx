@@ -6,14 +6,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   TextInput,
   FlatList,
 } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import * as Location from "expo-location";
 import Constants from "expo-constants";
-import { ArrowLeft, Crosshair, Search } from "lucide-react-native";
+import { ArrowLeft, Crosshair, Search, MapPin } from "lucide-react-native";
 import { Button } from "@/components/ui/Button";
 import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
 
@@ -25,12 +24,8 @@ interface PickupLocationMapPickerProps {
   confirmButtonTitle?: string;
   pinRequiredMessage?: string;
   onClose: () => void;
-  onConfirm: (data: {
-    latitude: number;
-    longitude: number;
-    city?: string;
-    state?: string;
-  }) => void;
+  onConfirm: (data: { latitude: number; longitude: number }) => void;
+  onError?: (msg: string) => void;
 }
 
 interface PlaceSuggestion {
@@ -54,6 +49,7 @@ export function PickupLocationMapPicker({
   pinRequiredMessage = "Tap on the map to choose location.",
   onClose,
   onConfirm,
+  onError,
 }: PickupLocationMapPickerProps) {
   const googleMapsApiKey =
     (Constants.expoConfig?.extra as { googleMapsApiKey?: string } | undefined)
@@ -235,11 +231,8 @@ export function PickupLocationMapPicker({
       const permission = await Location.requestForegroundPermissionsAsync();
 
       if (permission.status !== "granted") {
-        if (showErrors) {
-          Alert.alert(
-            "Location permission required",
-            "Allow location access to center the map on your current location.",
-          );
+        if (showErrors && onError) {
+          onError("Location permission required to use current location.");
         } else {
           setMapRegion(DEFAULT_REGION);
         }
@@ -264,11 +257,8 @@ export function PickupLocationMapPicker({
 
       await resolveAddressFromCoordinates(latitude, longitude);
     } catch {
-      if (showErrors) {
-        Alert.alert(
-          "Unable to access location",
-          "Please select your point manually on the map.",
-        );
+      if (showErrors && onError) {
+        onError("Unable to access location. Please select manually.");
       } else {
         setMapRegion(DEFAULT_REGION);
       }
@@ -290,24 +280,19 @@ export function PickupLocationMapPicker({
 
   const handleConfirm = () => {
     if (selectedLatitude === null || selectedLongitude === null) {
-      Alert.alert("Pin required", pinRequiredMessage);
+      if (onError) onError(pinRequiredMessage);
       return;
     }
 
     onConfirm({
       latitude: selectedLatitude,
       longitude: selectedLongitude,
-      city: selectedCity,
-      state: selectedState,
     });
   };
 
   const handleSelectSuggestion = async (suggestion: PlaceSuggestion) => {
     if (!googleMapsApiKey) {
-      Alert.alert(
-        "Places search unavailable",
-        "Google Maps API key is missing for Places search.",
-      );
+      if (onError) onError("Google Maps API key is missing for Places search.");
       return;
     }
 
@@ -333,7 +318,7 @@ export function PickupLocationMapPicker({
 
       const location = data.result?.geometry?.location;
       if (data.status !== "OK" || !location) {
-        Alert.alert("Location not found", "Unable to pin the selected place.");
+        if (onError) onError("Location not found. Unable to pin the selected place.");
         return;
       }
 
@@ -375,7 +360,7 @@ export function PickupLocationMapPicker({
       setPlaceQuery(suggestion.description);
       setPlaceSuggestions([]);
     } catch {
-      Alert.alert("Location search failed", "Unable to search this place.");
+      if (onError) onError("Unable to search this place.");
     } finally {
       setIsSearchingPlaces(false);
     }
@@ -481,7 +466,11 @@ export function PickupLocationMapPicker({
                   latitude: selectedLatitude,
                   longitude: selectedLongitude,
                 }}
-              />
+              >
+                <View style={styles.customMarker}>
+                  <MapPin size={22} color="#FFF" strokeWidth={2.5} />
+                </View>
+              </Marker>
             ) : null}
           </MapView>
 
@@ -574,6 +563,21 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
+  },
+  customMarker: {
+    backgroundColor: Colors.primary,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#FFF",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 8,
   },
   searchWrap: {
     paddingHorizontal: Spacing.md,

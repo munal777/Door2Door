@@ -12,6 +12,8 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  StyleProp,
+  ViewStyle,
 } from "react-native";
 import { MapPin } from "lucide-react-native";
 import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
@@ -24,6 +26,7 @@ interface LocationAutocompleteProps {
   value: string;
   onChangeText: (text: string) => void;
   error?: string;
+  style?: StyleProp<ViewStyle>;
 }
 
 export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
@@ -32,6 +35,7 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
   value,
   onChangeText,
   error,
+  style,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [suggestions, setSuggestions] = useState<LocationListResponse[]>([]);
@@ -76,6 +80,7 @@ export const LocationAutocomplete: React.FC<LocationAutocompleteProps> = ({
       style={[
         styles.container,
         showSuggestions ? styles.containerActive : undefined,
+        style,
       ]}
     >
       {/* Label */}
