@@ -1,18 +1,5 @@
 /**
- * Toast — professional bottom-sheet notification banner
- *
- * Design:
- *  - Floats above tab bar at bottom of screen (like modern mobile apps)
- *  - Dark glass card with colored left accent strip + icon badge
- *  - Animated progress bar that drains over the duration
- *  - Spring in from bottom, fade out upward
- *  - Swipe-to-dismiss gesture
- *  - Stacks new toasts by cancelling the previous one first
- *
- * Usage:
- *   const [toastRef, toast] = useToast();
- *   <Toast ref={toastRef} />
- *   toast.success('Saved!') / toast.error('Upload failed')
+ * Toast — professional top notification banner
  */
 
 import React, {
@@ -29,6 +16,7 @@ import {
   Text,
   View,
   Easing,
+  Platform,
 } from 'react-native';
 import {
   CheckCircle2,
@@ -36,9 +24,9 @@ import {
   AlertTriangle,
   Info,
 } from 'lucide-react-native';
-import { BorderRadius, Colors, FontSizes, Spacing } from '@/constants/theme';
+import { BorderRadius, Colors, FontSizes, Shadows, Spacing } from '@/constants/theme';
+import Constants from 'expo-constants';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
 export interface ToastMessage {
@@ -51,76 +39,42 @@ export interface ToastRef {
   show: (opts: ToastMessage) => void;
 }
 
-// ─── Theme config per type ───────────────────────────────────────────────────
 interface ToastConfig {
-  accent: string;
-  iconBg: string;
+  color: string;
   Icon: React.ComponentType<any>;
-  label: string;
 }
 
 function getConfig(type: ToastType): ToastConfig {
   switch (type) {
     case 'success':
-      return {
-        accent: '#22c55e',
-        iconBg: 'rgba(34,197,94,0.15)',
-        Icon: CheckCircle2,
-        label: 'Success',
-      };
+      return { color: Colors.success, Icon: CheckCircle2 };
     case 'error':
-      return {
-        accent: '#ef4444',
-        iconBg: 'rgba(239,68,68,0.15)',
-        Icon: AlertCircle,
-        label: 'Error',
-      };
+      return { color: Colors.error, Icon: AlertCircle };
     case 'warning':
-      return {
-        accent: '#f59e0b',
-        iconBg: 'rgba(245,158,11,0.15)',
-        Icon: AlertTriangle,
-        label: 'Warning',
-      };
+      return { color: Colors.warning, Icon: AlertTriangle };
     default:
-      return {
-        accent: Colors.primary,
-        iconBg: 'rgba(245,124,32,0.15)',
-        Icon: Info,
-        label: 'Info',
-      };
+      return { color: Colors.primary, Icon: Info };
   }
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-const SLIDE_DISTANCE = 120; // px below screen edge to start from
+const STATUS_BAR_HEIGHT = Constants.statusBarHeight || 44;
+const START_Y = -100;
 
 export const Toast = forwardRef<ToastRef>((_, ref) => {
   const [visible, setVisible] = useState(false);
   const [current, setCurrent] = useState<ToastMessage>({ message: '', type: 'info' });
 
-  // Animation values
-  const translateY = useRef(new Animated.Value(SLIDE_DISTANCE)).current;
+  const translateY = useRef(new Animated.Value(START_Y)).current;
   const opacity = useRef(new Animated.Value(0)).current;
-  const progressWidth = useRef(new Animated.Value(1)).current; // 1 → 0 (full → empty)
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const progressAnimRef = useRef<Animated.CompositeAnimation | null>(null);
-  const slideAnimRef = useRef<Animated.CompositeAnimation | null>(null);
-  const currentDurationRef = useRef(3000);
-
-  const stopAll = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    progressAnimRef.current?.stop();
-    slideAnimRef.current?.stop();
-  };
 
   const hide = useCallback(() => {
-    stopAll();
-    const out = Animated.parallel([
+    if (timerRef.current) clearTimeout(timerRef.current);
+    Animated.parallel([
       Animated.timing(translateY, {
-        toValue: SLIDE_DISTANCE,
-        duration: 280,
+        toValue: START_Y,
+        duration: 250,
         easing: Easing.in(Easing.ease),
         useNativeDriver: true,
       }),
@@ -129,78 +83,58 @@ export const Toast = forwardRef<ToastRef>((_, ref) => {
         duration: 200,
         useNativeDriver: true,
       }),
-    ]);
-    slideAnimRef.current = out;
-    out.start(({ finished }) => {
+    ]).start(({ finished }) => {
       if (finished) setVisible(false);
     });
   }, [translateY, opacity]);
 
   const show = useCallback(
-    ({ message, type = 'info', duration = 3500 }: ToastMessage) => {
-      stopAll();
-      currentDurationRef.current = duration;
+    ({ message, type = 'info', duration = 3000 }: ToastMessage) => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      
       setCurrent({ message, type });
       setVisible(true);
 
-      // Reset values
-      translateY.setValue(SLIDE_DISTANCE);
+      translateY.setValue(START_Y);
       opacity.setValue(0);
-      progressWidth.setValue(1);
 
-      // Slide in
-      const inAnim = Animated.parallel([
+      Animated.parallel([
         Animated.spring(translateY, {
-          toValue: 0,
-          tension: 68,
-          friction: 11,
+          toValue: STATUS_BAR_HEIGHT + Spacing.sm,
+          tension: 80,
+          friction: 12,
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 180,
+          duration: 200,
           useNativeDriver: true,
         }),
-      ]);
-      slideAnimRef.current = inAnim;
-      inAnim.start();
+      ]).start();
 
-      // Progress bar drain
       if (duration > 0) {
-        const prog = Animated.timing(progressWidth, {
-          toValue: 0,
-          duration: duration - 300,
-          delay: 150,
-          easing: Easing.linear,
-          useNativeDriver: false, // width animation can't use native driver
-        });
-        progressAnimRef.current = prog;
-        prog.start();
-
-        // Auto-hide
         timerRef.current = setTimeout(() => {
           hide();
         }, duration);
       }
     },
-    [translateY, opacity, progressWidth, hide],
+    [translateY, opacity, hide],
   );
 
   useImperativeHandle(ref, () => ({ show }), [show]);
 
-  // ─── Swipe to dismiss ───────────────────────────────────────────────────────
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, { dy }) => dy > 8,
+      onMoveShouldSetPanResponder: (_, { dy }) => dy < -8,
       onPanResponderMove: (_, { dy }) => {
-        if (dy > 0) translateY.setValue(dy);
+        if (dy < 0) translateY.setValue(STATUS_BAR_HEIGHT + Spacing.sm + dy);
       },
       onPanResponderRelease: (_, { dy, vy }) => {
-        if (dy > 40 || vy > 0.8) {
+        if (dy < -30 || vy < -0.8) {
           hide();
         } else {
           Animated.spring(translateY, {
-            toValue: 0,
+            toValue: STATUS_BAR_HEIGHT + Spacing.sm,
             useNativeDriver: true,
             tension: 80,
             friction: 10,
@@ -212,7 +146,7 @@ export const Toast = forwardRef<ToastRef>((_, ref) => {
 
   if (!visible) return null;
 
-  const { accent, iconBg, Icon, label } = getConfig(current.type ?? 'info');
+  const { color, Icon } = getConfig(current.type ?? 'info');
 
   return (
     <Animated.View
@@ -222,33 +156,13 @@ export const Toast = forwardRef<ToastRef>((_, ref) => {
       ]}
       {...panResponder.panHandlers}
     >
-      {/* Left accent bar */}
-      <View style={[styles.accentBar, { backgroundColor: accent }]} />
-
-      {/* Icon badge */}
-      <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
-        <Icon size={20} color={accent} strokeWidth={2.2} />
-      </View>
-
-      {/* Text content */}
-      <View style={styles.textBlock}>
-        <Text style={[styles.typeLabel, { color: accent }]}>{label}</Text>
-        <Text style={styles.message} numberOfLines={3}>
+      <View style={styles.content}>
+        <View style={styles.iconWrap}>
+          <Icon size={20} color={color} strokeWidth={2.5} />
+        </View>
+        <Text style={styles.message} numberOfLines={2}>
           {current.message}
         </Text>
-      </View>
-
-      {/* Progress bar */}
-      <View style={styles.progressTrack}>
-        <Animated.View
-          style={[
-            styles.progressFill,
-            {
-              backgroundColor: accent,
-              flex: progressWidth,
-            },
-          ]}
-        />
       </View>
     </Animated.View>
   );
@@ -256,78 +170,34 @@ export const Toast = forwardRef<ToastRef>((_, ref) => {
 
 Toast.displayName = 'Toast';
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    left: Spacing.md,
-    right: Spacing.md,
-    bottom: 96, // sits above tab bar
+    left: Spacing.lg,
+    right: Spacing.lg,
     zIndex: 9999,
-    backgroundColor: '#1a1a2e', // near-black card
-    borderRadius: BorderRadius.lg,
-    overflow: 'hidden',
-    paddingRight: Spacing.md,
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.sm,
-    flexDirection: 'column',
-    // Shadow
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 16,
-    elevation: 16,
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.full,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    ...Shadows.md,
   },
-  // Row: accent | icon | text
-  accentBar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    borderTopLeftRadius: BorderRadius.lg,
-    borderBottomLeftRadius: BorderRadius.lg,
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
   },
-  iconBadge: {
-    position: 'absolute',
-    left: 16,
-    top: Spacing.md,
-    width: 36,
-    height: 36,
-    borderRadius: BorderRadius.md,
+  iconWrap: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  textBlock: {
-    marginLeft: 60,
-    paddingBottom: Spacing.sm,
-    minHeight: 36,
-    justifyContent: 'center',
-  },
-  typeLabel: {
-    fontSize: FontSizes.xs,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    marginBottom: 2,
-  },
   message: {
+    flex: 1,
     fontSize: FontSizes.sm,
-    color: 'rgba(255,255,255,0.88)',
-    fontWeight: '500',
+    color: Colors.text,
+    fontWeight: '600',
     lineHeight: 20,
-  },
-  // Progress bar
-  progressTrack: {
-    height: 3,
-    marginLeft: 60,
-    marginRight: 0,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    overflow: 'hidden',
-    flexDirection: 'row',
-  },
-  progressFill: {
-    height: 3,
   },
 });

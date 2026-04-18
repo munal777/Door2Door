@@ -79,7 +79,7 @@ class NotificationListAPIView(generics.ListAPIView):
         # Pagination not implemented explicitly but you can add it if needed.
         # For now return via unified api_response.
         serializer = self.get_serializer(queryset[:50], many=True)
-        return api_response(result=serializer.data, is_success=True)
+        return api_response(result=serializer.data, is_success=True, status_code=status.HTTP_200_OK)
 
 
 class NotificationReadAPIView(generics.GenericAPIView):
@@ -91,13 +91,13 @@ class NotificationReadAPIView(generics.GenericAPIView):
     def post(self, request, pk, *args, **kwargs):
         if str(pk).lower() == 'all':
             Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
-            return api_response(result={'message': 'All notifications marked as read.'}, is_success=True)
+            return api_response(result={'message': 'All notifications marked as read.'}, is_success=True, status_code=status.HTTP_200_OK)
         
         try:
             notif = Notification.objects.get(pk=pk, user=request.user)
             notif.is_read = True
             notif.save(update_fields=['is_read'])
-            return api_response(result={'message': 'Notification marked as read.'}, is_success=True)
+            return api_response(result={'message': 'Notification marked as read.'}, is_success=True, status_code=status.HTTP_200_OK)
         except Notification.DoesNotExist:
             return api_response(
                 error_message='Notification not found.',

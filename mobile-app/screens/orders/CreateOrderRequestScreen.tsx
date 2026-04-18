@@ -675,7 +675,6 @@ export default function CreateOrderRequestScreen() {
               style={{ flex: 1 }}
             />
             <View style={styles.pinWrapper}>
-              <Text style={[styles.pinLabel, { color: Colors.text }]}>Map Pin</Text>
               <MapPinTrigger
                 target="pickup"
                 latKey="pickupLatitude"
@@ -731,7 +730,6 @@ export default function CreateOrderRequestScreen() {
               style={{ flex: 1 }}
             />
             <View style={styles.pinWrapper}>
-              <Text style={[styles.pinLabel, { color: Colors.text }]}>Map Pin</Text>
               <MapPinTrigger
                 target="delivery"
                 latKey="deliveryLatitude"
@@ -1042,11 +1040,7 @@ const styles = StyleSheet.create({
   pinWrapper: {
     width: 52,
     alignItems: 'flex-start',
-  },
-  pinLabel: {
-    fontSize: FontSizes.sm,
-    fontWeight: '600',
-    marginBottom: Spacing.xs,
+    paddingTop: 26,
   },
   smallPinBtn: {
     height: 52,

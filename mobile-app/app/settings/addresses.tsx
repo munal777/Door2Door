@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -10,15 +10,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
-import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
   ArrowLeft,
   Briefcase,
   ChevronRight,
-  Crosshair,
   House,
   MapPin,
   Plus,
@@ -38,25 +35,13 @@ import {
   SavedAddressPayload,
 } from '@/types/address';
 import { BorderRadius, Colors, FontSizes, Shadows, Spacing } from '@/constants/theme';
+import { PickupLocationMapPicker } from '@/components/ui/PickupLocationMapPicker';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type ScreenMode = 'list' | 'map' | 'details';
+type ScreenMode = 'list' | 'details';
 type FormErrors = Partial<Record<keyof SavedAddressPayload, string>>;
 
-type ReverseGeocodeResult = {
-  title: string;
-  city: string;
-  state: string;
-};
-
 // ─── Constants ────────────────────────────────────────────────────────────────
-const DEFAULT_REGION: Region = {
-  latitude: 27.7172,
-  longitude: 85.324,
-  latitudeDelta: 0.015,
-  longitudeDelta: 0.015,
-};
-
 const EMPTY_FORM: SavedAddressPayload = {
   label: 'home',
   address_line: '',
@@ -82,12 +67,6 @@ function getLabelMeta(label: AddressLabel) {
   return (
     ADDRESS_LABEL_OPTIONS.find((opt) => opt.value === label) ?? ADDRESS_LABEL_OPTIONS[0]
   );
-}
-
-function buildResolvedTitle(result?: Location.LocationGeocodedAddress | null) {
-  if (!result) return 'Selected location';
-  const primary = [result.name, result.street, result.district, result.subregion].filter(Boolean);
-  return primary.length > 0 ? primary.join(', ') : 'Selected location';
 }
 
 function labelIcon(label: AddressLabel, color: string, size = 20) {
@@ -138,14 +117,15 @@ const del = StyleSheet.create({
     backgroundColor: Colors.card,
     borderRadius: BorderRadius.xl,
     padding: Spacing.xl,
-    width: '100%',
+    width: '90%',
+    maxWidth: 320,
     alignItems: 'center',
     gap: Spacing.md,
     ...Shadows.lg,
   },
   iconWrap: {
-    width: 56,
-    height: 56,
+    width: 48,
+    height: 48,
     borderRadius: BorderRadius.full,
     backgroundColor: Colors.errorBg,
     alignItems: 'center',
@@ -166,10 +146,6 @@ const del = StyleSheet.create({
 export default function SavedAddressesScreen() {
   const router = useRouter();
   const [toastRef, toast] = useToast();
-  const mapRef = useRef<MapView | null>(null);
-  const geocodeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastResolvedCoordsRef = useRef<{ latitude: number; longitude: number } | null>(null);
-  const activeResolveIdRef = useRef(0);
 
   const [mode, setMode] = useState<ScreenMode>('list');
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
@@ -179,18 +155,7 @@ export default function SavedAddressesScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingAddress, setEditingAddress] = useState<SavedAddress | null>(null);
   const [selectedLabel, setSelectedLabel] = useState<AddressLabel>('home');
-  const [mapRegion, setMapRegion] = useState<Region>(DEFAULT_REGION);
-  const [selectedCoordinates, setSelectedCoordinates] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-  const [resolvedLocation, setResolvedLocation] = useState<ReverseGeocodeResult>({
-    title: 'Move pin to set your address',
-    city: '',
-    state: '',
-  });
-  const [isResolvingLocation, setIsResolvingLocation] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
+  const [isMapPickerVisible, setIsMapPickerVisible] = useState(false);
   const [formData, setFormData] = useState<SavedAddressPayload>(EMPTY_FORM);
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [deleteModal, setDeleteModal] = useState<{
@@ -230,71 +195,7 @@ export default function SavedAddressesScreen() {
     void loadAddresses();
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
-    };
-  }, []);
-
-  const resolveCoordinates = async (latitude: number, longitude: number) => {
-    const last = lastResolvedCoordsRef.current;
-    if (
-      last &&
-      Math.abs(last.latitude - latitude) < 0.00008 &&
-      Math.abs(last.longitude - longitude) < 0.00008
-    )
-      return;
-
-    activeResolveIdRef.current += 1;
-    const currentId = activeResolveIdRef.current;
-    setSelectedCoordinates({ latitude, longitude });
-    setIsResolvingLocation(true);
-
-    try {
-      const results = await Location.reverseGeocodeAsync({ latitude, longitude });
-      if (currentId !== activeResolveIdRef.current) return;
-
-      const top = results[0] ?? null;
-      lastResolvedCoordsRef.current = { latitude, longitude };
-      setResolvedLocation({
-        title: buildResolvedTitle(top),
-        city: top?.city || top?.district || top?.subregion || '',
-        state: top?.region || top?.country || '',
-      });
-    } catch {
-      setResolvedLocation({ title: 'Selected location', city: '', state: '' });
-    } finally {
-      if (currentId === activeResolveIdRef.current) setIsResolvingLocation(false);
-    }
-  };
-
-  const queueResolveCoordinates = (lat: number, lng: number) => {
-    if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
-    geocodeDebounceRef.current = setTimeout(() => void resolveCoordinates(lat, lng), 260);
-  };
-
-  const requestCurrentLocation = async () => {
-    try {
-      setIsLocating(true);
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status !== 'granted') {
-        toast.warning('Location permission required to centre the map on your position.');
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const { latitude, longitude } = pos.coords;
-      const next = { latitude, longitude, latitudeDelta: 0.012, longitudeDelta: 0.012 };
-      setMapRegion(next);
-      mapRef.current?.animateToRegion(next, 280);
-      queueResolveCoordinates(latitude, longitude);
-    } catch {
-      toast.error('Unable to fetch location. Move the map manually to pin the address.');
-    } finally {
-      setIsLocating(false);
-    }
-  };
-
-  const beginAddressFlow = async (label: AddressLabel, existingAddress?: SavedAddress) => {
+  const beginAddressFlow = (label: AddressLabel, existingAddress?: SavedAddress) => {
     setScreenError(null);
     setFormErrors({});
     setEditingAddress(existingAddress ?? null);
@@ -314,26 +215,17 @@ export default function SavedAddressesScreen() {
       : { ...EMPTY_FORM, label, is_default: addresses.length === 0 };
 
     setFormData(nextForm);
-
-    const lat = existingAddress ? Number(existingAddress.latitude) : DEFAULT_REGION.latitude;
-    const lng = existingAddress ? Number(existingAddress.longitude) : DEFAULT_REGION.longitude;
-    setMapRegion({ latitude: lat, longitude: lng, latitudeDelta: 0.012, longitudeDelta: 0.012 });
-    setMode('map');
-    await resolveCoordinates(lat, lng);
+    setIsMapPickerVisible(true);
   };
 
-  const goToDetails = () => {
-    if (!selectedCoordinates) {
-      toast.warning('Move the map to select your address first.');
-      return;
-    }
+  const handleMapConfirm = (data: { latitude: number; longitude: number; city?: string; state?: string }) => {
+    setIsMapPickerVisible(false);
     setFormData((cur) => ({
       ...cur,
-      label: selectedLabel,
-      city: resolvedLocation.city || cur.city,
-      state: resolvedLocation.state || cur.state,
-      latitude: selectedCoordinates.latitude.toFixed(6),
-      longitude: selectedCoordinates.longitude.toFixed(6),
+      city: data.city || cur.city,
+      state: data.state || cur.state,
+      latitude: data.latitude.toFixed(6),
+      longitude: data.longitude.toFixed(6),
     }));
     setMode('details');
   };
@@ -405,129 +297,29 @@ export default function SavedAddressesScreen() {
     }
   };
 
-  const handleMapRegionSettled = (region: Region) => {
-    setMapRegion(region);
-    queueResolveCoordinates(region.latitude, region.longitude);
-  };
-
   const existingByLabel = useMemo(() => {
     const map = new Map<AddressLabel, SavedAddress>();
     addresses.forEach((a) => map.set(a.label, a));
     return map;
   }, [addresses]);
 
-  // ─── MAP MODE ──────────────────────────────────────────────────────────────
-  if (mode === 'map') {
-    return (
-      <View style={styles.fullscreen}>
-        <Toast ref={toastRef} />
-        <MapView
-          ref={mapRef}
-          provider={PROVIDER_GOOGLE}
-          style={styles.mapFull}
-          initialRegion={mapRegion}
-          onRegionChangeComplete={handleMapRegionSettled}
-        />
-
-        {/* Centre pin */}
-        <View pointerEvents="none" style={styles.centerPinWrap}>
-          <View style={styles.pinHead}>
-            <MapPin size={22} color="#fff" fill="#fff" />
-          </View>
-        </View>
-
-        {/* Back button */}
-        <TouchableOpacity
-          style={styles.overlayBtn}
-          onPress={() => setMode('list')}
-          activeOpacity={0.85}
-        >
-          <ArrowLeft size={22} color={Colors.text} strokeWidth={2.5} />
-        </TouchableOpacity>
-
-        {/* Adjust pin chip */}
-        <View style={styles.adjustChip}>
-          <MapPin size={14} color="#fff" strokeWidth={2} />
-          <Text style={styles.adjustChipText}>Adjust Pin</Text>
-        </View>
-
-        {/* Locate me button */}
-        <TouchableOpacity
-          style={styles.locateBtn}
-          onPress={() => void requestCurrentLocation()}
-          activeOpacity={0.85}
-          disabled={isLocating}
-        >
-          {isLocating ? (
-            <ActivityIndicator size="small" color={Colors.primary} />
-          ) : (
-            <Crosshair size={20} color={Colors.text} strokeWidth={2} />
-          )}
-        </TouchableOpacity>
-
-        {/* Bottom sheet */}
-        <View style={styles.bottomSheet}>
-          <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>Find your location</Text>
-          <Text style={styles.sheetSubtitle}>
-            Move the pin to your preferred spot, then confirm.
-          </Text>
-
-          <View style={styles.locationPreview}>
-            <MapPin size={18} color={Colors.mutedForeground} strokeWidth={2} />
-            <View style={styles.locationPreviewCopy}>
-              <Text style={styles.locationPreviewTitle} numberOfLines={2}>
-                {isResolvingLocation ? 'Resolving…' : resolvedLocation.title}
-              </Text>
-              <Text style={styles.locationPreviewSub}>
-                {resolvedLocation.city || 'City pending'}
-                {resolvedLocation.state ? `, ${resolvedLocation.state}` : ''}
-              </Text>
-            </View>
-          </View>
-
-          <Button title="Confirm location" onPress={goToDetails} fullWidth size="lg" />
-        </View>
-      </View>
-    );
-  }
-
   // ─── DETAILS MODE ─────────────────────────────────────────────────────────
   if (mode === 'details') {
     return (
       <View style={styles.fullscreen}>
         <Toast ref={toastRef} />
-
-        {/* Static map thumb */}
-        <View style={styles.detailsMapWrap}>
-          <MapView
-            provider={PROVIDER_GOOGLE}
-            style={styles.mapFull}
-            region={mapRegion}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-          />
-          <View pointerEvents="none" style={styles.detailsPinOverlay}>
-            <View style={styles.pinHead}>
-              <MapPin size={22} color="#fff" fill="#fff" />
-            </View>
-          </View>
+        
+        {/* Header */}
+        <View style={styles.listHeader}>
           <TouchableOpacity
-            style={styles.overlayBtn}
-            onPress={() => setMode('map')}
-            activeOpacity={0.85}
+            style={styles.backBtn}
+            onPress={() => setMode('list')}
+            activeOpacity={0.8}
           >
             <ArrowLeft size={22} color={Colors.text} strokeWidth={2.5} />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.adjustChipSmall}
-            onPress={() => setMode('map')}
-            activeOpacity={0.9}
-          >
-            <Text style={styles.adjustChipText}>Adjust Pin</Text>
-          </TouchableOpacity>
+          <Text style={styles.listHeaderTitle}>Address Details</Text>
+          <View style={{ width: 40 }} />
         </View>
 
         <ScrollView
@@ -541,17 +333,14 @@ export default function SavedAddressesScreen() {
             <MapPin size={18} color={Colors.mutedForeground} strokeWidth={2} />
             <View style={styles.locationPreviewCopy}>
               <Text style={styles.locationPreviewTitle} numberOfLines={2}>
-                {resolvedLocation.title}
+                Selected Location
               </Text>
               <Text style={styles.locationPreviewSub}>
-                {formData.city || resolvedLocation.city || 'City pending'}
-                {(formData.state || resolvedLocation.state)
-                  ? `, ${formData.state || resolvedLocation.state}`
-                  : ''}
+                {formData.latitude}, {formData.longitude}
               </Text>
             </View>
-            <TouchableOpacity onPress={() => setMode('map')} activeOpacity={0.8}>
-              <Text style={styles.changeText}>Change</Text>
+            <TouchableOpacity onPress={() => setIsMapPickerVisible(true)} activeOpacity={0.8}>
+              <Text style={styles.changeText}>Change Pin</Text>
             </TouchableOpacity>
           </View>
 
@@ -574,9 +363,6 @@ export default function SavedAddressesScreen() {
             }}
             multiline
           />
-          <Text style={styles.helperText}>
-            e.g. House 49/B, Road 7, Flat 2A, opposite B Mall…
-          </Text>
           {formErrors.address_line ? (
             <Text style={styles.fieldError}>{formErrors.address_line}</Text>
           ) : null}
@@ -662,10 +448,7 @@ export default function SavedAddressesScreen() {
             </View>
           </View>
 
-          {/* Coordinates info */}
-          <Text style={styles.coordMeta}>
-            📍 {formData.latitude}, {formData.longitude}
-          </Text>
+          <View style={{ height: Spacing.lg }} />
 
           {/* Save button */}
           <Button
@@ -688,7 +471,19 @@ export default function SavedAddressesScreen() {
             </TouchableOpacity>
           ) : null}
         </ScrollView>
-
+        
+        {/* Map Picker Modal */}
+        <PickupLocationMapPicker
+          visible={isMapPickerVisible}
+          initialLatitude={formData.latitude ? parseFloat(formData.latitude) : undefined}
+          initialLongitude={formData.longitude ? parseFloat(formData.longitude) : undefined}
+          title="Select Location"
+          confirmButtonTitle="Confirm Location"
+          onClose={() => setIsMapPickerVisible(false)}
+          onConfirm={handleMapConfirm}
+          onError={(msg) => toast.error(msg)}
+        />
+        
         {/* Delete confirmation modal */}
         <DeleteConfirmModal
           visible={deleteModal.visible}
@@ -815,6 +610,16 @@ export default function SavedAddressesScreen() {
           </>
         )}
       </ScrollView>
+      
+      {/* Map Picker Modal */}
+      <PickupLocationMapPicker
+        visible={isMapPickerVisible}
+        title="Select Location"
+        confirmButtonTitle="Confirm Location"
+        onClose={() => setIsMapPickerVisible(false)}
+        onConfirm={handleMapConfirm}
+        onError={(msg) => toast.error(msg)}
+      />
 
       {/* Delete confirmation modal */}
       <DeleteConfirmModal
@@ -914,97 +719,10 @@ const styles = StyleSheet.create({
   },
   addNewText: { flex: 1, fontSize: FontSizes.md, fontWeight: '700', color: Colors.primary },
 
-  // Map
-  mapFull: { flex: 1 },
-  centerPinWrap: {
-    position: 'absolute',
-    top: '40%',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  pinHead: {
-    width: 40,
-    height: 40,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadows.md,
-  },
-  overlayBtn: {
-    position: 'absolute',
-    top: 56,
-    left: 16,
-    width: 44,
-    height: 44,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadows.md,
-  },
-  adjustChip: {
-    position: 'absolute',
-    top: 60,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.primary,
-    ...Shadows.sm,
-  },
-  adjustChipSmall: {
-    position: 'absolute',
-    top: 60,
-    right: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: BorderRadius.md,
-    backgroundColor: Colors.text,
-  },
-  adjustChipText: { color: '#fff', fontSize: FontSizes.sm, fontWeight: '700' },
-  locateBtn: {
-    position: 'absolute',
-    right: 16,
-    bottom: 220,
-    width: 48,
-    height: 48,
-    borderRadius: BorderRadius.full,
-    backgroundColor: Colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Shadows.md,
-  },
+  // Details mode
+  detailsSheet: { flex: 1, backgroundColor: Colors.card },
+  detailsContent: { padding: Spacing.lg, paddingBottom: 56, gap: Spacing.xs },
 
-  // Bottom sheet (map mode)
-  bottomSheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: BorderRadius['2xl'],
-    borderTopRightRadius: BorderRadius['2xl'],
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-    gap: Spacing.md,
-    ...Shadows.lg,
-  },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Colors.border,
-    alignSelf: 'center',
-    marginBottom: Spacing.xs,
-  },
-  sheetTitle: { fontSize: FontSizes.xl, fontWeight: '800', color: Colors.text },
-  sheetSubtitle: { fontSize: FontSizes.sm, color: Colors.mutedForeground, lineHeight: 20 },
   locationPreview: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1014,23 +732,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
     padding: Spacing.md,
+    marginBottom: Spacing.sm,
   },
   locationPreviewCopy: { flex: 1 },
   locationPreviewTitle: { fontSize: FontSizes.sm, fontWeight: '600', color: Colors.text },
   locationPreviewSub: { fontSize: FontSizes.xs, color: Colors.mutedForeground, marginTop: 2 },
   changeText: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.primary },
-
-  // Details mode
-  detailsMapWrap: { height: 300, position: 'relative' },
-  detailsPinOverlay: {
-    position: 'absolute',
-    top: '40%',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  detailsSheet: { flex: 1, backgroundColor: Colors.card, marginTop: -20, borderTopLeftRadius: BorderRadius['2xl'], borderTopRightRadius: BorderRadius['2xl'] },
-  detailsContent: { padding: Spacing.lg, paddingBottom: 56, gap: Spacing.xs },
 
   // Form fields
   fieldLabel: { fontSize: FontSizes.sm, fontWeight: '700', color: Colors.text, marginBottom: 6, marginTop: Spacing.sm },
@@ -1044,7 +751,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     backgroundColor: Colors.background,
   },
-  helperText: { fontSize: FontSizes.xs, color: Colors.mutedForeground, lineHeight: 18 },
   fieldError: { fontSize: FontSizes.xs, color: Colors.destructive, fontWeight: '500', marginTop: 2 },
 
   // Label pills
@@ -1074,7 +780,6 @@ const styles = StyleSheet.create({
   },
   cityStateRow: { flexDirection: 'row', gap: Spacing.sm },
   cityStateCol: { flex: 1 },
-  coordMeta: { fontSize: FontSizes.xs, color: Colors.mutedForeground, marginVertical: Spacing.sm },
 
   deleteRow: {
     flexDirection: 'row',

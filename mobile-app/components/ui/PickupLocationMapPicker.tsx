@@ -24,7 +24,7 @@ interface PickupLocationMapPickerProps {
   confirmButtonTitle?: string;
   pinRequiredMessage?: string;
   onClose: () => void;
-  onConfirm: (data: { latitude: number; longitude: number }) => void;
+  onConfirm: (data: { latitude: number; longitude: number; city?: string; state?: string }) => void;
   onError?: (msg: string) => void;
 }
 
@@ -74,6 +74,13 @@ export function PickupLocationMapPicker({
   );
   const [isSearchingPlaces, setIsSearchingPlaces] = useState(false);
   const [mapRegion, setMapRegion] = useState<Region>(DEFAULT_REGION);
+  const geocodeDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
@@ -267,15 +274,15 @@ export function PickupLocationMapPicker({
     }
   };
 
-  const handleMapPress = async (event: {
-    nativeEvent: { coordinate: { latitude: number; longitude: number } };
-  }) => {
-    const { latitude, longitude } = event.nativeEvent.coordinate;
+  const handleRegionChangeComplete = (region: Region) => {
+    setMapRegion(region);
+    setSelectedLatitude(region.latitude);
+    setSelectedLongitude(region.longitude);
 
-    setSelectedLatitude(latitude);
-    setSelectedLongitude(longitude);
-
-    await resolveAddressFromCoordinates(latitude, longitude);
+    if (geocodeDebounceRef.current) clearTimeout(geocodeDebounceRef.current);
+    geocodeDebounceRef.current = setTimeout(() => {
+      void resolveAddressFromCoordinates(region.latitude, region.longitude);
+    }, 400); // Wait 400ms after panning stops before geocoding
   };
 
   const handleConfirm = () => {
@@ -287,6 +294,8 @@ export function PickupLocationMapPicker({
     onConfirm({
       latitude: selectedLatitude,
       longitude: selectedLongitude,
+      city: selectedCity,
+      state: selectedState,
     });
   };
 
@@ -457,22 +466,16 @@ export function PickupLocationMapPicker({
             style={styles.map}
             initialRegion={mapRegion}
             region={mapRegion}
-            onRegionChangeComplete={setMapRegion}
-            onPress={handleMapPress}
-          >
-            {selectedLatitude !== null && selectedLongitude !== null ? (
-              <Marker
-                coordinate={{
-                  latitude: selectedLatitude,
-                  longitude: selectedLongitude,
-                }}
-              >
-                <View style={styles.customMarker}>
-                  <MapPin size={22} color="#FFF" strokeWidth={2.5} />
-                </View>
-              </Marker>
-            ) : null}
-          </MapView>
+            onRegionChangeComplete={handleRegionChangeComplete}
+            showsUserLocation={false} 
+          />
+
+          {/* Fixed center pin */}
+          <View pointerEvents="none" style={styles.centerPinWrap}>
+            <View style={styles.customMarker}>
+              <MapPin size={22} color="#FFF" strokeWidth={2.5} />
+            </View>
+          </View>
 
           <TouchableOpacity
             style={[
@@ -560,9 +563,20 @@ const styles = StyleSheet.create({
   },
   mapWrap: {
     flex: 1,
+    position: 'relative',
   },
   map: {
     flex: 1,
+  },
+  centerPinWrap: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    marginLeft: -20,
+    marginTop: -40, // offset half the marker height so its tip is exactly in the center
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
   },
   customMarker: {
     backgroundColor: Colors.primary,
