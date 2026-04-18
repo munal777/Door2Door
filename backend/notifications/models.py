@@ -33,4 +33,4 @@ class UserPushToken(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user.email} [{self.platform}]"
+        return f"{self.user.email} [{self.token}]"
