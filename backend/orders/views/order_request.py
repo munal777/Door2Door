@@ -290,7 +290,7 @@ class NearbyOrderRequestActionAPIView(APIView):
                     service_type=order_request.service_type,
                     estimated_delivery_hours=estimated_delivery_hours,
                     total_price=order_request.estimated_price,
-                    payment_method=Order.PaymentMethod.COD,
+                    payment_method=order_request.payment_method,
                     payment_status=Order.PaymentStatus.PENDING,
                     courier_provider=courier_provider,
                     status=Order.OrderStatus.CONFIRMED,

@@ -38,6 +38,7 @@ class Order(models.Model):
     class PaymentMethod(models.TextChoices):
         COD = 'cod', _('Cash on Delivery')
         ESEWA = 'esewa', _('eSewa')
+        SENDER_PREPAID = 'sender_prepaid', _('Sender Prepaid')
 
     class PaymentStatus(models.TextChoices):
         PENDING = 'pending', _('Pending')

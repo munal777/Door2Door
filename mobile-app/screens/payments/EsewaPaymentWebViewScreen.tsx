@@ -11,6 +11,7 @@ import * as Linking from "expo-linking";
 import { ArrowLeft } from "lucide-react-native";
 import { WebView } from "react-native-webview";
 import { WebViewNavigation } from "react-native-webview/lib/WebViewTypes";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Colors, BorderRadius, FontSizes, Spacing } from "@/constants/theme";
 import { paymentService } from "@/services/payment.service";
@@ -124,6 +125,7 @@ function normalizeCallbackParams(
 
 export default function EsewaPaymentWebViewScreen() {
   const { orderNumber } = useLocalSearchParams<{ orderNumber?: string }>();
+  const insets = useSafeAreaInsets();
 
   const normalizedOrderNumber = useMemo(
     () => (typeof orderNumber === "string" ? orderNumber.trim() : ""),
@@ -253,7 +255,15 @@ export default function EsewaPaymentWebViewScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: Colors.background }]}>
-      <View style={[styles.header, { borderBottomColor: Colors.border }]}>
+      <View
+        style={[
+          styles.header,
+          {
+            borderBottomColor: Colors.border,
+            paddingTop: insets.top + Spacing.sm,
+          },
+        ]}
+      >
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: Colors.secondary }]}
           onPress={() => router.back()}
@@ -319,7 +329,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingTop: Spacing.xl,
     paddingHorizontal: Spacing.lg,
     paddingBottom: Spacing.md,
     flexDirection: "row",

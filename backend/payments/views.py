@@ -34,6 +34,20 @@ class EsewaPaymentInitAPIView(generics.CreateAPIView):
         
         # Fetch the order
         order = get_object_or_404(Order, order_number=order_number, consumer=user)
+
+        if order.payment_method != Order.PaymentMethod.ESEWA:
+            return api_response(
+                is_success=False,
+                error_message="This order is not configured for eSewa payment.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if order.payment_status == Order.PaymentStatus.PAID:
+            return api_response(
+                is_success=False,
+                error_message="This order is already paid.",
+                status_code=status.HTTP_400_BAD_REQUEST,
+            )
         
         # Use order's total price as payment amount
         total_amount = Decimal(str(order.total_price))

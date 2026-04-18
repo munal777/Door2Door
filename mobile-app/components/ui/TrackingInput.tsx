@@ -2,29 +2,27 @@
  * TrackingInput — search bar with scan button
  */
 
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { QrCode, Search } from 'lucide-react-native';
-import { BorderRadius, Colors, FontSizes, Spacing } from '@/constants/theme';
+} from "react-native";
+import { Search } from "lucide-react-native";
+import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
 
 interface TrackingInputProps {
   onSubmit: (trackingCode: string) => void;
-  onScan?: () => void;
   placeholder?: string;
   initialValue?: string;
 }
 
 export const TrackingInput = ({
   onSubmit,
-  onScan,
-  placeholder = 'Enter tracking number…',
-  initialValue = '',
+  placeholder = "Enter tracking number…",
+  initialValue = "",
 }: TrackingInputProps) => {
   const [value, setValue] = useState(initialValue);
 
@@ -37,7 +35,12 @@ export const TrackingInput = ({
   return (
     <View style={styles.wrapper}>
       <View style={styles.inputRow}>
-        <Search size={18} color={Colors.mutedForeground} strokeWidth={2} style={styles.searchIcon} />
+        <Search
+          size={18}
+          color={Colors.mutedForeground}
+          strokeWidth={2}
+          style={styles.searchIcon}
+        />
         <TextInput
           style={styles.input}
           value={value}
@@ -49,14 +52,13 @@ export const TrackingInput = ({
           returnKeyType="search"
           onSubmitEditing={handleSubmit}
         />
-        {onScan ? (
-          <TouchableOpacity style={styles.scanButton} onPress={onScan} activeOpacity={0.8}>
-            <QrCode size={18} color={Colors.mutedForeground} strokeWidth={2} />
-          </TouchableOpacity>
-        ) : null}
       </View>
 
-      <TouchableOpacity style={styles.trackButton} onPress={handleSubmit} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.trackButton}
+        onPress={handleSubmit}
+        activeOpacity={0.85}
+      >
         <Text style={styles.trackButtonText}>Track</Text>
       </TouchableOpacity>
     </View>
@@ -68,9 +70,9 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.95)",
     borderRadius: BorderRadius.md,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -85,19 +87,16 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.md,
     color: Colors.text,
   },
-  scanButton: {
-    padding: Spacing.xs,
-  },
   trackButton: {
     backgroundColor: Colors.primary,
     borderRadius: BorderRadius.md,
     paddingVertical: Spacing.sm + 4,
-    alignItems: 'center',
+    alignItems: "center",
   },
   trackButtonText: {
     color: Colors.primaryForeground,
     fontSize: FontSizes.md,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 0.3,
   },
 });

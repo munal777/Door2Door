@@ -42,12 +42,14 @@ class OrderRequestCreateSerializer(serializers.ModelSerializer):
             'package_description',
             # Service & Pricing
             'service_type',
+            'payment_method',
             'estimated_price',
         ]
 
         extra_kwargs = {
             # Backward-compatible with existing clients.
             'total_quantity': {'required': False},
+            'payment_method': {'required': False},
         }
 
     def validate_weight(self, value):
@@ -94,6 +96,7 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
     payment_status_display = serializers.SerializerMethodField()
     payment_method = serializers.SerializerMethodField()
     payment_method_display = serializers.SerializerMethodField()
+    can_pay_with_esewa = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
     expires_at = serializers.SerializerMethodField()
     responded_at = serializers.SerializerMethodField()
@@ -115,6 +118,7 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
             'payment_status_display',
             'payment_method',
             'payment_method_display',
+            'can_pay_with_esewa',
             'created_at',
             'expires_at',
             'responded_at',
@@ -139,12 +143,20 @@ class OrderRequestHistorySerializer(serializers.ModelSerializer):
     def get_payment_method(self, obj):
         if hasattr(obj, 'order') and obj.order:
             return obj.order.payment_method
-        return None
+        return obj.payment_method
 
     def get_payment_method_display(self, obj):
         if hasattr(obj, 'order') and obj.order:
             return obj.order.get_payment_method_display()
-        return None
+        return obj.get_payment_method_display()
+
+    def get_can_pay_with_esewa(self, obj):
+        if not hasattr(obj, 'order') or not obj.order:
+            return False
+        return (
+            obj.order.payment_method == obj.order.PaymentMethod.ESEWA
+            and obj.order.payment_status != obj.order.PaymentStatus.PAID
+        )
 
     def get_created_at(self, obj):
         return format_datetime(obj.created_at)
@@ -164,6 +176,7 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
     service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    payment_method_display = serializers.CharField(source='get_payment_method_display', read_only=True)
     accepted_by_courier_name = serializers.SerializerMethodField()
     order_number = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()
@@ -202,6 +215,7 @@ class OrderRequestDetailSerializer(serializers.ModelSerializer):
             'package_description',
             # Service & Pricing
             'service_type_display',
+            'payment_method_display',
             'estimated_price',
             # Response info
             'accepted_by_courier_name',
@@ -240,6 +254,7 @@ class NearbyOrderRequestListSerializer(serializers.ModelSerializer):
     """
     package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
     service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    payment_method_display = serializers.CharField(source='get_payment_method_display', read_only=True)
     created_at = serializers.SerializerMethodField()
     expires_at = serializers.SerializerMethodField()
 
@@ -256,6 +271,7 @@ class NearbyOrderRequestListSerializer(serializers.ModelSerializer):
             'weight',
             'total_quantity',
             'service_type_display',
+            'payment_method_display',
             'estimated_price',
             'created_at',
             'expires_at',
@@ -275,6 +291,7 @@ class NearbyOrderRequestDetailSerializer(serializers.ModelSerializer):
     """
     package_type_display = serializers.CharField(source='get_package_type_display', read_only=True)
     service_type_display = serializers.CharField(source='get_service_type_display', read_only=True)
+    payment_method_display = serializers.CharField(source='get_payment_method_display', read_only=True)
     created_at = serializers.SerializerMethodField()
     expires_at = serializers.SerializerMethodField()
 
@@ -309,6 +326,7 @@ class NearbyOrderRequestDetailSerializer(serializers.ModelSerializer):
             'package_description',
             # Service/Pricing
             'service_type_display',
+            'payment_method_display',
             'estimated_price',
             # Timestamps
             'created_at',

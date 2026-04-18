@@ -27,6 +27,11 @@ class OrderRequest(models.Model):
         REJECTED = 'rejected', _('Rejected')
         EXPIRED = 'expired', _('Expired')
 
+    class PaymentMethod(models.TextChoices):
+        COD = 'cod', _('Cash on Delivery')
+        ESEWA = 'esewa', _('eSewa')
+        SENDER_PREPAID = 'sender_prepaid', _('Sender Prepaid')
+
     request_number = models.CharField(max_length=50, unique=True, editable=False)
     consumer = models.ForeignKey(
         'accounts.User',
@@ -78,6 +83,11 @@ class OrderRequest(models.Model):
     service_type = models.CharField(
         max_length=20,
         choices=ServiceType.choices
+    )
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.COD,
     )
     estimated_price = models.DecimalField(
         max_digits=10,

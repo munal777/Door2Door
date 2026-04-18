@@ -1,24 +1,32 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
-import { useAuth } from '@/contexts/AuthContext';
-import { profileService } from '@/services/profile.service';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { Toast } from '@/components/ui/Toast';
-import { useToast } from '@/hooks/useToast';
-import { Colors, Spacing, FontSizes, BorderRadius } from '@/constants/theme';
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { ArrowLeft } from "lucide-react-native";
+import { useAuth } from "@/contexts/AuthContext";
+import { profileService } from "@/services/profile.service";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { Toast } from "@/components/ui/Toast";
+import { useToast } from "@/hooks/useToast";
+import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function EditProfileScreen() {
   const { user, updateUser } = useAuth();
   const router = useRouter();
   const [toastRef, toast] = useToast();
+  const insets = useSafeAreaInsets();
 
   const [formData, setFormData] = useState({
-    first_name: user?.first_name || '',
-    last_name: user?.last_name || '',
-    phone_number: user?.phone_number || '',
+    first_name: user?.first_name || "",
+    last_name: user?.last_name || "",
+    phone_number: user?.phone_number || "",
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -26,10 +34,12 @@ export default function EditProfileScreen() {
 
   const validate = () => {
     const nextErrors: Record<string, string> = {};
-    if (!formData.first_name.trim()) nextErrors.first_name = 'First name is required.';
-    if (!formData.last_name.trim()) nextErrors.last_name = 'Last name is required.';
+    if (!formData.first_name.trim())
+      nextErrors.first_name = "First name is required.";
+    if (!formData.last_name.trim())
+      nextErrors.last_name = "Last name is required.";
     if (formData.phone_number && !/^\d+$/.test(formData.phone_number.trim())) {
-      nextErrors.phone_number = 'Phone number must contain only digits.';
+      nextErrors.phone_number = "Phone number must contain only digits.";
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -69,10 +79,14 @@ export default function EditProfileScreen() {
   return (
     <View style={styles.container}>
       <Toast ref={toastRef} />
-      
+
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()} activeOpacity={0.8}>
+      <View style={[styles.header, { paddingTop: insets.top + Spacing.sm }]}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => router.back()}
+          activeOpacity={0.8}
+        >
           <ArrowLeft size={22} color={Colors.text} strokeWidth={2.5} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Edit Profile</Text>
@@ -81,7 +95,10 @@ export default function EditProfileScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + Spacing.xl },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -89,8 +106,8 @@ export default function EditProfileScreen() {
           label="First Name"
           value={formData.first_name}
           onChangeText={(text) => {
-            setFormData(prev => ({ ...prev, first_name: text }));
-            setErrors(prev => ({ ...prev, first_name: '' }));
+            setFormData((prev) => ({ ...prev, first_name: text }));
+            setErrors((prev) => ({ ...prev, first_name: "" }));
           }}
           error={errors.first_name}
         />
@@ -99,8 +116,8 @@ export default function EditProfileScreen() {
           label="Last Name"
           value={formData.last_name}
           onChangeText={(text) => {
-            setFormData(prev => ({ ...prev, last_name: text }));
-            setErrors(prev => ({ ...prev, last_name: '' }));
+            setFormData((prev) => ({ ...prev, last_name: text }));
+            setErrors((prev) => ({ ...prev, last_name: "" }));
           }}
           error={errors.last_name}
         />
@@ -109,8 +126,8 @@ export default function EditProfileScreen() {
           label="Phone Number"
           value={formData.phone_number}
           onChangeText={(text) => {
-            setFormData(prev => ({ ...prev, phone_number: text }));
-            setErrors(prev => ({ ...prev, phone_number: '' }));
+            setFormData((prev) => ({ ...prev, phone_number: text }));
+            setErrors((prev) => ({ ...prev, phone_number: "" }));
           }}
           keyboardType="phone-pad"
           error={errors.phone_number}
@@ -133,11 +150,10 @@ export default function EditProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.muted },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingHorizontal: Spacing.md,
-    paddingTop: Spacing.xl + Spacing.sm,
     paddingBottom: Spacing.md,
     backgroundColor: Colors.background,
     borderBottomWidth: 1,
@@ -148,12 +164,12 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerTitle: {
     fontSize: FontSizes.lg,
-    fontWeight: '800',
+    fontWeight: "800",
     color: Colors.text,
   },
   scroll: {

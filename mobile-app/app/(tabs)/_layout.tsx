@@ -1,9 +1,12 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
-import { Home, MapPin, Bell, Package, User } from 'lucide-react-native';
-import { Colors } from '@/constants/theme';
+import { Tabs } from "expo-router";
+import React from "react";
+import { Home, MapPin, Bell, Package, User } from "lucide-react-native";
+import { Colors } from "@/constants/theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -16,20 +19,20 @@ export default function TabLayout() {
         headerTintColor: Colors.text,
         headerShadowVisible: false,
         headerTitleStyle: {
-          fontWeight: '700',
+          fontWeight: "700",
           fontSize: 18,
         },
         tabBarStyle: {
           backgroundColor: Colors.background,
           borderTopColor: Colors.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 10,
-          paddingTop: 8,
+          height: 56 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingTop: 6,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '600',
+          fontWeight: "600",
           marginTop: 2,
         },
       }}
@@ -37,9 +40,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: "Home",
           headerShown: false,
-          tabBarLabel: 'Home',
+          tabBarLabel: "Home",
           tabBarIcon: ({ color, size }) => (
             <Home size={size} color={color} strokeWidth={2} />
           ),
@@ -48,9 +51,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="shipments"
         options={{
-          title: 'Shipments',
-          headerTitle: 'My Shipments',
-          tabBarLabel: 'Shipments',
+          title: "Shipments",
+          headerTitle: "My Shipments",
+          tabBarLabel: "Shipments",
           tabBarIcon: ({ color, size }) => (
             <Package size={size} color={color} strokeWidth={2} />
           ),
@@ -59,9 +62,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="track"
         options={{
-          title: 'Track',
-          headerTitle: 'Track Shipment',
-          tabBarLabel: 'Track',
+          title: "Track",
+          headerTitle: "Track Shipment",
+          tabBarLabel: "Track",
           tabBarIcon: ({ color, size }) => (
             <MapPin size={size} color={color} strokeWidth={2} />
           ),
@@ -70,9 +73,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="notifications"
         options={{
-          title: 'Notifications',
-          headerTitle: 'Notifications',
-          tabBarLabel: 'Alerts',
+          title: "Notifications",
+          headerTitle: "Notifications",
+          tabBarLabel: "Notifications",
           tabBarIcon: ({ color, size }) => (
             <Bell size={size} color={color} strokeWidth={2} />
           ),
@@ -82,7 +85,7 @@ export default function TabLayout() {
         name="profile"
         options={{
           href: null,
-          headerTitle: 'My Profile',
+          headerTitle: "My Profile",
           tabBarIcon: ({ color, size }) => (
             <User size={size} color={color} strokeWidth={2} />
           ),
