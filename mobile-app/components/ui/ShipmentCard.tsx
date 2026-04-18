@@ -1,116 +1,74 @@
 /**
- * ShipmentCard Component
- * Displays shipment information
+ * ShipmentCard — compact card for recent shipments list
  */
 
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { Package } from "lucide-react-native";
-import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ArrowRight, MapPin } from 'lucide-react-native';
+import { BorderRadius, Colors, FontSizes, Shadows, Spacing } from '@/constants/theme';
+import { StatusBadge } from './StatusBadge';
 
 interface ShipmentCardProps {
   trackingNumber: string;
   location: string;
-  status: "In Transit" | "Delivered" | "Pending" | "Processing";
+  status: string;
   onPress?: () => void;
 }
 
-export const ShipmentCard: React.FC<ShipmentCardProps> = ({
+export const ShipmentCard = ({
   trackingNumber,
   location,
   status,
   onPress,
-}) => {
-  const getStatusColor = () => {
-    switch (status) {
-      case "Delivered":
-        return "#10B981"; // green
-      case "In Transit":
-        return "#3B82F6"; // blue
-      case "Processing":
-        return "#F59E0B"; // amber
-      case "Pending":
-        return "#6B7280"; // gray
-      default:
-        return Colors.mutedForeground;
-    }
-  };
-
+}: ShipmentCardProps) => {
   return (
-    <TouchableOpacity
-      style={[styles.container, { backgroundColor: Colors.card }]}
-      onPress={onPress}
-      activeOpacity={0.7}
-      disabled={!onPress}
-    >
-      <View
-        style={[styles.iconContainer, { backgroundColor: Colors.secondary }]}
-      >
-        <Package size={24} color={Colors.primary} strokeWidth={2} />
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
+      <View style={styles.topRow}>
+        <Text style={styles.tracking}>{trackingNumber}</Text>
+        <StatusBadge status={status} />
       </View>
 
-      <View style={styles.content}>
-        <Text style={[styles.trackingNumber, { color: Colors.text }]}>
-          {trackingNumber}
-        </Text>
-        <Text style={[styles.location, { color: Colors.mutedForeground }]}>
+      <View style={styles.locationRow}>
+        <MapPin size={14} color={Colors.mutedForeground} strokeWidth={2} />
+        <Text style={styles.location} numberOfLines={1}>
           {location}
         </Text>
-      </View>
-
-      <View
-        style={[
-          styles.statusBadge,
-          { backgroundColor: getStatusColor() + "20" },
-        ]}
-      >
-        <Text style={[styles.statusText, { color: getStatusColor() }]}>
-          {status}
-        </Text>
+        <ArrowRight size={14} color={Colors.mutedForeground} strokeWidth={2} />
       </View>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.md,
+  card: {
+    backgroundColor: Colors.card,
     borderRadius: BorderRadius.lg,
-    marginBottom: Spacing.sm,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+    ...Shadows.sm,
   },
-  iconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: BorderRadius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: Spacing.md,
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
-  content: {
+  tracking: {
+    fontSize: FontSizes.md,
+    fontWeight: '700',
+    color: Colors.text,
     flex: 1,
   },
-  trackingNumber: {
-    fontSize: FontSizes.md,
-    fontWeight: "600",
-    marginBottom: 4,
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.xs,
   },
   location: {
+    flex: 1,
     fontSize: FontSizes.sm,
-  },
-  statusBadge: {
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 6,
-    borderRadius: BorderRadius.sm,
-  },
-  statusText: {
-    fontSize: FontSizes.sm,
-    fontWeight: "600",
+    color: Colors.mutedForeground,
   },
 });

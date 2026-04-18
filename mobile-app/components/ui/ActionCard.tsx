@@ -1,85 +1,80 @@
 /**
- * ActionCard Component
- * Reusable action card for the home screen
+ * ActionCard — horizontal action card with icon badge and chevron
  */
 
-import React from "react";
-import {
-  TouchableOpacity,
-  View,
-  Text,
-  StyleSheet,
-  ViewStyle,
-} from "react-native";
-import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
-import { LucideIcon } from "lucide-react-native";
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ChevronRight, LucideIcon } from 'lucide-react-native';
+import { BorderRadius, Colors, FontSizes, Shadows, Spacing } from '@/constants/theme';
 
 interface ActionCardProps {
   icon: LucideIcon;
   title: string;
+  subtitle?: string;
   onPress: () => void;
-  style?: ViewStyle;
 }
 
-export const ActionCard: React.FC<ActionCardProps> = ({
-  icon: Icon,
-  title,
-  onPress,
-  style,
-}) => {
+export const ActionCard = ({ icon: Icon, title, subtitle, onPress }: ActionCardProps) => {
   return (
     <TouchableOpacity
-      style={[styles.container, { backgroundColor: Colors.card }, style]}
+      style={styles.card}
       onPress={onPress}
-      activeOpacity={0.7}
+      activeOpacity={0.8}
     >
-      <View
-        style={[styles.iconContainer, { backgroundColor: Colors.secondary }]}
-      >
-        <Icon size={28} color={Colors.primary} strokeWidth={2} />
+      <View style={styles.iconBadge}>
+        <Icon size={22} color={Colors.primary} strokeWidth={2} />
       </View>
-      <Text style={[styles.title, { color: Colors.text }]} numberOfLines={2}>
-        {title}
-      </Text>
-      <View style={styles.arrow}>
-        <Text
-          style={{ color: Colors.primary, fontSize: 20, fontWeight: "600" }}
-        >
-          →
-        </Text>
+      <View style={styles.copy}>
+        <Text style={styles.title}>{title}</Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      </View>
+      <View style={styles.chevronWrap}>
+        <ChevronRight size={18} color={Colors.primary} strokeWidth={2.5} />
       </View>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: Spacing.lg,
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.card,
     borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
     marginBottom: Spacing.sm,
-    marginTop: Spacing.sm,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    gap: Spacing.md,
+    ...Shadows.sm,
   },
-  iconContainer: {
-    width: 56,
-    height: 56,
+  iconBadge: {
+    width: 44,
+    height: 44,
     borderRadius: BorderRadius.md,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: Spacing.md,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  copy: {
+    flex: 1,
+    gap: 2,
   },
   title: {
-    flex: 1,
-    fontSize: FontSizes.lg,
-    fontWeight: "600",
+    fontSize: FontSizes.md,
+    fontWeight: '600',
+    color: Colors.text,
   },
-  arrow: {
-    marginLeft: Spacing.sm,
+  subtitle: {
+    fontSize: FontSizes.sm,
+    color: Colors.mutedForeground,
+  },
+  chevronWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: BorderRadius.sm,
+    backgroundColor: Colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

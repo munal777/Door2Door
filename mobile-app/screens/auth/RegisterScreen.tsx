@@ -2,85 +2,73 @@
  * Register Screen
  */
 
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StyleSheet,
+  Text,
   TouchableOpacity,
-  Alert,
-} from "react-native";
-import { router } from "expo-router";
-import { useAuth } from "@/contexts/AuthContext";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Colors, Spacing, FontSizes } from "@/constants/theme";
+  View,
+} from 'react-native';
+import { router } from 'expo-router';
+import { Mail, Lock, Phone, User } from 'lucide-react-native';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Toast } from '@/components/ui/Toast';
+import { useToast } from '@/hooks/useToast';
+import { Colors, FontSizes, Spacing, BorderRadius } from '@/constants/theme';
 
 export default function RegisterScreen() {
   const { register } = useAuth();
+  const [toastRef, toast] = useToast();
 
   const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phoneNumber: "",
-    password: "",
-    confirmPassword: "",
+    firstName: '',
+    lastName: '',
+    email: '',
+    phoneNumber: '',
+    password: '',
+    confirmPassword: '',
   });
-
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
   const updateFormData = (field: string, value: string) => {
-    setFormData({ ...formData, [field]: value });
-    const newErrors = { ...errors };
-    delete newErrors[field];
-    setErrors(newErrors);
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => { const n = { ...prev }; delete n[field]; return n; });
   };
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
-
-    if (!formData.firstName) {
-      newErrors.firstName = "First name is required";
-    }
-
-    if (!formData.lastName) {
-      newErrors.lastName = "Last name is required";
-    }
-
+    if (!formData.firstName) newErrors.firstName = 'First name is required';
+    if (!formData.lastName) newErrors.lastName = 'Last name is required';
     if (!formData.email) {
-      newErrors.email = "Email is required";
+      newErrors.email = 'Email is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = "Email is invalid";
+      newErrors.email = 'Please enter a valid email';
     }
-
     if (!formData.phoneNumber) {
-      newErrors.phoneNumber = "Phone number is required";
-    } else if (!/^\+?[\d\s-()]+$/.test(formData.phoneNumber)) {
-      newErrors.phoneNumber = "Phone number is invalid";
+      newErrors.phoneNumber = 'Phone number is required';
+    } else if (!/^\+?[\d\s\-()]+$/.test(formData.phoneNumber)) {
+      newErrors.phoneNumber = 'Phone number is invalid';
     }
-
     if (!formData.password) {
-      newErrors.password = "Password is required";
+      newErrors.password = 'Password is required';
     } else if (formData.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters";
+      newErrors.password = 'Password must be at least 8 characters';
     }
-
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
+      newErrors.confirmPassword = 'Passwords do not match';
     }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleRegister = async () => {
     if (!validateForm()) return;
-
     setIsLoading(true);
     const result = await register({
       email: formData.email,
@@ -93,126 +81,118 @@ export default function RegisterScreen() {
     setIsLoading(false);
 
     if (result.success) {
-      Alert.alert("Success", "Account created successfully! Please sign in.", [
-        {
-          text: "OK",
-          onPress: () => router.replace("/auth/login" as any),
-        },
-      ]);
+      toast.success('Account created! Please sign in.');
+      setTimeout(() => router.replace('/auth/login' as any), 1500);
     } else {
-      Alert.alert("Registration Failed", result.error || "An error occurred");
+      toast.error(result.error || 'Registration failed. Please try again.');
     }
   };
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: Colors.background }]}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      <Toast ref={toastRef} />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <View style={styles.content}>
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: Colors.text }]}>
-              Create Account
-            </Text>
-            <Text style={[styles.subtitle, { color: Colors.mutedForeground }]}>
-              Join Door2Door today
-            </Text>
-          </View>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Create account</Text>
+          <Text style={styles.subtitle}>Join Door2Door today</Text>
+        </View>
 
-          {/* Form */}
-          <View style={styles.form}>
-            <View style={styles.row}>
-              <View style={styles.halfWidth}>
-                <Input
-                  label="First Name"
-                  placeholder="John"
-                  value={formData.firstName}
-                  onChangeText={(text) => updateFormData("firstName", text)}
-                  error={errors.firstName}
-                  autoCapitalize="words"
-                />
-              </View>
-              <View style={styles.halfWidth}>
-                <Input
-                  label="Last Name"
-                  placeholder="Doe"
-                  value={formData.lastName}
-                  onChangeText={(text) => updateFormData("lastName", text)}
-                  error={errors.lastName}
-                  autoCapitalize="words"
-                />
-              </View>
+        {/* Form card */}
+        <View style={styles.card}>
+          {/* Name row */}
+          <View style={styles.row}>
+            <View style={styles.halfWidth}>
+              <Input
+                label="First name"
+                placeholder="John"
+                value={formData.firstName}
+                onChangeText={(t) => updateFormData('firstName', t)}
+                error={errors.firstName}
+                autoCapitalize="words"
+                leftIcon={<User size={16} color={Colors.mutedForeground} strokeWidth={2} />}
+              />
             </View>
-
-            <Input
-              label="Email"
-              placeholder="john.doe@example.com"
-              value={formData.email}
-              onChangeText={(text) => updateFormData("email", text)}
-              error={errors.email}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoComplete="email"
-            />
-
-            <Input
-              label="Phone Number"
-              placeholder="+1 234 567 8900"
-              value={formData.phoneNumber}
-              onChangeText={(text) => updateFormData("phoneNumber", text)}
-              error={errors.phoneNumber}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-            />
-
-            <Input
-              label="Password"
-              placeholder="At least 8 characters"
-              value={formData.password}
-              onChangeText={(text) => updateFormData("password", text)}
-              error={errors.password}
-              isPassword
-              autoCapitalize="none"
-            />
-
-            <Input
-              label="Confirm Password"
-              placeholder="Re-enter your password"
-              value={formData.confirmPassword}
-              onChangeText={(text) => updateFormData("confirmPassword", text)}
-              error={errors.confirmPassword}
-              isPassword
-              autoCapitalize="none"
-            />
-
-            <Button
-              title="Create Account"
-              onPress={handleRegister}
-              isLoading={isLoading}
-              fullWidth
-            />
+            <View style={styles.halfWidth}>
+              <Input
+                label="Last name"
+                placeholder="Doe"
+                value={formData.lastName}
+                onChangeText={(t) => updateFormData('lastName', t)}
+                error={errors.lastName}
+                autoCapitalize="words"
+              />
+            </View>
           </View>
 
-          {/* Footer */}
-          <View style={styles.footer}>
-            <Text
-              style={[styles.footerText, { color: Colors.mutedForeground }]}
-            >
-              Already have an account?{" "}
-            </Text>
-            <TouchableOpacity
-              onPress={() => router.replace("/auth/login" as any)}
-            >
-              <Text style={[styles.footerLink, { color: Colors.primary }]}>
-                Sign In
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <Input
+            label="Email address"
+            placeholder="you@example.com"
+            value={formData.email}
+            onChangeText={(t) => updateFormData('email', t)}
+            error={errors.email}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            leftIcon={<Mail size={16} color={Colors.mutedForeground} strokeWidth={2} />}
+          />
+
+          <Input
+            label="Phone number"
+            placeholder="+977 98XXXXXXXX"
+            value={formData.phoneNumber}
+            onChangeText={(t) => updateFormData('phoneNumber', t)}
+            error={errors.phoneNumber}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            leftIcon={<Phone size={16} color={Colors.mutedForeground} strokeWidth={2} />}
+          />
+
+          <Input
+            label="Password"
+            placeholder="At least 8 characters"
+            value={formData.password}
+            onChangeText={(t) => updateFormData('password', t)}
+            error={errors.password}
+            isPassword
+            autoCapitalize="none"
+            leftIcon={<Lock size={16} color={Colors.mutedForeground} strokeWidth={2} />}
+          />
+
+          <Input
+            label="Confirm password"
+            placeholder="Re-enter your password"
+            value={formData.confirmPassword}
+            onChangeText={(t) => updateFormData('confirmPassword', t)}
+            error={errors.confirmPassword}
+            isPassword
+            autoCapitalize="none"
+            leftIcon={<Lock size={16} color={Colors.mutedForeground} strokeWidth={2} />}
+          />
+
+          <Button
+            title="Create Account"
+            onPress={handleRegister}
+            isLoading={isLoading}
+            fullWidth
+            size="lg"
+          />
+        </View>
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>Already have an account? </Text>
+          <TouchableOpacity onPress={() => router.replace('/auth/login' as any)} activeOpacity={0.7}>
+            <Text style={styles.footerLink}>Sign In</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -222,47 +202,58 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
   },
   scrollContent: {
     flexGrow: 1,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.xxl * 2,
-    paddingBottom: Spacing.xl,
+    paddingBottom: Spacing.xxl,
   },
   header: {
-    marginBottom: Spacing.xl,
+    alignItems: 'center',
+    paddingTop: Spacing.xxl * 1.2,
+    paddingBottom: Spacing.xl,
+    paddingHorizontal: Spacing.xl,
   },
   title: {
-    fontSize: FontSizes.xxxl,
-    fontWeight: "bold",
-    marginBottom: Spacing.sm,
+    fontSize: FontSizes['2xl'],
+    fontWeight: '800',
+    color: Colors.text,
+    marginBottom: Spacing.xs,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: FontSizes.md,
+    color: Colors.mutedForeground,
+    textAlign: 'center',
   },
-  form: {
-    marginBottom: Spacing.xl,
+  card: {
+    marginHorizontal: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
   },
   row: {
-    flexDirection: "row",
-    gap: Spacing.md,
+    flexDirection: 'row',
+    gap: Spacing.sm,
   },
   halfWidth: {
     flex: 1,
   },
   footer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: Spacing.xl,
   },
   footerText: {
     fontSize: FontSizes.md,
+    color: Colors.mutedForeground,
   },
   footerLink: {
     fontSize: FontSizes.md,
-    fontWeight: "600",
+    fontWeight: '700',
+    color: Colors.primary,
   },
 });

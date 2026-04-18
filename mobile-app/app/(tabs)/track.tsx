@@ -1,41 +1,33 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
   ActivityIndicator,
-} from "react-native";
-import { Search, MapPin, Clock3 } from "lucide-react-native";
-import { useLocalSearchParams } from "expo-router";
-import { TrackingInput } from "@/components/ui/TrackingInput";
-import { Colors, Spacing, FontSizes, BorderRadius } from "@/constants/theme";
-import { dateTimeService } from "@/services/date-time.service";
-import { orderTrackingService } from "@/services/order-tracking.service";
-import { PublicOrderTrackingEvent } from "@/types/order-tracking";
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { MapPin, Clock3, Search, Package } from 'lucide-react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { TrackingInput } from '@/components/ui/TrackingInput';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { Colors, Spacing, FontSizes, BorderRadius, Shadows } from '@/constants/theme';
+import { dateTimeService } from '@/services/date-time.service';
+import { orderTrackingService } from '@/services/order-tracking.service';
+import { PublicOrderTrackingEvent } from '@/types/order-tracking';
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (!error) return fallback;
-
-  if (Array.isArray(error)) {
-    return error.join(", ");
-  }
-
-  if (typeof error === "string") {
-    return error;
-  }
-
-  if (typeof error === "object") {
-    const values = Object.values(error as Record<string, unknown>).flatMap(
-      (value) => (Array.isArray(value) ? value : [value]),
-    );
-    const merged = values
-      .map((value) => String(value))
+  if (Array.isArray(error)) return error.join(', ');
+  if (typeof error === 'string') return error;
+  if (typeof error === 'object') {
+    const vals = Object.values(error as Record<string, unknown>)
+      .flatMap((v) => (Array.isArray(v) ? v : [v]))
+      .map(String)
       .filter(Boolean)
-      .join(", ");
-    return merged || fallback;
+      .join(', ');
+    return vals || fallback;
   }
-
   return fallback;
 }
 
@@ -45,7 +37,7 @@ function normalizeOrderNumber(input: string): string {
 
 export default function TrackScreen() {
   const params = useLocalSearchParams<{ orderNumber?: string }>();
-  const [queryOrderNumber, setQueryOrderNumber] = useState<string>("");
+  const [queryOrderNumber, setQueryOrderNumber] = useState('');
   const [events, setEvents] = useState<PublicOrderTrackingEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -60,195 +52,137 @@ export default function TrackScreen() {
     setQueryOrderNumber(orderNumber);
 
     const response = await orderTrackingService.getPublicTracking(orderNumber);
-
     setIsLoading(false);
 
     if (response.IsSuccess && Array.isArray(response.Result)) {
       setEvents(response.Result);
       if (response.Result.length === 0) {
-        setErrorMessage("No tracking updates found for this order.");
+        setErrorMessage('No tracking updates found for this order.');
       }
       return;
     }
 
     setErrorMessage(
-      getErrorMessage(
-        response.ErrorMessage,
-        "Unable to fetch tracking details. Please try again.",
-      ),
+      getErrorMessage(response.ErrorMessage, 'Unable to fetch tracking details. Please try again.'),
     );
   }, []);
 
   useEffect(() => {
     const routeOrderNumber =
-      typeof params.orderNumber === "string"
-        ? normalizeOrderNumber(params.orderNumber)
-        : "";
-
+      typeof params.orderNumber === 'string' ? normalizeOrderNumber(params.orderNumber) : '';
     if (!routeOrderNumber) return;
     if (routeOrderNumber === queryOrderNumber && events.length > 0) return;
-
     void handleTrackingSubmit(routeOrderNumber);
-  }, [
-    params.orderNumber,
-    handleTrackingSubmit,
-    queryOrderNumber,
-    events.length,
-  ]);
-
-  const handleScanCode = () => {
-    setErrorMessage("Scan feature is not available yet. Enter order number.");
-  };
+  }, [params.orderNumber, handleTrackingSubmit, queryOrderNumber, events.length]);
 
   const latestEvent = events[0] ?? null;
+  const hasSearched = Boolean(queryOrderNumber);
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: Colors.background }]}
+      style={styles.container}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <View
-        style={[
-          styles.inputSection,
-          { backgroundColor: Colors.card, borderColor: Colors.border },
-        ]}
-      >
+      {/* Search input */}
+      <View style={styles.inputCard}>
+        <Text style={styles.inputCardLabel}>Enter your tracking number</Text>
         <TrackingInput
           onSubmit={handleTrackingSubmit}
-          onScan={handleScanCode}
+          onScan={() => setErrorMessage('Scan feature coming soon. Enter your order number.')}
         />
       </View>
 
+      {/* Loading */}
       {isLoading ? (
-        <View style={styles.centerWrap}>
+        <View style={styles.center}>
           <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={[styles.loadingText, { color: Colors.mutedForeground }]}>
-            Fetching tracking details...
-          </Text>
+          <Text style={styles.loadingText}>Fetching tracking details…</Text>
         </View>
       ) : null}
 
+      {/* Error */}
       {!isLoading && errorMessage ? (
-        <View
-          style={[
-            styles.feedbackCard,
-            { backgroundColor: Colors.card, borderColor: Colors.border },
-          ]}
-        >
-          <Text style={[styles.feedbackTitle, { color: Colors.destructive }]}>
-            Tracking unavailable
-          </Text>
-          <Text
-            style={[styles.feedbackText, { color: Colors.mutedForeground }]}
-          >
-            {errorMessage}
-          </Text>
+        <View style={[styles.feedbackCard, { borderLeftColor: Colors.error }]}>
+          <Text style={styles.feedbackTitle}>Tracking unavailable</Text>
+          <Text style={styles.feedbackText}>{errorMessage}</Text>
         </View>
       ) : null}
 
+      {/* Summary card */}
       {!isLoading && latestEvent ? (
-        <View
-          style={[
-            styles.summaryCard,
-            { backgroundColor: Colors.card, borderColor: Colors.border },
-          ]}
-        >
-          <View style={styles.summaryHead}>
-            <Search size={18} color={Colors.primary} strokeWidth={2} />
-            <Text style={[styles.summaryTitle, { color: Colors.text }]}>
-              Order {queryOrderNumber}
-            </Text>
+        <View style={styles.summaryCard}>
+          <View style={styles.summaryTopRow}>
+            <View style={styles.summaryLeft}>
+              <Search size={16} color={Colors.primary} strokeWidth={2} />
+              <Text style={styles.summaryOrderNum}>Order {queryOrderNumber}</Text>
+            </View>
+            <StatusBadge status={latestEvent.status} size="md" />
           </View>
 
-          <Text style={[styles.latestStatus, { color: Colors.primary }]}>
-            {latestEvent.status}
-          </Text>
-
-          <View style={styles.summaryRow}>
-            <MapPin size={16} color={Colors.mutedForeground} strokeWidth={2} />
-            <Text
-              style={[styles.summaryText, { color: Colors.mutedForeground }]}
-            >
-              {latestEvent.location_city}
-            </Text>
+          <View style={styles.summaryMetaRow}>
+            <MapPin size={14} color={Colors.mutedForeground} strokeWidth={2} />
+            <Text style={styles.summaryMeta}>{latestEvent.location_city}</Text>
           </View>
 
-          <View style={styles.summaryRow}>
-            <Clock3 size={16} color={Colors.mutedForeground} strokeWidth={2} />
-            <Text
-              style={[styles.summaryText, { color: Colors.mutedForeground }]}
-            >
+          <View style={styles.summaryMetaRow}>
+            <Clock3 size={14} color={Colors.mutedForeground} strokeWidth={2} />
+            <Text style={styles.summaryMeta}>
               {dateTimeService.formatDateTime(latestEvent.created_at)}
             </Text>
           </View>
         </View>
       ) : null}
 
+      {/* Timeline */}
       {!isLoading && events.length > 0 ? (
-        <View
-          style={[
-            styles.timelineCard,
-            { backgroundColor: Colors.card, borderColor: Colors.border },
-          ]}
-        >
-          <Text style={[styles.timelineTitle, { color: Colors.text }]}>
-            Tracking Timeline
-          </Text>
-
+        <View style={styles.timelineCard}>
+          <Text style={styles.timelineTitle}>Tracking History</Text>
           {events.map((event, index) => {
+            const isFirst = index === 0;
             const isLast = index === events.length - 1;
             return (
-              <View
-                key={`${event.created_at}-${index}`}
-                style={styles.timelineItem}
-              >
-                <View style={styles.timelineMarkerWrap}>
+              <View key={`${event.created_at}-${index}`} style={styles.timelineItem}>
+                <View style={styles.timelineRail}>
                   <View
                     style={[
-                      styles.timelineMarker,
-                      {
-                        backgroundColor:
-                          index === 0 ? Colors.primary : Colors.mutedForeground,
-                      },
+                      styles.timelineDot,
+                      isFirst
+                        ? styles.timelineDotActive
+                        : styles.timelineDotInactive,
                     ]}
-                  />
-                  {!isLast ? (
-                    <View
-                      style={[
-                        styles.timelineLine,
-                        { backgroundColor: Colors.border },
-                      ]}
-                    />
-                  ) : null}
+                  >
+                    {isFirst ? (
+                      <View style={styles.timelineDotInner} />
+                    ) : null}
+                  </View>
+                  {!isLast ? <View style={styles.timelineConnector} /> : null}
                 </View>
 
-                <View style={styles.timelineContent}>
-                  <Text style={[styles.eventStatus, { color: Colors.text }]}>
+                <View style={[styles.timelineBody, isLast && styles.timelineBodyLast]}>
+                  <Text style={[styles.eventStatus, isFirst && styles.eventStatusActive]}>
                     {event.status}
                   </Text>
-                  <Text
-                    style={[
-                      styles.eventMeta,
-                      { color: Colors.mutedForeground },
-                    ]}
-                  >
-                    {event.location_city} •{" "}
-                    {dateTimeService.formatDateTime(event.created_at)}
+                  <Text style={styles.eventMeta}>
+                    {event.location_city} · {dateTimeService.formatDateTime(event.created_at)}
                   </Text>
-                  <Text
-                    style={[
-                      styles.eventRemarks,
-                      { color: Colors.mutedForeground },
-                    ]}
-                  >
-                    {event.remarks}
-                  </Text>
+                  {event.remarks ? (
+                    <Text style={styles.eventRemarks}>{event.remarks}</Text>
+                  ) : null}
                 </View>
               </View>
             );
           })}
         </View>
+      ) : null}
+
+      {/* Idle state — nothing searched */}
+      {!hasSearched && !isLoading ? (
+        <EmptyState
+          Icon={Package}
+          title="Track your shipment"
+          subtitle="Enter an order or tracking number above to see real-time updates."
+        />
       ) : null}
     </ScrollView>
   );
@@ -257,116 +191,168 @@ export default function TrackScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.muted,
   },
   content: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
-  inputSection: {
-    marginBottom: Spacing.lg,
-    borderWidth: 1,
-    borderRadius: BorderRadius.xl,
     padding: Spacing.md,
+    paddingBottom: Spacing.xxl,
+    gap: Spacing.md,
   },
-  centerWrap: {
-    alignItems: "center",
-    justifyContent: "center",
+  inputCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+    ...Shadows.sm,
+  },
+  inputCardLabel: {
+    fontSize: FontSizes.sm,
+    fontWeight: '600',
+    color: Colors.mutedForeground,
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: Spacing.xl,
     gap: Spacing.sm,
   },
   loadingText: {
     fontSize: FontSizes.sm,
+    color: Colors.mutedForeground,
   },
   feedbackCard: {
+    backgroundColor: Colors.errorBg,
+    borderRadius: BorderRadius.lg,
     borderWidth: 1,
-    borderRadius: BorderRadius.xl,
+    borderColor: Colors.error,
+    borderLeftWidth: 4,
     padding: Spacing.md,
-    marginBottom: Spacing.lg,
     gap: Spacing.xs,
   },
   feedbackTitle: {
     fontSize: FontSizes.md,
-    fontWeight: "600",
+    fontWeight: '700',
+    color: Colors.error,
   },
   feedbackText: {
     fontSize: FontSizes.sm,
+    color: Colors.error,
     lineHeight: 20,
+    opacity: 0.85,
   },
   summaryCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.lg,
     borderWidth: 1,
-    borderRadius: BorderRadius.xl,
+    borderColor: Colors.border,
     padding: Spacing.md,
-    marginBottom: Spacing.lg,
+    gap: Spacing.sm,
+    ...Shadows.sm,
+  },
+  summaryTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.sm,
   },
-  summaryHead: {
-    flexDirection: "row",
-    alignItems: "center",
+  summaryLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.xs,
+    flex: 1,
   },
-  summaryTitle: {
+  summaryOrderNum: {
     fontSize: FontSizes.md,
-    fontWeight: "600",
+    fontWeight: '700',
+    color: Colors.text,
+    flex: 1,
   },
-  latestStatus: {
-    fontSize: FontSizes.lg,
-    fontWeight: "700",
-  },
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  summaryMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.xs,
   },
-  summaryText: {
+  summaryMeta: {
     fontSize: FontSizes.sm,
-    lineHeight: 20,
+    color: Colors.mutedForeground,
   },
   timelineCard: {
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.lg,
     borderWidth: 1,
-    borderRadius: BorderRadius.xl,
+    borderColor: Colors.border,
     padding: Spacing.md,
+    ...Shadows.sm,
   },
   timelineTitle: {
     fontSize: FontSizes.lg,
-    fontWeight: "700",
+    fontWeight: '700',
+    color: Colors.text,
     marginBottom: Spacing.md,
   },
   timelineItem: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: Spacing.sm,
-    minHeight: 72,
   },
-  timelineMarkerWrap: {
+  timelineRail: {
+    width: 20,
+    alignItems: 'center',
+  },
+  timelineDot: {
     width: 16,
-    alignItems: "center",
-  },
-  timelineMarker: {
-    width: 10,
-    height: 10,
+    height: 16,
     borderRadius: BorderRadius.full,
-    marginTop: 6,
+    marginTop: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  timelineLine: {
+  timelineDotActive: {
+    backgroundColor: Colors.primary,
+    borderWidth: 2,
+    borderColor: Colors.primaryLight,
+  },
+  timelineDotInactive: {
+    backgroundColor: Colors.border,
+  },
+  timelineDotInner: {
+    width: 6,
+    height: 6,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primaryForeground,
+  },
+  timelineConnector: {
     width: 2,
     flex: 1,
-    marginTop: 4,
-    marginBottom: 2,
+    backgroundColor: Colors.border,
+    marginVertical: 2,
   },
-  timelineContent: {
+  timelineBody: {
     flex: 1,
     paddingBottom: Spacing.md,
+    gap: 3,
+  },
+  timelineBodyLast: {
+    paddingBottom: 0,
   },
   eventStatus: {
     fontSize: FontSizes.md,
-    fontWeight: "600",
+    fontWeight: '600',
+    color: Colors.text,
+  },
+  eventStatusActive: {
+    color: Colors.primary,
+    fontWeight: '700',
   },
   eventMeta: {
     fontSize: FontSizes.sm,
-    marginTop: 2,
+    color: Colors.mutedForeground,
   },
   eventRemarks: {
     fontSize: FontSizes.sm,
-    lineHeight: 20,
-    marginTop: Spacing.xs,
+    color: Colors.mutedForeground,
+    lineHeight: 18,
+    fontStyle: 'italic',
   },
 });

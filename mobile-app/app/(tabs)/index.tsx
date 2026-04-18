@@ -1,143 +1,115 @@
-import React from "react";
+import React from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
   ImageBackground,
+  ScrollView,
+  StyleSheet,
+  Text,
   TouchableOpacity,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { router } from "expo-router";
-import { User, Calculator, Package2 } from "lucide-react-native";
-import { useAuth } from "@/contexts/AuthContext";
-import { ActionCard } from "@/components/ui/ActionCard";
-import { ShipmentCard } from "@/components/ui/ShipmentCard";
-import { TrackingInput } from "@/components/ui/TrackingInput";
-import { Colors, Spacing, FontSizes } from "@/constants/theme";
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { router } from 'expo-router';
+import { Bell, Calculator, Package2, User } from 'lucide-react-native';
+import { useAuth } from '@/contexts/AuthContext';
+import { ActionCard } from '@/components/ui/ActionCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { TrackingInput } from '@/components/ui/TrackingInput';
+import { Colors, FontSizes, Spacing, BorderRadius, Shadows } from '@/constants/theme';
 
 export default function HomeScreen() {
   const { user } = useAuth();
   const tabBarHeight = useBottomTabBarHeight();
 
   const handleTrackingSubmit = (trackingCode: string) => {
-    const normalizedOrderNumber = trackingCode.trim().toUpperCase();
-    if (!normalizedOrderNumber) return;
-
-    router.push({
-      pathname: "/(tabs)/track",
-      params: { orderNumber: normalizedOrderNumber },
-    });
+    const normalized = trackingCode.trim().toUpperCase();
+    if (!normalized) return;
+    router.push({ pathname: '/(tabs)/track', params: { orderNumber: normalized } });
   };
 
-  const handleScanCode = () => {
-    router.push("/(tabs)/track");
-  };
-
-  const handleEstimatePrice = () => {
-    router.push("/pricing/estimate");
-  };
-
-  const handleCreateShipment = () => {
-    router.push("/order-request/create");
-  };
-
-  const handleOpenProfile = () => {
-    router.push("/(tabs)/profile");
-  };
-
-  const handleShipmentPress = (trackingNumber: string) => {
-    router.push({
-      pathname: "/(tabs)/track",
-      params: { orderNumber: trackingNumber.trim().toUpperCase() },
-    });
-  };
+  const displayName = user?.first_name ? `Hi, ${user.first_name} 👋` : 'Welcome back 👋';
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <View style={[styles.topHeader, { backgroundColor: Colors.background }]}>
-        <Text style={styles.logo}>Door2Door</Text>
-        <TouchableOpacity
-          style={styles.profileButton}
-          onPress={handleOpenProfile}
-          activeOpacity={0.8}
-        >
-          <User size={22} color={Colors.primary} strokeWidth={2.2} />
-        </TouchableOpacity>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Top header */}
+      <View style={styles.topHeader}>
+        <View>
+          <Text style={styles.greeting}>{displayName}</Text>
+          <Text style={styles.brandLine}>Door2Door</Text>
+        </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => router.push('/(tabs)/notifications')}
+            activeOpacity={0.8}
+          >
+            <Bell size={20} color={Colors.text} strokeWidth={2} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.iconBtn, styles.profileBtn]}
+            onPress={() => router.push('/(tabs)/profile')}
+            activeOpacity={0.8}
+          >
+            <User size={20} color={Colors.primary} strokeWidth={2} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: tabBarHeight + Spacing.lg },
-        ]}
+        contentContainerStyle={{ paddingBottom: tabBarHeight + Spacing.lg }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Hero Section with Background Image */}
+        {/* Hero tracking section */}
         <ImageBackground
-          source={require("@/assets/bg.jpg")}
+          source={require('@/assets/bg.jpg')}
           style={styles.heroSection}
           imageStyle={styles.heroImage}
           resizeMode="cover"
         >
-          {/* Tracking Card */}
+          <View style={styles.heroOverlay} />
           <View style={styles.trackingCard}>
-            <Text style={styles.trackingTitle}>
-              Track your Door2Door shipment
-            </Text>
-            <View style={styles.trackingInputContainer}>
-              <TrackingInput
-                onSubmit={handleTrackingSubmit}
-                onScan={handleScanCode}
-              />
-            </View>
+            <Text style={styles.trackingLabel}>Track your shipment</Text>
+            <TrackingInput
+              onSubmit={handleTrackingSubmit}
+              onScan={() => router.push('/(tabs)/track')}
+            />
           </View>
         </ImageBackground>
 
-        {/* Main Content */}
-        <View style={[styles.content, { backgroundColor: Colors.background }]}>
-          {/* Let's Get Started Section */}
+        {/* Main content */}
+        <View style={styles.content}>
+          {/* Quick Actions */}
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: Colors.text }]}>
-              Let's get Started
-            </Text>
-
+            <SectionHeader title="Quick Actions" />
             <ActionCard
               icon={Calculator}
-              title="Estimate delivery Price"
-              onPress={handleEstimatePrice}
+              title="Estimate Delivery Price"
+              subtitle="Get an instant price quote"
+              onPress={() => router.push('/pricing/estimate')}
             />
-
             <ActionCard
               icon={Package2}
               title="Create Shipment"
-              onPress={handleCreateShipment}
+              subtitle="Send a parcel anywhere"
+              onPress={() => router.push('/order-request/create')}
             />
           </View>
 
-          {/* Recent Shipments Section */}
+          {/* Recent Shipments */}
           <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: Colors.text }]}>
-                Recent Shipments
-              </Text>
-              <TouchableOpacity
-                onPress={() => router.push("/(tabs)/shipments")}
-              >
-                <Text style={[styles.viewAllLink, { color: Colors.primary }]}>
-                  View All
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Sample Shipment - Replace with actual data */}
-            <ShipmentCard
-              trackingNumber="D2D-7829-XKP"
-              location="Lazimpat, Kathmandu"
-              status="In Transit"
-              onPress={() => handleShipmentPress("D2D-7829-XKP")}
+            <SectionHeader
+              title="Recent Shipments"
+              actionLabel="View All"
+              onAction={() => router.push('/(tabs)/shipments')}
+            />
+            <EmptyState
+              Icon={Package2}
+              title="No recent shipments"
+              subtitle="Your active and recent shipments will appear here."
+              actionLabel="Create Shipment"
+              onAction={() => router.push('/order-request/create')}
             />
           </View>
         </View>
@@ -152,82 +124,73 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
   topHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    backgroundColor: Colors.background,
   },
-  logo: {
-    fontSize: FontSizes.xxl,
-    fontWeight: "bold",
-    color: Colors.text,
+  greeting: {
+    fontSize: FontSizes.sm,
+    color: Colors.mutedForeground,
+    fontWeight: '500',
   },
-  profileButton: {
+  brandLine: {
+    fontSize: FontSizes.xl,
+    fontWeight: '800',
+    color: Colors.primary,
+    letterSpacing: -0.5,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+    alignItems: 'center',
+  },
+  iconBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.secondary,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: BorderRadius.md,
+    backgroundColor: Colors.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileBtn: {
+    backgroundColor: Colors.primaryLight,
   },
   scrollView: {
     flex: 1,
   },
-  scrollContent: {
-    paddingBottom: Spacing.xl,
-  },
   heroSection: {
-    height: 250,
-    justifyContent: "flex-end",
-    paddingBottom: Spacing.md,
+    height: 260,
+    justifyContent: 'flex-end',
   },
   heroImage: {
-    resizeMode: "cover",
+    resizeMode: 'cover',
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
+  heroOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.35)',
   },
   trackingCard: {
-    backgroundColor: "rgba(60, 60, 60, 0.85)",
-    marginHorizontal: Spacing.md,
+    margin: Spacing.md,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
     padding: Spacing.md,
-    borderRadius: 14,
-    backdropFilter: "blur(10px)",
+    gap: Spacing.sm,
   },
-  trackingTitle: {
+  trackingLabel: {
     fontSize: FontSizes.md,
-    fontWeight: "600",
-    color: "#FFFFFF",
-    marginBottom: Spacing.xs,
-  },
-  trackingInputContainer: {
-    width: "100%",
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   content: {
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.lg,
-    paddingBottom: Spacing.xl,
   },
   section: {
     marginBottom: Spacing.lg,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: FontSizes.xl,
-    fontWeight: "bold",
-  },
-  viewAllLink: {
-    fontSize: FontSizes.md,
-    fontWeight: "600",
   },
 });
