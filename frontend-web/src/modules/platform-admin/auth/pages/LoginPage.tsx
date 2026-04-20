@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Shield } from "lucide-react";
+import { Shield, CheckCircle2 } from "lucide-react";
 import LoginForm from "@/components/shared/LoginForm";
+import BrandLogo from "@/components/shared/BrandLogo";
+import bgImage from "@/assets/bg.jpg";
 import { authService } from "@/services/authService";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -76,32 +78,69 @@ export default function SystemAdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-6">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-            <Shield className="w-8 h-8 text-primary" />
+    <div className="min-h-screen bg-white">
+      <div className="grid min-h-screen lg:grid-cols-2">
+        <section className="relative hidden overflow-hidden lg:flex lg:items-end lg:justify-center lg:border-r lg:border-slate-200/70">
+          <img
+            src={bgImage}
+            alt="Admin operations"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-linear-to-b from-slate-900/35 via-slate-800/50 to-slate-950/80" />
+
+          <div className="relative z-10 w-full max-w-lg p-10 text-white">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-medium backdrop-blur-sm">
+              <Shield className="h-4 w-4" />
+              Platform Control
+            </div>
+            <h2 className="text-3xl font-semibold leading-tight">
+              Monitor courier network health, pricing rules, and provider
+              governance.
+            </h2>
+            <div className="mt-6 space-y-3 text-sm text-white/90">
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Centralized visibility across all couriers.
+              </p>
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Enforce access, policy, and service quality.
+              </p>
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Analyze platform performance in real time.
+              </p>
+            </div>
           </div>
-          <h1 className="text-3xl font-bold">System Admin Portal</h1>
-          <p className="text-muted-foreground">
-            Secure access for authorized administrators only
-          </p>
-        </div>
+        </section>
 
-        {/* Login Form */}
-        <LoginForm
-          title="Administrator Login"
-          description="Enter your admin credentials to continue"
-          onSubmit={handleLogin}
-          isLoading={isLoading}
-          error={error}
-        />
+        <section className="flex items-center justify-center bg-white px-6 py-10 md:px-10 lg:px-16">
+          <div className="w-full max-w-lg space-y-8">
+            <div className="mx-auto w-full max-w-md space-y-6">
+              <BrandLogo className="h-14 w-auto" alt="Door2Door" />
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold text-slate-900">
+                  System Admin Login
+                </h1>
+                <p className="text-sm text-slate-600">
+                  Authorized administrators can sign in to manage platform
+                  operations.
+                </p>
+              </div>
+            </div>
 
-        {/* Footer */}
-        <p className="text-center text-sm text-muted-foreground">
-          Door2Door © {new Date().getFullYear()} - All rights reserved
-        </p>
+            <LoginForm
+              hideHeader
+              onSubmit={handleLogin}
+              isLoading={isLoading}
+              error={error}
+            />
+
+            <p className="mx-auto w-full max-w-md text-center text-xs text-slate-500">
+              Door2Door © {new Date().getFullYear()} - All rights reserved
+            </p>
+          </div>
+        </section>
       </div>
     </div>
   );

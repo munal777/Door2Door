@@ -170,3 +170,56 @@ class CourierProviderLogoSerializer(serializers.ModelSerializer):
         if request is None:
             return obj.logo.url
         return request.build_absolute_uri(obj.logo.url)
+
+
+class CourierProviderProfileSerializer(serializers.ModelSerializer):
+    """Serializer for courier provider company profile in CRM settings."""
+
+    logo_url = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = CourierProvider
+        fields = [
+            'id',
+            'name',
+            'logo',
+            'logo_url',
+            'company_email',
+            'company_phone',
+            'address_line',
+            'city',
+            'state',
+            'postal_code',
+            'country',
+            'operational_status',
+            'is_active',
+            'max_riders',
+            'updated_at',
+        ]
+        read_only_fields = [
+            'id',
+            'logo_url',
+            'operational_status',
+            'is_active',
+            'max_riders',
+            'updated_at',
+        ]
+        extra_kwargs = {
+            'logo': {'required': False, 'allow_null': True},
+            'name': {'required': False},
+            'company_email': {'required': False},
+            'company_phone': {'required': False},
+            'address_line': {'required': False},
+            'city': {'required': False},
+            'state': {'required': False},
+            'postal_code': {'required': False},
+            'country': {'required': False},
+        }
+
+    def get_logo_url(self, obj):
+        request = self.context.get('request')
+        if not obj.logo:
+            return None
+        if request is None:
+            return obj.logo.url
+        return request.build_absolute_uri(obj.logo.url)

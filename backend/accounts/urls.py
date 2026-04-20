@@ -12,6 +12,7 @@ from accounts.views.auth import (
 )
 from accounts.views.provider import (
     CourierProviderRegistrationView,
+    CourierProviderProfileView,
     CourierProviderMeLogoView,
 )
 from accounts.views.admin import (
@@ -28,7 +29,10 @@ from accounts.views.rider import (
     update_availability_status,
 )
 from accounts.views.staff import (
+    CourierStaffDetailAPIView,
+    CourierStaffListAPIView,
     CourierStaffRegistrationView,
+    CourierStaffRolePermissionUpdateAPIView,
 )
 from accounts.views.invitation import (
     SendInvitationView,
@@ -54,7 +58,12 @@ urlpatterns = [
 
     # Courier Provider URLs
     path('provider/register/', CourierProviderRegistrationView.as_view(), name='provider-register'),
+    path('provider/me/', CourierProviderProfileView.as_view(), name='provider-me-profile'),
     path('provider/me/logo/', CourierProviderMeLogoView.as_view(), name='provider-me-logo'),
+
+    path('staff/', CourierStaffListAPIView.as_view(), name='staff-list'),
+    path('staff/<int:pk>/', CourierStaffDetailAPIView.as_view(), name='staff-detail'),
+    path('staff/<int:pk>/permissions/', CourierStaffRolePermissionUpdateAPIView.as_view(), name='staff-permissions-update'),
     path('staff/register/', CourierStaffRegistrationView.as_view(), name='staff-register'),
 
     # Admin endpoints for managing providers

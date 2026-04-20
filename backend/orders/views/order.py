@@ -199,6 +199,7 @@ class UpdateOrderPaymentStatusAPIView(APIView):
         payment_messages = {
             Order.PaymentStatus.PAID: "Your payment has been confirmed. Thank you for your payment!",
             Order.PaymentStatus.PENDING: "Payment is pending for this order.",
+            Order.PaymentStatus.FAILED: "Payment attempt failed. Please retry the payment.",
             Order.PaymentStatus.REFUNDED: "Your payment has been refunded."
         }
         

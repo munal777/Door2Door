@@ -47,6 +47,22 @@ const routeTitles: RouteTitle[] = [
     title: `Rider Details | ${COURIER_SUFFIX}`,
   },
   { path: "/courier/users", title: `Users | ${COURIER_SUFFIX}` },
+  {
+    path: "/courier/management/staff-riders",
+    title: `Staff & Riders | ${COURIER_SUFFIX}`,
+  },
+  {
+    path: "/courier/management/rider-orders",
+    title: `Rider Orders | ${COURIER_SUFFIX}`,
+  },
+  {
+    path: "/courier/management/riders/:riderId",
+    title: `Rider Details | ${COURIER_SUFFIX}`,
+  },
+  {
+    path: "/courier/management/staff/:staffId",
+    title: `Staff Details | ${COURIER_SUFFIX}`,
+  },
   { path: "/courier/invitations", title: `Invitations | ${COURIER_SUFFIX}` },
   { path: "/courier/batches", title: `Shipments | ${COURIER_SUFFIX}` },
   {

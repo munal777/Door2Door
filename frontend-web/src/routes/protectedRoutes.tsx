@@ -18,6 +18,8 @@ import LocationPricingForm from "@/modules/platform-admin/pricing/pages/Location
 import CourierDashboard from "@/modules/courier-crm/dashboard/pages/DashboardPage";
 import OnlineOrderRequestsPage from "@/modules/courier-crm/requests/pages/OnlineOrderRequestsPage";
 import CourierRiderDetailPage from "@/modules/courier-crm/users/pages/CourierRiderDetailPage";
+import RiderOrdersPage from "@/modules/courier-crm/users/pages/RiderOrdersPage";
+import StaffDetailPage from "@/modules/courier-crm/users/pages/StaffDetailPage";
 import InvitationsPage from "@/modules/courier-crm/invitations/pages/InvitationsPage";
 import { ShippingBatchesPage } from "@/modules/courier-crm/shipments/pages/ShipmentListPage";
 import { ShippingBatchDetailPage } from "@/modules/courier-crm/shipments/pages/ShippingBatchDetailPage";
@@ -100,15 +102,31 @@ export const protectedRoutes: RouteObject[] = [
           },
           {
             path: "riders",
-            element: <UsersPage />,
+            element: <Navigate to="/courier/management/staff-riders" replace />,
           },
           {
             path: "riders/:riderId",
-            element: <CourierRiderDetailPage />,
+            element: <Navigate to="/courier/management/staff-riders" replace />,
           },
           {
             path: "users",
+            element: <Navigate to="/courier/management/staff-riders" replace />,
+          },
+          {
+            path: "management/staff-riders",
             element: <UsersPage />,
+          },
+          {
+            path: "management/rider-orders",
+            element: <RiderOrdersPage />,
+          },
+          {
+            path: "management/riders/:riderId",
+            element: <CourierRiderDetailPage />,
+          },
+          {
+            path: "management/staff/:staffId",
+            element: <StaffDetailPage />,
           },
           {
             path: "invitations",

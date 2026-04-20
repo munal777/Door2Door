@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Truck } from "lucide-react";
+import { Truck, CheckCircle2 } from "lucide-react";
 import LoginForm from "@/components/shared/LoginForm";
+import BrandLogo from "@/components/shared/BrandLogo";
+import bgImage from "@/assets/bg.jpg";
 import { authService } from "@/services/authService";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -16,7 +18,10 @@ export default function CourierLogin() {
     setError(null);
 
     try {
-      const response = await authService.login({ email, password }, "courier_staff");
+      const response = await authService.login(
+        { email, password },
+        "courier_staff",
+      );
 
       if (response.IsSuccess && response.Result) {
         const user = response.Result.user;
@@ -74,43 +79,78 @@ export default function CourierLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-6">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-600/10 mb-4">
-            <Truck className="w-8 h-8 text-blue-600" />
+    <div className="min-h-screen bg-white">
+      <div className="grid min-h-screen lg:grid-cols-2">
+        <section className="relative hidden overflow-hidden lg:flex lg:items-end lg:justify-center lg:border-r lg:border-slate-200/70">
+          <img
+            src={bgImage}
+            alt="Courier operations"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-linear-to-b from-amber-500/40 via-orange-500/45 to-amber-700/70" />
+
+          <div className="relative z-10 w-full max-w-lg p-10 text-white">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 text-sm font-medium backdrop-blur-sm">
+              <Truck className="h-4 w-4" />
+              Courier CRM
+            </div>
+            <h2 className="text-3xl font-semibold leading-tight">
+              Streamline pickups, dispatch, and delivery updates from one place.
+            </h2>
+            <div className="mt-6 space-y-3 text-sm text-white/90">
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Track live order flow and assignments.
+              </p>
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Coordinate riders with fewer delays.
+              </p>
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Keep clients informed with timely status updates.
+              </p>
+            </div>
           </div>
-          <h1 className="text-3xl font-bold">Courier Provider Portal</h1>
-          <p className="text-muted-foreground">
-            Access your courier management dashboard
-          </p>
-        </div>
+        </section>
 
-        {/* Login Form */}
-        <LoginForm
-          title="Courier Provider Login"
-          description="Enter your credentials to access your dashboard"
-          onSubmit={handleLogin}
-          isLoading={isLoading}
-          error={error}
-        />
+        <section className="flex items-center justify-center bg-white px-6 py-10 md:px-10 lg:px-16">
+          <div className="w-full max-w-lg space-y-8">
+            <div className="mx-auto w-full max-w-md space-y-6">
+              <BrandLogo className="h-14 w-auto" alt="Door2Door" />
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold text-slate-900">
+                  Courier Staff Login
+                </h1>
+                <p className="text-sm text-slate-600">
+                  Use your staff credentials to access the courier dashboard.
+                </p>
+              </div>
+            </div>
 
-        {/* Footer */}
-        <div className="text-center space-y-2">
-          <p className="text-sm text-muted-foreground">
-            Don't have an account?{" "}
-            <button
-              onClick={() => navigate("/register-courier")}
-              className="text-blue-600 hover:underline font-medium"
-            >
-              Register as Courier Provider
-            </button>
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Door2Door © {new Date().getFullYear()} - All rights reserved
-          </p>
-        </div>
+            <LoginForm
+              hideHeader
+              onSubmit={handleLogin}
+              isLoading={isLoading}
+              error={error}
+            />
+
+            <div className="mx-auto w-full max-w-md space-y-2 text-center">
+              <p className="text-sm text-slate-600">
+                Don&apos;t have a courier account?{" "}
+                <button
+                  onClick={() => navigate("/register-courier")}
+                  className="font-medium text-amber-600 transition hover:text-amber-700 hover:underline"
+                >
+                  Register your company
+                </button>
+              </p>
+              <p className="text-xs text-slate-500">
+                Door2Door © {new Date().getFullYear()} - All rights reserved
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );

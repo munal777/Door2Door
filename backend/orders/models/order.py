@@ -43,6 +43,7 @@ class Order(models.Model):
     class PaymentStatus(models.TextChoices):
         PENDING = 'pending', _('Pending')
         PAID = 'paid', _('Paid')
+        FAILED = 'failed', _('Failed')
         REFUNDED = 'refunded', _('Refunded')
 
     # Order Identification

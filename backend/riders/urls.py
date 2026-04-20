@@ -6,6 +6,7 @@ from riders.views import (
     AssignOnlineOrderToRiderAPIView,
     CourierRiderDetailAPIView,
     CourierRiderListAPIView,
+    CourierRiderStatusUpdateAPIView,
     RiderAssignedOrderDetailAPIView,
     RiderAssignedOrderListAPIView,
     RiderAssignedOrderStatusUpdateAPIView,
@@ -19,6 +20,7 @@ urlpatterns = [
     path('app/orders/<str:order_number>/location/', RiderOrderLiveLocationUpdateAPIView.as_view(), name='rider-order-live-location-update'),
 
     path('', CourierRiderListAPIView.as_view(), name='courier-rider-list'),
+    path('<int:pk>/status/', CourierRiderStatusUpdateAPIView.as_view(), name='courier-rider-status-update'),
     path('<int:pk>/', CourierRiderDetailAPIView.as_view(), name='courier-rider-detail'),
     path('assignments/active/', ActiveRiderAssignmentListAPIView.as_view(), name='active-rider-assignments'),
     path('assignments/orders/assignable/', AssignableOnlineOrderListAPIView.as_view(), name='assignable-online-order-list'),

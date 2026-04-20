@@ -7,6 +7,7 @@ import type {
   AssignOrderToRiderData,
   CourierRider,
   RiderDetail,
+  UpdateRiderStatusData,
 } from '../types/rider';
 
 interface ApiResponse<T> {
@@ -102,6 +103,26 @@ export const riderService = {
       return response.data.Result;
     } catch (error) {
       throw toServiceError(error, 'Failed to load rider details');
+    }
+  },
+
+  updateRiderStatus: async (
+    riderId: number,
+    payload: UpdateRiderStatusData,
+  ): Promise<RiderDetail> => {
+    try {
+      const response = await api.patch<ApiResponse<RiderDetail>>(
+        API_ENDPOINTS.RIDERS.UPDATE_STATUS(riderId),
+        payload,
+      );
+
+      if (!response.data.IsSuccess) {
+        throw new Error(normalizeErrorMessage(response.data.ErrorMessage, 'Failed to update rider status'));
+      }
+
+      return response.data.Result;
+    } catch (error) {
+      throw toServiceError(error, 'Failed to update rider status');
     }
   },
 

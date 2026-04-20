@@ -28,6 +28,7 @@ export const courierNavigation: NavigationGroup[] = [
       {
         label: "Orders",
         icon: ClipboardList,
+        requiredPermission: "can_manage_orders",
         children: [
           { label: "Order List", to: "/courier/orders" },
           { label: "Create Order", to: "/courier/orders/create" },
@@ -36,6 +37,7 @@ export const courierNavigation: NavigationGroup[] = [
       {
         label: "Shipments",
         icon: Route,
+        requiredPermission: "can_manage_shippings",
         children: [
           { label: "Shipment List", to: "/courier/shipments" },
           { label: "Create Shipment", to: "/courier/shipments/create" },
@@ -47,14 +49,26 @@ export const courierNavigation: NavigationGroup[] = [
     title: "Management",
     items: [
       {
-        label: "Users",
+        label: "Workforce",
         icon: Users,
-        to: "/courier/users",
+        children: [
+          {
+            label: "Rider Orders",
+            to: "/courier/management/rider-orders",
+            requiredPermission: "can_manage_riders",
+          },
+          {
+            label: "Staff & Riders",
+            to: "/courier/management/staff-riders",
+            requiredPermission: "can_manage_riders",
+          },
+        ],
       },
       {
         label: "Settings",
         icon: Settings,
         to: "/courier/settings",
+        requiredPermission: "can_manage_settings",
       },
     ],
   },
@@ -65,11 +79,13 @@ export const courierNavigation: NavigationGroup[] = [
         label: "Online Requests",
         icon: Bell,
         to: "/courier/order-requests",
+        requiredPermission: "can_manage_orders",
       },
       {
         label: "Invitations",
         icon: Mail,
         to: "/courier/invitations",
+        requiredPermission: "can_manage_invitations",
       },
       {
         label: "Billing",

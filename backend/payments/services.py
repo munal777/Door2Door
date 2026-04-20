@@ -70,7 +70,7 @@ class PaymentService:
     def handle_payment_failure(transaction_obj, payment_data, error_message=None):
         """
         Handle failed payment.
-        Updates transaction status to FAILED.
+        Updates transaction status to FAILED and marks related order payment status as FAILED.
         """
         try:
             with db_transaction.atomic():
@@ -84,6 +84,13 @@ class PaymentService:
                     "payment_status": payment_data.get("status")
                 })
                 transaction_obj.save()
+
+                order_number = transaction_obj.metadata.get("order_number")
+                if order_number:
+                    Order.objects.filter(order_number=order_number).update(
+                        payment_method=Order.PaymentMethod.ESEWA,
+                        payment_status=Order.PaymentStatus.FAILED,
+                    )
                 
                 return {
                     "success": False,

@@ -1,6 +1,17 @@
 import api from './api';
 import { API_ENDPOINTS } from '@/constants/apiEndpoints';
 import type { CourierRegistrationData, CourierRegistrationResponse } from '@/types/courier';
+import type {
+  CourierCompanyProfile,
+  UpdateCourierCompanyProfilePayload,
+} from '@/types/courierProfile';
+
+interface ApiResponse<T> {
+  StatusCode: number;
+  IsSuccess: boolean;
+  ErrorMessage: unknown;
+  Result: T;
+}
 
 export const courierService = {
   /**
@@ -38,6 +49,53 @@ export const courierService = {
       }
     );
     return response.data;
+  },
+
+  getCompanyProfile: async (): Promise<CourierCompanyProfile> => {
+    const response = await api.get<ApiResponse<CourierCompanyProfile>>(
+      API_ENDPOINTS.ACCOUNTS.PROVIDER.ME,
+    );
+
+    if (!response.data.IsSuccess) {
+      throw new Error('Failed to load courier company profile');
+    }
+
+    return response.data.Result;
+  },
+
+  updateCompanyProfile: async (
+    payload: UpdateCourierCompanyProfilePayload,
+  ): Promise<CourierCompanyProfile> => {
+    const formData = new FormData();
+
+    Object.entries(payload).forEach(([key, value]) => {
+      if (value === undefined || value === null) {
+        return;
+      }
+
+      if (key === 'logo' && value instanceof File) {
+        formData.append('logo', value);
+        return;
+      }
+
+      formData.append(key, String(value));
+    });
+
+    const response = await api.patch<ApiResponse<CourierCompanyProfile>>(
+      API_ENDPOINTS.ACCOUNTS.PROVIDER.ME,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      },
+    );
+
+    if (!response.data.IsSuccess) {
+      throw new Error('Failed to update courier company profile');
+    }
+
+    return response.data.Result;
   },
 };
 
