@@ -38,6 +38,32 @@ function formatRole(role: User["user_type"] | undefined) {
   return role.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function hasItemAccess(user: User | null, item: NavigationItem) {
+  if (!item.requiredRole && !item.requiredPermission) {
+    return true;
+  }
+
+  if (!user || user.user_type !== "courier_staff") {
+    return false;
+  }
+
+  const isAdmin = user.role === "admin";
+
+  if (item.requiredRole && user.role !== item.requiredRole) {
+    return false;
+  }
+
+  if (!item.requiredPermission) {
+    return true;
+  }
+
+  if (isAdmin) {
+    return true;
+  }
+
+  return Boolean(user.permissions?.[item.requiredPermission]);
+}
+
 function isItemActive(pathname: string, item: NavigationItem) {
   if (item.to) {
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
@@ -70,10 +96,44 @@ export default function CrmSidebar({
     !isAdminPortal && fullName !== "Team Member" ? fullName : null;
   const roleLabel = formatRole(user?.user_type);
 
+  const visibleGroups = useMemo(() => {
+    return groups
+      .map((group) => ({
+        ...group,
+        items: group.items
+          .map((item) => {
+            if (item.children?.length) {
+              const visibleChildren = item.children.filter((child) =>
+                hasItemAccess(user, {
+                  ...item,
+                  to: child.to,
+                  requiredRole: child.requiredRole,
+                  requiredPermission: child.requiredPermission,
+                  children: undefined,
+                }),
+              );
+
+              if (!visibleChildren.length && !hasItemAccess(user, item)) {
+                return null;
+              }
+
+              return {
+                ...item,
+                children: visibleChildren,
+              };
+            }
+
+            return hasItemAccess(user, item) ? item : null;
+          })
+          .filter((item): item is NavigationItem => item !== null),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [groups, user]);
+
   const initialExpanded = useMemo(() => {
     const expanded = new Set<string>();
 
-    groups.forEach((group) => {
+    visibleGroups.forEach((group) => {
       group.items.forEach((item) => {
         if (item.children?.length && isItemActive(location.pathname, item)) {
           expanded.add(item.label);
@@ -82,7 +142,7 @@ export default function CrmSidebar({
     });
 
     return expanded;
-  }, [groups, location.pathname]);
+  }, [visibleGroups, location.pathname]);
 
   const [expandedItems, setExpandedItems] =
     useState<Set<string>>(initialExpanded);
@@ -158,7 +218,7 @@ export default function CrmSidebar({
       </button>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {groups.map((group) => (
+        {visibleGroups.map((group) => (
           <section key={group.title} className="space-y-2">
             {!collapsed && (
               <p className="px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">

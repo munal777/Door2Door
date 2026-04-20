@@ -30,6 +30,7 @@ class RiderManagementDetailSerializer(serializers.ModelSerializer):
     phone_number = serializers.CharField(source='user.phone_number', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
     company_name = serializers.CharField(source='company.name', read_only=True)
+    assigned_orders = serializers.SerializerMethodField()
 
     class Meta:
         model = Rider
@@ -48,6 +49,20 @@ class RiderManagementDetailSerializer(serializers.ModelSerializer):
             'current_latitude',
             'current_longitude',
             'last_location_update',
+            'assigned_orders',
+        ]
+
+    def get_assigned_orders(self, obj):
+        assignments = obj.order_assignments.select_related('order').filter(is_active=True)[:10]
+        return [
+            {
+                'assignment_id': assignment.id,
+                'order_number': assignment.order.order_number,
+                'order_status': assignment.order.status,
+                'assigned_at': format_datetime(assignment.assigned_at),
+                'notes': assignment.notes,
+            }
+            for assignment in assignments
         ]
 
 
@@ -277,3 +292,19 @@ class RiderLocationUpdateResponseSerializer(serializers.ModelSerializer):
 
     def get_recorded_at(self, obj):
         return format_datetime(obj.recorded_at)
+
+
+class CourierRiderStatusUpdateSerializer(serializers.Serializer):
+    operational_status = serializers.ChoiceField(
+        choices=Rider.OperationalStatus.choices,
+        required=False,
+    )
+    availability_status = serializers.ChoiceField(
+        choices=Rider.AvailabilityStatus.choices,
+        required=False,
+    )
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError('Provide at least one status field to update.')
+        return attrs

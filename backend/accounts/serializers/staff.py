@@ -6,6 +6,7 @@ from rest_framework import serializers
 from accounts.models.provider import CourierStaff
 from accounts.models.invitation import ProviderInvitation
 from accounts.serializers.auth import UserRegisrationSerializer
+from myproject.utils import format_datetime
 
 User = get_user_model()
 
@@ -119,3 +120,144 @@ class CourierStaffRegistrationSerializer(serializers.Serializer):
         invitation.accept()
         
         return staff
+
+
+class StaffPermissionSnapshotSerializer(serializers.Serializer):
+    can_manage_orders = serializers.BooleanField()
+    can_manage_shippings = serializers.BooleanField()
+    can_manage_riders = serializers.BooleanField()
+    can_manage_invitations = serializers.BooleanField()
+    can_manage_settings = serializers.BooleanField()
+
+
+class CourierStaffListSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(source='user.full_name', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone_number = serializers.CharField(source='user.phone_number', read_only=True)
+    permissions = serializers.SerializerMethodField()
+    joined_at = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CourierStaff
+        fields = [
+            'id',
+            'full_name',
+            'email',
+            'phone_number',
+            'role',
+            'is_active',
+            'permissions',
+            'joined_at',
+        ]
+
+    def get_permissions(self, obj):
+        return {
+            'can_manage_orders': obj.is_admin or obj.can_manage_orders,
+            'can_manage_shippings': obj.is_admin or obj.can_manage_shippings,
+            'can_manage_riders': obj.is_admin or obj.can_manage_riders,
+            'can_manage_invitations': obj.is_admin or obj.can_manage_invitations,
+            'can_manage_settings': obj.is_admin or obj.can_manage_settings,
+        }
+
+    def get_joined_at(self, obj):
+        return format_datetime(obj.created_at)
+
+
+class CourierStaffDetailSerializer(CourierStaffListSerializer):
+    accessible_modules = serializers.SerializerMethodField()
+    updated_at = serializers.SerializerMethodField()
+
+    class Meta(CourierStaffListSerializer.Meta):
+        fields = CourierStaffListSerializer.Meta.fields + [
+            'accessible_modules',
+            'updated_at',
+        ]
+
+    def get_accessible_modules(self, obj):
+        modules = ['Dashboard']
+
+        if obj.is_admin or obj.can_manage_orders:
+            modules.append('Orders')
+        if obj.is_admin or obj.can_manage_shippings:
+            modules.append('Shipments')
+        if obj.is_admin or obj.can_manage_riders:
+            modules.append('Riders')
+        if obj.is_admin or obj.can_manage_invitations:
+            modules.append('Invitations')
+        if obj.is_admin or obj.can_manage_settings:
+            modules.append('Settings')
+
+        return modules
+
+    def get_updated_at(self, obj):
+        return format_datetime(obj.updated_at)
+
+
+class CourierStaffRolePermissionUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourierStaff
+        fields = [
+            'role',
+            'is_active',
+            'can_manage_orders',
+            'can_manage_shippings',
+            'can_manage_riders',
+            'can_manage_invitations',
+            'can_manage_settings',
+        ]
+        extra_kwargs = {
+            'role': {'required': False},
+            'is_active': {'required': False},
+            'can_manage_orders': {'required': False},
+            'can_manage_shippings': {'required': False},
+            'can_manage_riders': {'required': False},
+            'can_manage_invitations': {'required': False},
+            'can_manage_settings': {'required': False},
+        }
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError('At least one field must be provided.')
+        return attrs
+
+    def update(self, instance, validated_data):
+        role_changed = 'role' in validated_data and validated_data['role'] != instance.role
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        # Changing role applies role defaults first; custom overrides are applied below.
+        instance.save()
+
+        # Admins must always retain full permissions.
+        if instance.is_admin:
+            instance.apply_role_defaults()
+            instance.save(
+                update_fields=[
+                    'can_manage_invitations',
+                    'can_manage_riders',
+                    'can_manage_orders',
+                    'can_manage_shippings',
+                    'can_manage_settings',
+                    'updated_at',
+                ]
+            )
+            return instance
+
+        # For operations staff, explicit permission payload overrides defaults.
+        permission_fields = [
+            'can_manage_orders',
+            'can_manage_shippings',
+            'can_manage_riders',
+            'can_manage_invitations',
+            'can_manage_settings',
+        ]
+        custom_permission_payload = any(field in validated_data for field in permission_fields)
+
+        if role_changed and custom_permission_payload:
+            for field in permission_fields:
+                if field in validated_data:
+                    setattr(instance, field, validated_data[field])
+            instance.save(update_fields=permission_fields + ['updated_at'])
+
+        return instance

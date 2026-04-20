@@ -1,6 +1,7 @@
 export type OrderRequestPackageType = "document" | "package";
 export type OrderRequestServiceType = "standard" | "express";
 export type OrderRequestPaymentMethod = "cod" | "esewa" | "sender_prepaid";
+export type OrderPaymentStatus = "pending" | "paid" | "failed" | "refunded";
 
 export interface OrderRequestCreatePayload {
   pickup_name: string;
@@ -43,11 +44,11 @@ export interface OrderRequestListItem {
   service_type_display: string;
   estimated_price: number | string;
   order_number: string | null;
-  payment_status: string | null;
+  payment_status: OrderPaymentStatus | null;
   payment_status_display: string | null;
-  payment_method: string | null;
+  payment_method: OrderRequestPaymentMethod | null;
   payment_method_display: string | null;
-  can_pay_with_esewa?: boolean;
+  can_pay_with_esewa: boolean;
   created_at: string;
   expires_at: string;
   responded_at: string | null;

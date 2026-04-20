@@ -147,7 +147,51 @@ class HasRiderManagementPermission(permissions.BasePermission):
         except Exception:
             return False
 
-    message = 'You do not have permission to manage invitations.'
+    message = 'You do not have permission to manage riders.'
+
+
+class IsRiderUser(permissions.BasePermission):
+    """
+    Permission for authenticated rider users only.
+    """
+
+    def has_permission(self, request, view):
+        return (
+            request.user and
+            request.user.is_authenticated and
+            request.user.user_type == User.UserType.RIDER and
+            hasattr(request.user, 'rider_profile')
+        )
+
+    message = 'Only rider accounts can perform this action.'
+
+
+class CanViewOrManageCourierSettings(permissions.BasePermission):
+    """
+    Any active courier staff can view settings.
+    Only admins or staff with can_manage_settings can modify settings.
+    """
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        try:
+            if not hasattr(request.user, 'courier_staff_profile'):
+                return False
+
+            staff = request.user.courier_staff_profile
+            if not staff.is_active:
+                return False
+
+            if request.method in permissions.SAFE_METHODS:
+                return True
+
+            return staff.is_admin or staff.can_manage_settings
+        except Exception:
+            return False
+
+    message = 'You do not have permission to manage courier settings.'
 
 class IsConsumer(permissions.BasePermission):
     """

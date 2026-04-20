@@ -5,7 +5,14 @@ export const API_ENDPOINTS = {
   ACCOUNTS: {
     PROVIDER: {
       REGISTER: '/accounts/provider/register/',
+      ME: '/accounts/provider/me/',
+      ME_LOGO: '/accounts/provider/me/logo/',
       CHECK_STATUS: '/accounts/provider/check-status/',
+    },
+    STAFF: {
+      LIST: '/accounts/staff/',
+      DETAIL: (id: number) => `/accounts/staff/${id}/`,
+      UPDATE_PERMISSIONS: (id: number) => `/accounts/staff/${id}/permissions/`,
     },
     AUTH: {
       COURIER_LOGIN: '/accounts/auth/login/courier/',
@@ -87,6 +94,7 @@ export const API_ENDPOINTS = {
   RIDERS: {
     LIST: '/riders/',
     DETAIL: (id: number) => `/riders/${id}/`,
+    UPDATE_STATUS: (id: number) => `/riders/${id}/status/`,
     ASSIGNMENTS: {
       ACTIVE: '/riders/assignments/active/',
       ASSIGNABLE_ORDERS: '/riders/assignments/orders/assignable/',

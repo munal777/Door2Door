@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
 import { riderService } from "@/services/riderService";
-import type {
-  ActiveRiderAssignment,
-  AssignableOnlineOrder,
-  AssignOrderToRiderData,
-  CourierRider,
-} from "@/types/rider";
+import { staffService } from "@/services/staffService";
+import type { CourierRider } from "@/types/rider";
+import type { CourierStaffSummary } from "@/types/staff";
 import {
   Card,
   CardContent,
@@ -16,14 +14,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -32,143 +22,67 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Bike,
-  CheckCircle2,
-  Loader2,
-  SendHorizontal,
-  UserRound,
-} from "lucide-react";
+import { Bike, Loader2, ShieldCheck, UserRound, Users } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
-export default function RiderManagementPage() {
+export default function UsersPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
+
   const [loading, setLoading] = useState(true);
-  const [assigning, setAssigning] = useState(false);
-
   const [riders, setRiders] = useState<CourierRider[]>([]);
-  const [activeAssignments, setActiveAssignments] = useState<
-    ActiveRiderAssignment[]
-  >([]);
-  const [assignableOrders, setAssignableOrders] = useState<
-    AssignableOnlineOrder[]
-  >([]);
+  const [staffMembers, setStaffMembers] = useState<CourierStaffSummary[]>([]);
 
-  const [selectedOrderNumber, setSelectedOrderNumber] = useState<string>("");
-  const [selectedRiderId, setSelectedRiderId] = useState<string>("");
-  const [notes, setNotes] = useState("");
+  const isAdmin = user?.role === "admin";
 
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-NP", {
-      style: "currency",
-      currency: "NPR",
-    }).format(amount);
+  const activeStaffCount = useMemo(
+    () => staffMembers.filter((staff) => staff.is_active).length,
+    [staffMembers],
+  );
 
-  const availableRiders = useMemo(
+  const activeRidersCount = useMemo(
     () =>
-      riders.filter(
-        (rider) =>
-          rider.operational_status === "active" &&
-          rider.availability_status === "available",
-      ),
+      riders.filter((rider) => rider.operational_status === "active").length,
     [riders],
   );
 
-  const selectedOrder = useMemo(
+  const availableRiderCount = useMemo(
     () =>
-      assignableOrders.find(
-        (order) => order.order_number === selectedOrderNumber,
-      ) || null,
-    [assignableOrders, selectedOrderNumber],
+      riders.filter((rider) => rider.availability_status === "available")
+        .length,
+    [riders],
   );
 
-  const loadData = async (silent = false) => {
-    if (!silent) {
-      setLoading(true);
-    }
+  const loadData = async () => {
+    setLoading(true);
 
     try {
-      const [riderList, assignmentList, onlineOrders] = await Promise.all([
+      const [riderList, staffList] = await Promise.all([
         riderService.getRiders(),
-        riderService.getActiveAssignments(),
-        riderService.getAssignableOnlineOrders(),
+        staffService.getStaffList(),
       ]);
       setRiders(riderList);
-      setActiveAssignments(assignmentList);
-      setAssignableOrders(onlineOrders);
+      setStaffMembers(staffList);
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Failed to load rider data",
+        title: "Failed to load management data",
         description:
           error instanceof Error
             ? error.message
-            : "Could not load riders and assignments",
+            : "Could not load staff and riders",
       });
     } finally {
-      if (!silent) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData(false);
+    loadData();
   }, []);
-
-  const handleAssignOrder = async () => {
-    if (!selectedOrderNumber.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Order required",
-        description: "Select an online order to assign.",
-      });
-      return;
-    }
-
-    if (!selectedRiderId) {
-      toast({
-        variant: "destructive",
-        title: "Rider required",
-        description: "Select a rider before assigning.",
-      });
-      return;
-    }
-
-    setAssigning(true);
-    try {
-      const payload: AssignOrderToRiderData = {
-        rider_id: Number(selectedRiderId),
-        notes: notes.trim() || undefined,
-      };
-
-      const result = await riderService.assignOnlineOrderToRider(
-        selectedOrderNumber.trim(),
-        payload,
-      );
-
-      toast({
-        title: "Order assigned",
-        description: `${result.order_number} assigned to ${result.rider_name}.`,
-      });
-
-      setSelectedOrderNumber("");
-      setSelectedRiderId("");
-      setNotes("");
-      await loadData(true);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Assignment failed",
-        description:
-          error instanceof Error ? error.message : "Unable to assign order",
-      });
-    } finally {
-      setAssigning(false);
-    }
-  };
 
   const getAvailabilityBadge = (status: string) => {
     if (status === "available") {
@@ -193,14 +107,30 @@ export default function RiderManagementPage() {
     <div className="p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">Rider Management</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">Staff & Riders</h1>
           <p className="text-muted-foreground mt-1 text-sm sm:text-base">
-            Assign confirmed online orders and monitor active rider deliveries.
+            Unified management directory for courier operations teams and
+            riders.
           </p>
         </div>
+        <Button onClick={() => navigate("/courier/management/rider-orders")}>
+          Rider Orders
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <Card>
+          <CardHeader className="pb-2 px-4 pt-4">
+            <CardDescription>Total Staff</CardDescription>
+            <CardTitle className="text-2xl">{staffMembers.length}</CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2 px-4 pt-4">
+            <CardDescription>Active Staff</CardDescription>
+            <CardTitle className="text-2xl">{activeStaffCount}</CardTitle>
+          </CardHeader>
+        </Card>
         <Card>
           <CardHeader className="pb-2 px-4 pt-4">
             <CardDescription>Total Riders</CardDescription>
@@ -209,278 +139,215 @@ export default function RiderManagementPage() {
         </Card>
         <Card>
           <CardHeader className="pb-2 px-4 pt-4">
-            <CardDescription>Active Riders</CardDescription>
-            <CardTitle className="text-2xl">
-              {riders.filter((r) => r.operational_status === "active").length}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2 px-4 pt-4">
             <CardDescription>Available Riders</CardDescription>
-            <CardTitle className="text-2xl">{availableRiders.length}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2 px-4 pt-4">
-            <CardDescription>Online Orders Ready</CardDescription>
-            <CardTitle className="text-2xl">
-              {assignableOrders.length}
-            </CardTitle>
+            <CardTitle className="text-2xl">{availableRiderCount}</CardTitle>
           </CardHeader>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6">
-        <Card className="xl:col-span-1">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <SendHorizontal className="h-5 w-5" />
-              Assign Order
-            </CardTitle>
-            <CardDescription>
-              Select an online order with shipment details, then assign the best
-              rider.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Select Online Order</Label>
-              <Select
-                value={selectedOrderNumber}
-                onValueChange={setSelectedOrderNumber}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose online order" />
-                </SelectTrigger>
-                <SelectContent>
-                  {assignableOrders.map((order) => (
-                    <SelectItem
-                      key={order.order_number}
-                      value={order.order_number}
-                    >
-                      {order.order_number} • {order.sender_city} →{" "}
-                      {order.receiver_city}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      <Tabs defaultValue="staff" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="staff" className="gap-2">
+            <Users className="h-4 w-4" />
+            Staff Members
+          </TabsTrigger>
+          <TabsTrigger value="riders" className="gap-2">
+            <Bike className="h-4 w-4" />
+            Riders
+          </TabsTrigger>
+        </TabsList>
 
-            {selectedOrder && (
-              <div className="rounded-md border bg-muted/30 p-3 space-y-2 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium">
-                    {selectedOrder.order_number}
-                  </span>
-                  <Badge variant="outline">
-                    {selectedOrder.status_display}
-                  </Badge>
+        <TabsContent value="staff">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <ShieldCheck className="h-5 w-5" />
+                Operations Team
+              </CardTitle>
+              <CardDescription>
+                Staff roles, access levels, and permission visibility across
+                modules.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="py-10 flex items-center justify-center text-muted-foreground gap-2">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Loading staff...
                 </div>
-                <p className="text-muted-foreground">
-                  {selectedOrder.sender_city}, {selectedOrder.sender_state} →{" "}
-                  {selectedOrder.receiver_city}, {selectedOrder.receiver_state}
-                </p>
-                <p className="text-muted-foreground">
-                  {selectedOrder.package_type_display} • {selectedOrder.weight}{" "}
-                  kg • {selectedOrder.service_type_display}
-                </p>
-                <p className="text-muted-foreground">
-                  Est. Price: {formatCurrency(selectedOrder.total_price)}
-                </p>
-                {selectedOrder.active_rider_name && (
-                  <p className="text-amber-700">
-                    Currently assigned to: {selectedOrder.active_rider_name}
-                  </p>
-                )}
-                {selectedOrder.package_description && (
-                  <p className="text-muted-foreground">
-                    Note: {selectedOrder.package_description}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label>Select Rider</Label>
-              <Select
-                value={selectedRiderId}
-                onValueChange={setSelectedRiderId}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose rider" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableRiders.map((rider) => (
-                    <SelectItem key={rider.id} value={String(rider.id)}>
-                      {rider.full_name} • {rider.vehicle_type}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="assignment-notes">Notes (optional)</Label>
-              <Textarea
-                id="assignment-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Pickup priority, handling notes, etc."
-                rows={3}
-              />
-            </div>
-
-            <Button
-              className="w-full"
-              onClick={handleAssignOrder}
-              disabled={assigning || loading}
-            >
-              {assigning ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : staffMembers.length === 0 ? (
+                <div className="py-10 text-center text-muted-foreground">
+                  No staff members found.
+                </div>
               ) : (
-                <CheckCircle2 className="h-4 w-4 mr-2" />
-              )}
-              Assign Order
-            </Button>
-
-            {assignableOrders.length === 0 && !loading && (
-              <p className="text-xs text-muted-foreground">
-                No eligible online orders are currently available for rider
-                assignment.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="xl:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Bike className="h-5 w-5" />
-              Rider Pool
-            </CardTitle>
-            <CardDescription>
-              Current riders with operational and availability status.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className="py-10 flex items-center justify-center text-muted-foreground gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Loading riders...
-              </div>
-            ) : riders.length === 0 ? (
-              <div className="py-10 text-center text-muted-foreground">
-                No riders available.
-              </div>
-            ) : (
-              <div className="rounded-md border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Rider</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead>Vehicle</TableHead>
-                      <TableHead>Operational</TableHead>
-                      <TableHead>Availability</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {riders.map((rider) => (
-                      <TableRow key={rider.id}>
-                        <TableCell className="font-medium">
-                          <div className="flex items-center gap-2">
-                            <UserRound className="h-4 w-4 text-muted-foreground" />
-                            {rider.full_name}
-                          </div>
-                        </TableCell>
-                        <TableCell>{rider.phone_number}</TableCell>
-                        <TableCell>
-                          {rider.vehicle_type} • {rider.vehicle_number}
-                        </TableCell>
-                        <TableCell>
-                          {getOperationalBadge(rider.operational_status)}
-                        </TableCell>
-                        <TableCell>
-                          {getAvailabilityBadge(rider.availability_status)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                              navigate(`/courier/riders/${rider.id}`)
-                            }
-                          >
-                            View
-                          </Button>
-                        </TableCell>
+                <div className="rounded-md border overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Staff</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Key Access</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                    </TableHeader>
+                    <TableBody>
+                      {staffMembers.map((staff) => (
+                        <TableRow key={staff.id}>
+                          <TableCell>
+                            <div className="font-medium">{staff.full_name}</div>
+                            <p className="text-xs text-muted-foreground">
+                              {staff.email}
+                            </p>
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                staff.role === "admin" ? "default" : "secondary"
+                              }
+                            >
+                              {staff.role}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {staff.is_active ? (
+                              <Badge className="bg-emerald-100 text-emerald-700">
+                                Active
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline">Inactive</Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {staff.permissions.can_manage_orders && (
+                                <Badge variant="outline">Orders</Badge>
+                              )}
+                              {staff.permissions.can_manage_shippings && (
+                                <Badge variant="outline">Shipments</Badge>
+                              )}
+                              {staff.permissions.can_manage_riders && (
+                                <Badge variant="outline">Riders</Badge>
+                              )}
+                              {staff.permissions.can_manage_invitations && (
+                                <Badge variant="outline">Invitations</Badge>
+                              )}
+                              {staff.permissions.can_manage_settings && (
+                                <Badge variant="outline">Settings</Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                navigate(
+                                  `/courier/management/staff/${staff.id}`,
+                                )
+                              }
+                            >
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="riders">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Bike className="h-5 w-5" />
+                Rider Pool
+              </CardTitle>
+              <CardDescription>
+                Rider availability and operational coverage across your fleet.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="py-10 flex items-center justify-center text-muted-foreground gap-2">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Loading riders...
+                </div>
+              ) : riders.length === 0 ? (
+                <div className="py-10 text-center text-muted-foreground">
+                  No riders available.
+                </div>
+              ) : (
+                <div className="rounded-md border overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Rider</TableHead>
+                        <TableHead>Phone</TableHead>
+                        <TableHead>Vehicle</TableHead>
+                        <TableHead>Operational</TableHead>
+                        <TableHead>Availability</TableHead>
+                        <TableHead className="text-right">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {riders.map((rider) => (
+                        <TableRow key={rider.id}>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              <UserRound className="h-4 w-4 text-muted-foreground" />
+                              {rider.full_name}
+                            </div>
+                          </TableCell>
+                          <TableCell>{rider.phone_number}</TableCell>
+                          <TableCell>
+                            {rider.vehicle_type} • {rider.vehicle_number}
+                          </TableCell>
+                          <TableCell>
+                            {getOperationalBadge(rider.operational_status)}
+                          </TableCell>
+                          <TableCell>
+                            {getAvailabilityBadge(rider.availability_status)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                navigate(
+                                  `/courier/management/riders/${rider.id}`,
+                                )
+                              }
+                            >
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Active Assignments</CardTitle>
+          <CardTitle className="text-lg">Management Summary</CardTitle>
           <CardDescription>
-            Orders currently assigned and in-progress with riders.
+            {isAdmin
+              ? "You can open any staff profile to update role and permissions dynamically."
+              : "Role and permission updates are available to courier admins."}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          {loading ? (
-            <div className="py-10 flex items-center justify-center text-muted-foreground gap-2">
-              <Loader2 className="h-5 w-5 animate-spin" />
-              Loading assignments...
-            </div>
-          ) : activeAssignments.length === 0 ? (
-            <div className="py-10 text-center text-muted-foreground">
-              No active assignments yet.
-            </div>
-          ) : (
-            <div className="rounded-md border overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Order</TableHead>
-                    <TableHead>Rider</TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Assigned At</TableHead>
-                    <TableHead>Notes</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {activeAssignments.map((assignment) => (
-                    <TableRow key={assignment.id}>
-                      <TableCell className="font-medium">
-                        {assignment.order_number}
-                      </TableCell>
-                      <TableCell>{assignment.rider_name}</TableCell>
-                      <TableCell>{assignment.rider_phone}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">
-                          {assignment.order_status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {new Date(assignment.assigned_at).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="max-w-64 truncate">
-                        {assignment.notes || "-"}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+        <CardContent className="text-sm text-muted-foreground">
+          Active riders: {activeRidersCount} • Active staff: {activeStaffCount}
         </CardContent>
       </Card>
     </div>

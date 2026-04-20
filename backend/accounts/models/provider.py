@@ -134,6 +134,23 @@ class CourierStaff(models.Model):
         ADMIN = "admin", _("Admin")
         OPERATIONS = "operations", _("Operations Staff")
 
+    ROLE_DEFAULT_PERMISSIONS = {
+        StaffRole.ADMIN: {
+            'can_manage_invitations': True,
+            'can_manage_riders': True,
+            'can_manage_orders': True,
+            'can_manage_shippings': True,
+            'can_manage_settings': True,
+        },
+        StaffRole.OPERATIONS: {
+            'can_manage_invitations': False,
+            'can_manage_riders': False,
+            'can_manage_orders': True,
+            'can_manage_shippings': True,
+            'can_manage_settings': False,
+        },
+    }
+
     # Core Relationships
     user = models.OneToOneField(
         User,
@@ -223,3 +240,24 @@ class CourierStaff(models.Model):
         }
         
         return permission_map.get(permission, False)
+
+    def apply_role_defaults(self):
+        """Set default permissions based on the current role."""
+        defaults = self.ROLE_DEFAULT_PERMISSIONS.get(self.role, {})
+        for field_name, value in defaults.items():
+            setattr(self, field_name, value)
+
+    def save(self, *args, **kwargs):
+        role_changed = False
+        if self.pk:
+            previous_role = (
+                CourierStaff.objects.filter(pk=self.pk)
+                .values_list('role', flat=True)
+                .first()
+            )
+            role_changed = previous_role is not None and previous_role != self.role
+
+        if not self.pk or role_changed:
+            self.apply_role_defaults()
+
+        super().save(*args, **kwargs)

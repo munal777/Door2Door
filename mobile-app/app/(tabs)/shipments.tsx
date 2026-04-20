@@ -28,7 +28,16 @@ import { Toast } from "@/components/ui/Toast";
 import { useToast } from "@/hooks/useToast";
 import { orderRequestService } from "@/services/order-request.service";
 import { dateTimeService } from "@/services/date-time.service";
-import { OrderRequestListItem } from "@/types/order-request";
+import {
+  OrderPaymentStatus,
+  OrderRequestListItem,
+} from "@/types/order-request";
+
+const PAYABLE_ESEWA_STATUSES: readonly OrderPaymentStatus[] = [
+  "pending",
+  "failed",
+  "refunded",
+];
 
 const formatPrice = (value: number | string) => {
   const numeric = typeof value === "number" ? value : Number(value);
@@ -187,10 +196,13 @@ export default function ShipmentsScreen() {
           filteredRequests.map((request) => {
             const hasOrder = Boolean(request.order_number);
             const isEsewaPayment = request.payment_method === "esewa";
+            const fallbackCanPayOnline =
+              isEsewaPayment &&
+              request.payment_status !== null &&
+              PAYABLE_ESEWA_STATUSES.includes(request.payment_status);
             const canPayOnline =
-              hasOrder &&
-              (request.can_pay_with_esewa ??
-                (isEsewaPayment && request.payment_status !== "paid"));
+              hasOrder && (request.can_pay_with_esewa ?? fallbackCanPayOnline);
+            const isRetryPayment = request.payment_status === "failed";
 
             return (
               <View key={String(request.id)} style={styles.card}>
@@ -272,7 +284,11 @@ export default function ShipmentsScreen() {
                         onPress={() => handlePayNow(request)}
                         activeOpacity={0.85}
                       >
-                        <Text style={styles.payButtonText}>Pay with eSewa</Text>
+                        <Text style={styles.payButtonText}>
+                          {isRetryPayment
+                            ? "Retry eSewa Payment"
+                            : "Pay with eSewa"}
+                        </Text>
                       </TouchableOpacity>
                     ) : null}
                   </View>

@@ -43,7 +43,7 @@ export default function CourierDashboard() {
       title: "Users & Riders",
       description: "Manage staff users and rider assignments.",
       icon: <Users className="h-5 w-5 text-primary" />,
-      path: "/courier/users",
+      path: "/courier/management/staff-riders",
     },
     {
       title: "Invitations",

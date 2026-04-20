@@ -12,7 +12,15 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import {
   ArrowLeft,
   Bike,
@@ -27,14 +35,22 @@ export default function CourierRiderDetailPage() {
   const navigate = useNavigate();
   const { riderId } = useParams();
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
+  const [savingStatus, setSavingStatus] = useState(false);
   const [rider, setRider] = useState<RiderDetail | null>(null);
+  const [operationalStatus, setOperationalStatus] = useState<string>("active");
+  const [availabilityStatus, setAvailabilityStatus] =
+    useState<string>("available");
+
+  const canManageRiders =
+    user?.role === "admin" || Boolean(user?.permissions?.can_manage_riders);
 
   useEffect(() => {
     const loadRiderDetail = async () => {
       if (!riderId) {
-        navigate("/courier/riders");
+        navigate("/courier/management/staff-riders");
         return;
       }
 
@@ -42,6 +58,8 @@ export default function CourierRiderDetailPage() {
         setLoading(true);
         const detail = await riderService.getRiderDetail(Number(riderId));
         setRider(detail);
+        setOperationalStatus(detail.operational_status);
+        setAvailabilityStatus(detail.availability_status);
       } catch (error) {
         toast({
           variant: "destructive",
@@ -49,7 +67,7 @@ export default function CourierRiderDetailPage() {
           description:
             error instanceof Error ? error.message : "Unable to fetch rider",
         });
-        navigate("/courier/riders");
+        navigate("/courier/management/staff-riders");
       } finally {
         setLoading(false);
       }
@@ -57,6 +75,41 @@ export default function CourierRiderDetailPage() {
 
     loadRiderDetail();
   }, [riderId, navigate, toast]);
+
+  const handleUpdateStatus = async () => {
+    if (!rider || !canManageRiders) {
+      return;
+    }
+
+    setSavingStatus(true);
+    try {
+      const updated = await riderService.updateRiderStatus(rider.id, {
+        operational_status: operationalStatus,
+        availability_status: availabilityStatus,
+      });
+
+      setRider(updated);
+      setOperationalStatus(updated.operational_status);
+      setAvailabilityStatus(updated.availability_status);
+
+      toast({
+        title: "Rider status updated",
+        description: `${updated.full_name} status is now ${updated.operational_status} / ${updated.availability_status}.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Unable to update rider status",
+        description:
+          error instanceof Error ? error.message : "Please try again later.",
+      });
+    } finally {
+      setSavingStatus(false);
+    }
+  };
+
+  const formatOrderStatus = (status: string) =>
+    status.replace(/_/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
 
   const getAvailabilityBadge = (status: string) => {
     if (status === "available") {
@@ -96,7 +149,7 @@ export default function CourierRiderDetailPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/courier/riders")}
+            onClick={() => navigate("/courier/management/staff-riders")}
           >
             <ArrowLeft className="h-4 w-4 mr-1" />
             Back
@@ -204,6 +257,117 @@ export default function CourierRiderDetailPage() {
             <p className="text-sm text-muted-foreground">
               Location data not available.
             </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Rider Status Controls</CardTitle>
+          <CardDescription>
+            Update operational and live availability status for assignment
+            workflows.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div className="space-y-2">
+            <Label>Operational Status</Label>
+            <Select
+              value={operationalStatus}
+              onValueChange={setOperationalStatus}
+              disabled={!canManageRiders}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select operational status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="under_review">Under Review</SelectItem>
+                <SelectItem value="pending_documents">
+                  Pending Documents
+                </SelectItem>
+                <SelectItem value="suspended">Suspended</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Availability</Label>
+            <Select
+              value={availabilityStatus}
+              onValueChange={setAvailabilityStatus}
+              disabled={!canManageRiders}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select availability" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="available">Available</SelectItem>
+                <SelectItem value="busy">Busy</SelectItem>
+                <SelectItem value="offline">Offline</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button
+            onClick={handleUpdateStatus}
+            disabled={!canManageRiders || savingStatus}
+          >
+            {savingStatus ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : null}
+            Save Status
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Assigned Orders</CardTitle>
+          <CardDescription>
+            Active assignments currently allocated to this rider.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {rider.assigned_orders.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No active assignments.
+            </p>
+          ) : (
+            <div className="rounded-md border overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/30 text-left">
+                    <th className="px-3 py-2 font-medium">Order</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Assigned At</th>
+                    <th className="px-3 py-2 font-medium">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rider.assigned_orders.map((assignment) => (
+                    <tr
+                      key={assignment.assignment_id}
+                      className="border-b last:border-b-0"
+                    >
+                      <td className="px-3 py-2 font-medium">
+                        {assignment.order_number}
+                      </td>
+                      <td className="px-3 py-2">
+                        <Badge variant="outline">
+                          {formatOrderStatus(assignment.order_status)}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2">
+                        {new Date(assignment.assigned_at).toLocaleString()}
+                      </td>
+                      <td className="px-3 py-2">{assignment.notes || "-"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

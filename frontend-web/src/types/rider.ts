@@ -9,6 +9,14 @@ export interface CourierRider {
   availability_status: string;
 }
 
+export interface RiderAssignedOrderSummary {
+  assignment_id: number;
+  order_number: string;
+  order_status: string;
+  assigned_at: string;
+  notes: string;
+}
+
 export interface RiderDetail extends CourierRider {
   company_name: string;
   vehicle_model?: string;
@@ -16,6 +24,7 @@ export interface RiderDetail extends CourierRider {
   current_latitude?: string;
   current_longitude?: string;
   last_location_update?: string;
+  assigned_orders: RiderAssignedOrderSummary[];
 }
 
 export interface ActiveRiderAssignment {
@@ -61,4 +70,9 @@ export interface AssignableOnlineOrder {
 export interface AssignOrderToRiderData {
   rider_id: number;
   notes?: string;
+}
+
+export interface UpdateRiderStatusData {
+  operational_status?: string;
+  availability_status?: string;
 }

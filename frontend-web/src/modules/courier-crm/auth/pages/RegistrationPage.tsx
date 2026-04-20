@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,9 +27,11 @@ import {
   CheckCircle,
   AlertCircle,
   Loader2,
+  CheckCircle2,
+  Building,
 } from "lucide-react";
-import Navbar from "@/components/shared/Navbar";
-import Footer from "@/components/shared/Footer";
+import BrandLogo from "@/components/shared/BrandLogo";
+import bgImage from "@/assets/bg.jpg";
 import { courierService } from "@/services/courierService";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -57,6 +60,7 @@ interface FormData {
 }
 
 export default function CourierRegistration() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState<FormData>({
     name: "",
     company_email: "",
@@ -319,390 +323,447 @@ export default function CourierRegistration() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100">
-      <Navbar />
-
-      {/* Main Content */}
-      <div className="container mx-auto px-6 py-12 pt-28 max-w-4xl">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary mb-6">
-            <Building2 className="w-4 h-4" />
-            <span className="text-sm font-medium">Courier Registration</span>
-          </div>
-          <h1 className="text-4xl font-bold mb-4">
-            Register Your Courier Company
-          </h1>
-          <p className="text-lg text-muted-foreground">
-            Join Nepal's fastest-growing courier network. Complete the form
-            below to get started.
-          </p>
-        </div>
-
-        {/* Success Alert */}
-        {submitSuccess && (
-          <Alert className="mb-6 border-green-200 bg-green-50">
-            <CheckCircle className="h-4 w-4 text-green-600" />
-            <AlertTitle className="text-green-800">
-              Registration Submitted Successfully!
-            </AlertTitle>
-            <AlertDescription className="text-green-700">
-              Your courier provider registration has been submitted
-              successfully. Your application is under review. You will receive
-              an email with login credentials once approved.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Error Alert */}
-        {submitError && (
-          <Alert className="mb-6 border-red-200 bg-red-50">
-            <AlertCircle className="h-4 w-4 text-red-600" />
-            <AlertTitle className="text-red-800">
-              Registration Failed
-            </AlertTitle>
-            <AlertDescription className="text-red-700">
-              {submitError}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Company Information */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-primary" />
-                <CardTitle>Company Information</CardTitle>
-              </div>
-              <CardDescription>
-                Enter your company's basic details
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">
-                    Company Name <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="name"
-                    placeholder="Enter company name"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange("name", e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="company_email">
-                    Company Email <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="company_email"
-                    type="email"
-                    placeholder="company@example.com"
-                    value={formData.company_email}
-                    onChange={(e) =>
-                      handleInputChange("company_email", e.target.value)
-                    }
-                    required
-                  />
-                </div>
-              </div>
+    <div className="min-h-screen bg-slate-100">
+      <div className="grid min-h-screen lg:grid-cols-2">
+        <section className="max-h-screen overflow-y-auto px-6 py-10 md:px-10 lg:order-2 lg:px-16 lg:border-l lg:border-slate-200/70">
+          <div className="mx-auto w-full max-w-4xl space-y-8">
+            <div className="space-y-6">
+              <BrandLogo className="h-14 w-auto" alt="Door2Door" />
               <div className="space-y-2">
-                <Label htmlFor="company_phone">
-                  Phone Number <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="company_phone"
-                  type="tel"
-                  placeholder="+977-XXXXXXXXXX"
-                  value={formData.company_phone}
-                  onChange={(e) =>
-                    handleInputChange("company_phone", e.target.value)
-                  }
-                  required
-                />
+                <h1 className="text-3xl font-bold text-slate-900">
+                  Courier Staff Registration
+                </h1>
+                <p className="text-sm text-slate-600">
+                  Register your courier company and upload required documents.
+                  Your team login credentials will be issued after verification.
+                </p>
               </div>
-            </CardContent>
-          </Card>
+              <div className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-medium text-amber-700">
+                <Building2 className="h-4 w-4" />
+                New courier onboarding
+              </div>
+            </div>
 
-          {/* Address Details */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-primary" />
-                <CardTitle>Address Details</CardTitle>
-              </div>
-              <CardDescription>
-                Enter your company's registered address
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="address_line">
-                  Address Line <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="address_line"
-                  placeholder="Street address, building, floor"
-                  value={formData.address_line}
-                  onChange={(e) =>
-                    handleInputChange("address_line", e.target.value)
-                  }
-                  required
-                />
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="city">
-                    City <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="city"
-                    placeholder="Enter city"
-                    value={formData.city}
-                    onChange={(e) => handleInputChange("city", e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="state">
-                    State/Province <span className="text-destructive">*</span>
-                  </Label>
-                  <Select
-                    value={formData.state}
-                    onValueChange={(value) => handleInputChange("state", value)}
-                  >
-                    <SelectTrigger id="state">
-                      <SelectValue placeholder="Select province" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Koshi">Koshi Province</SelectItem>
-                      <SelectItem value="Madhesh">Madhesh Province</SelectItem>
-                      <SelectItem value="Bagmati">Bagmati Province</SelectItem>
-                      <SelectItem value="Gandaki">Gandaki Province</SelectItem>
-                      <SelectItem value="Lumbini">Lumbini Province</SelectItem>
-                      <SelectItem value="Karnali">Karnali Province</SelectItem>
-                      <SelectItem value="Sudurpashchim">
-                        Sudurpashchim Province
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="postal_code">
-                    Postal Code <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="postal_code"
-                    placeholder="Enter postal code"
-                    value={formData.postal_code}
-                    onChange={(e) =>
-                      handleInputChange("postal_code", e.target.value)
-                    }
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="country">
-                    Country <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    id="country"
-                    value={formData.country}
-                    disabled
-                    className="bg-muted"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+            {submitSuccess && (
+              <Alert className="border-green-200 bg-green-50">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertTitle className="text-green-800">
+                  Registration Submitted Successfully!
+                </AlertTitle>
+                <AlertDescription className="text-green-700">
+                  Your courier provider registration has been submitted
+                  successfully. Your application is under review. You will
+                  receive an email with login credentials once approved.
+                </AlertDescription>
+              </Alert>
+            )}
 
-          {/* Document Upload */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-primary" />
-                <CardTitle>Document Upload</CardTitle>
-              </div>
-              <CardDescription>
-                Upload your company registration documents and PAN/VAT
-                certificate (both required)
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {documents.map((doc, index) => (
-                <div
-                  key={doc.id}
-                  className="space-y-4 p-4 rounded-lg border bg-card relative"
-                >
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-medium">
-                      {doc.id === "1"
-                        ? "PAN/VAT Certificate"
-                        : doc.id === "2"
-                          ? "Company Registration"
-                          : `Additional Document ${index - 1}`}
-                      {(doc.id === "1" || doc.id === "2") && (
-                        <span className="text-destructive ml-1">*</span>
-                      )}
-                    </h3>
-                    {doc.id !== "1" && doc.id !== "2" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeDocument(doc.id)}
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+            {submitError && (
+              <Alert className="border-red-200 bg-red-50">
+                <AlertCircle className="h-4 w-4 text-red-600" />
+                <AlertTitle className="text-red-800">
+                  Registration Failed
+                </AlertTitle>
+                <AlertDescription className="text-red-700">
+                  {submitError}
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6 pb-8">
+              <Card className="border-slate-200 shadow-sm">
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-5 h-5 text-primary" />
+                    <CardTitle>Company Information</CardTitle>
+                  </div>
+                  <CardDescription>
+                    Enter your company&apos;s basic details
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">
+                        Company Name <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="name"
+                        placeholder="Enter company name"
+                        value={formData.name}
+                        onChange={(e) =>
+                          handleInputChange("name", e.target.value)
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="company_email">
+                        Company Email{" "}
+                        <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="company_email"
+                        type="email"
+                        placeholder="company@example.com"
+                        value={formData.company_email}
+                        onChange={(e) =>
+                          handleInputChange("company_email", e.target.value)
+                        }
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company_phone">
+                      Phone Number <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="company_phone"
+                      type="tel"
+                      placeholder="+977-XXXXXXXXXX"
+                      value={formData.company_phone}
+                      onChange={(e) =>
+                        handleInputChange("company_phone", e.target.value)
+                      }
+                      required
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 shadow-sm">
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-primary" />
+                    <CardTitle>Address Details</CardTitle>
+                  </div>
+                  <CardDescription>
+                    Enter your company&apos;s registered address
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="address_line">
+                      Address Line <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="address_line"
+                      placeholder="Street address, building, floor"
+                      value={formData.address_line}
+                      onChange={(e) =>
+                        handleInputChange("address_line", e.target.value)
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="city">
+                        City <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="city"
+                        placeholder="Enter city"
+                        value={formData.city}
+                        onChange={(e) =>
+                          handleInputChange("city", e.target.value)
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="state">
+                        State/Province{" "}
+                        <span className="text-destructive">*</span>
+                      </Label>
+                      <Select
+                        value={formData.state}
+                        onValueChange={(value) =>
+                          handleInputChange("state", value)
+                        }
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    )}
+                        <SelectTrigger id="state">
+                          <SelectValue placeholder="Select province" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Koshi">Koshi Province</SelectItem>
+                          <SelectItem value="Madhesh">
+                            Madhesh Province
+                          </SelectItem>
+                          <SelectItem value="Bagmati">
+                            Bagmati Province
+                          </SelectItem>
+                          <SelectItem value="Gandaki">
+                            Gandaki Province
+                          </SelectItem>
+                          <SelectItem value="Lumbini">
+                            Lumbini Province
+                          </SelectItem>
+                          <SelectItem value="Karnali">
+                            Karnali Province
+                          </SelectItem>
+                          <SelectItem value="Sudurpashchim">
+                            Sudurpashchim Province
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                  <div className="space-y-4">
-                    {doc.id === "1" || doc.id === "2" ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor={`docNumber-${doc.id}`}>
-                            Document Number{" "}
-                            <span className="text-destructive">*</span>
-                          </Label>
-                          <Input
-                            id={`docNumber-${doc.id}`}
-                            placeholder="Enter document number"
-                            value={doc.document_number}
-                            onChange={(e) =>
-                              handleDocumentNumberChange(doc.id, e.target.value)
-                            }
-                            required
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor={`docUpload-${doc.id}`}>
-                            Upload Document{" "}
-                            <span className="text-destructive">*</span>
-                          </Label>
-                          <div className="relative">
-                            <Input
-                              key={`file-${doc.id}`}
-                              id={`docUpload-${doc.id}`}
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png"
-                              onChange={(e) =>
-                                handleFileChange(
-                                  doc.id,
-                                  e.target.files?.[0] || null,
-                                )
-                              }
-                              className="hidden"
-                            />
-                            <label
-                              htmlFor={`docUpload-${doc.id}`}
-                              className="flex items-center justify-center gap-2 h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-sm cursor-pointer hover:bg-accent transition-colors"
-                            >
-                              {doc.fileName ? (
-                                <>
-                                  <FileText className="w-4 h-4 text-primary" />
-                                  <span className="truncate text-primary">
-                                    {doc.fileName}
-                                  </span>
-                                </>
-                              ) : (
-                                <>
-                                  <Upload className="w-4 h-4 text-muted-foreground" />
-                                  <span className="text-muted-foreground">
-                                    Choose file (PDF, JPG, PNG - Max 5MB)
-                                  </span>
-                                </>
-                              )}
-                            </label>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Label htmlFor={`docUpload-${doc.id}`}>
-                          Upload Document
-                        </Label>
-                        <div className="relative">
-                          <Input
-                            key={`file-${doc.id}`}
-                            id={`docUpload-${doc.id}`}
-                            type="file"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            onChange={(e) =>
-                              handleFileChange(
-                                doc.id,
-                                e.target.files?.[0] || null,
-                              )
-                            }
-                            className="hidden"
-                          />
-                          <label
-                            htmlFor={`docUpload-${doc.id}`}
-                            className="flex items-center justify-center gap-2 h-11 w-full rounded-lg border border-input bg-background px-4 py-2 text-sm cursor-pointer hover:bg-accent transition-colors"
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="postal_code">
+                        Postal Code <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="postal_code"
+                        placeholder="Enter postal code"
+                        value={formData.postal_code}
+                        onChange={(e) =>
+                          handleInputChange("postal_code", e.target.value)
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="country">
+                        Country <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        id="country"
+                        value={formData.country}
+                        disabled
+                        className="bg-muted"
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-slate-200 shadow-sm">
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-primary" />
+                    <CardTitle>Document Upload</CardTitle>
+                  </div>
+                  <CardDescription>
+                    Upload your company registration documents and PAN/VAT
+                    certificate (both required)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {documents.map((doc, index) => (
+                    <div
+                      key={doc.id}
+                      className="space-y-4 rounded-lg border border-slate-200 bg-card p-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-medium">
+                          {doc.id === "1"
+                            ? "PAN/VAT Certificate"
+                            : doc.id === "2"
+                              ? "Company Registration"
+                              : `Additional Document ${index - 1}`}
+                          {(doc.id === "1" || doc.id === "2") && (
+                            <span className="ml-1 text-destructive">*</span>
+                          )}
+                        </h3>
+                        {doc.id !== "1" && doc.id !== "2" && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeDocument(doc.id)}
+                            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           >
-                            {doc.fileName ? (
-                              <>
-                                <FileText className="w-4 h-4 text-primary" />
-                                <span className="truncate text-primary">
-                                  {doc.fileName}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="w-4 h-4 text-muted-foreground" />
-                                <span className="text-muted-foreground">
-                                  Choose file (PDF, JPG, PNG - Max 5MB)
-                                </span>
-                              </>
-                            )}
-                          </label>
-                        </div>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                      <div className="space-y-4">
+                        {doc.id === "1" || doc.id === "2" ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label htmlFor={`docNumber-${doc.id}`}>
+                                Document Number{" "}
+                                <span className="text-destructive">*</span>
+                              </Label>
+                              <Input
+                                id={`docNumber-${doc.id}`}
+                                placeholder="Enter document number"
+                                value={doc.document_number}
+                                onChange={(e) =>
+                                  handleDocumentNumberChange(
+                                    doc.id,
+                                    e.target.value,
+                                  )
+                                }
+                                required
+                              />
+                            </div>
+                            <div className="space-y-2">
+                              <Label htmlFor={`docUpload-${doc.id}`}>
+                                Upload Document{" "}
+                                <span className="text-destructive">*</span>
+                              </Label>
+                              <div className="relative">
+                                <Input
+                                  key={`file-${doc.id}`}
+                                  id={`docUpload-${doc.id}`}
+                                  type="file"
+                                  accept=".pdf,.jpg,.jpeg,.png"
+                                  onChange={(e) =>
+                                    handleFileChange(
+                                      doc.id,
+                                      e.target.files?.[0] || null,
+                                    )
+                                  }
+                                  className="hidden"
+                                />
+                                <label
+                                  htmlFor={`docUpload-${doc.id}`}
+                                  className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background px-4 py-2 text-sm transition-colors hover:bg-accent"
+                                >
+                                  {doc.fileName ? (
+                                    <>
+                                      <FileText className="w-4 h-4 text-primary" />
+                                      <span className="truncate text-primary">
+                                        {doc.fileName}
+                                      </span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Upload className="w-4 h-4 text-muted-foreground" />
+                                      <span className="text-muted-foreground">
+                                        Choose file (PDF, JPG, PNG - Max 5MB)
+                                      </span>
+                                    </>
+                                  )}
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <Label htmlFor={`docUpload-${doc.id}`}>
+                              Upload Document
+                            </Label>
+                            <div className="relative">
+                              <Input
+                                key={`file-${doc.id}`}
+                                id={`docUpload-${doc.id}`}
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png"
+                                onChange={(e) =>
+                                  handleFileChange(
+                                    doc.id,
+                                    e.target.files?.[0] || null,
+                                  )
+                                }
+                                className="hidden"
+                              />
+                              <label
+                                htmlFor={`docUpload-${doc.id}`}
+                                className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background px-4 py-2 text-sm transition-colors hover:bg-accent"
+                              >
+                                {doc.fileName ? (
+                                  <>
+                                    <FileText className="w-4 h-4 text-primary" />
+                                    <span className="truncate text-primary">
+                                      {doc.fileName}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="w-4 h-4 text-muted-foreground" />
+                                    <span className="text-muted-foreground">
+                                      Choose file (PDF, JPG, PNG - Max 5MB)
+                                    </span>
+                                  </>
+                                )}
+                              </label>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
 
-              <Button
-                type="button"
-                variant="outline"
-                onClick={addDocument}
-                className="w-full"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Another Document
-              </Button>
-            </CardContent>
-          </Card>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addDocument}
+                    className="w-full"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Another Document
+                  </Button>
+                </CardContent>
+              </Card>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-end pt-6">
-            <Button
-              type="submit"
-              size="lg"
-              className="sm:w-auto"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Submitting...
-                </>
-              ) : (
-                "Submit Registration"
-              )}
-            </Button>
+              <div className="flex flex-col justify-between gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => navigate("/courier/login")}
+                  className="sm:w-auto"
+                >
+                  Already registered? Sign in
+                </Button>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="sm:w-auto"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit Registration"
+                  )}
+                </Button>
+              </div>
+            </form>
           </div>
-        </form>
-      </div>
+        </section>
 
-      <Footer />
+        <section className="relative hidden overflow-hidden lg:order-1 lg:flex lg:items-end lg:justify-center">
+          <img
+            src={bgImage}
+            alt="Courier delivery operations"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-linear-to-b from-amber-500/40 via-orange-500/45 to-amber-700/75" />
+
+          <div className="relative z-10 w-full max-w-lg p-10 text-white">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 text-sm font-medium backdrop-blur-sm">
+              <Building className="h-4 w-4" />
+              Courier Network Program
+            </div>
+            <h2 className="text-3xl font-semibold leading-tight">
+              Join Door2Door and scale your local delivery operations with
+              better visibility.
+            </h2>
+            <div className="mt-6 space-y-3 text-sm text-white/90">
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Faster onboarding for your courier organization.
+              </p>
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Central dashboard for dispatch and service teams.
+              </p>
+              <p className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Trusted workflow for document review and approval.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

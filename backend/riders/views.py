@@ -7,12 +7,17 @@ from rest_framework.views import APIView
 from rest_framework.exceptions import PermissionDenied
 
 from accounts.models import Rider
-from myproject.permissions import IsCourierStaff, HasRiderManagementPermission
+from myproject.permissions import (
+	HasRiderManagementPermission,
+	IsCourierStaff,
+	IsRiderUser,
+)
 from myproject.utils import api_response
 from orders.models import Order, OrderTracking
 from riders.serializers import (
     AssignableOnlineOrderSerializer,
 	AssignOnlineOrderToRiderSerializer,
+	CourierRiderStatusUpdateSerializer,
 	RiderManagementDetailSerializer,
 	RiderManagementListSerializer,
 	RiderAssignedOrderDetailSerializer,
@@ -74,6 +79,48 @@ class CourierRiderDetailAPIView(generics.RetrieveAPIView):
 		instance = self.get_object()
 		serializer = self.get_serializer(instance)
 		return api_response(result=serializer.data, is_success=True, status_code=status.HTTP_200_OK)
+
+
+class CourierRiderStatusUpdateAPIView(APIView):
+	"""
+	Update rider operational/availability status for authenticated courier provider.
+	"""
+
+	permission_classes = [permissions.IsAuthenticated, HasRiderManagementPermission]
+
+	def patch(self, request, pk):
+		rider = get_object_or_404(Rider, pk=pk, company=request.courier)
+		serializer = CourierRiderStatusUpdateSerializer(data=request.data)
+
+		if not serializer.is_valid():
+			return api_response(
+				error_message=serializer.errors,
+				is_success=False,
+				status_code=status.HTTP_400_BAD_REQUEST,
+			)
+
+		updated_fields = []
+		operational_status = serializer.validated_data.get('operational_status')
+		availability_status = serializer.validated_data.get('availability_status')
+
+		if operational_status is not None:
+			rider.operational_status = operational_status
+			updated_fields.append('operational_status')
+
+		# Enforce offline availability when rider is not active.
+		if rider.operational_status != Rider.OperationalStatus.ACTIVE:
+			if rider.availability_status != Rider.AvailabilityStatus.OFFLINE:
+				rider.availability_status = Rider.AvailabilityStatus.OFFLINE
+				updated_fields.append('availability_status')
+		elif availability_status is not None:
+			rider.availability_status = availability_status
+			updated_fields.append('availability_status')
+
+		if updated_fields:
+			rider.save(update_fields=list(set(updated_fields + ['updated_at'])))
+
+		response_serializer = RiderManagementDetailSerializer(rider)
+		return api_response(result=response_serializer.data, is_success=True, status_code=status.HTTP_200_OK)
 
 
 class AssignOnlineOrderToRiderAPIView(APIView):
@@ -194,7 +241,7 @@ class RiderAssignedOrderListAPIView(generics.ListAPIView):
 	"""
 
 	serializer_class = RiderAssignedOrderListSerializer
-	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+	permission_classes = [permissions.IsAuthenticated, IsRiderUser]
 
 	def get_queryset(self):
 		rider = _get_authenticated_rider(self.request.user)
@@ -222,7 +269,7 @@ class RiderAssignedOrderDetailAPIView(generics.RetrieveAPIView):
 	"""
 
 	serializer_class = RiderAssignedOrderDetailSerializer
-	permission_classes = [permissions.IsAuthenticated, IsCourierStaff]
+	permission_classes = [permissions.IsAuthenticated, IsRiderUser]
 	lookup_field = 'order__order_number'
 	lookup_url_kwarg = 'order_number'
 
@@ -260,7 +307,7 @@ class RiderAssignedOrderStatusUpdateAPIView(APIView):
 	Update status of an order assigned to authenticated rider.
 	"""
 
-	permission_classes = [permissions.IsAuthenticated, HasRiderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, IsRiderUser]
 
 	ALLOWED_TRANSITIONS = {
 		Order.OrderStatus.PICKUP_ASSIGNED: {Order.OrderStatus.PICKED_UP},
@@ -335,7 +382,7 @@ class RiderOrderLiveLocationUpdateAPIView(APIView):
 	Accept live location updates for the rider's assigned order.
 	"""
 
-	permission_classes = [permissions.IsAuthenticated, HasRiderManagementPermission]
+	permission_classes = [permissions.IsAuthenticated, IsRiderUser]
 
 	def post(self, request, order_number):
 		rider = _get_authenticated_rider(request.user)
