@@ -27,11 +27,8 @@ import {
   CheckCircle,
   AlertCircle,
   Loader2,
-  CheckCircle2,
-  Building,
 } from "lucide-react";
 import BrandLogo from "@/components/shared/BrandLogo";
-import bgImage from "@/assets/bg.jpg";
 import { courierService } from "@/services/courierService";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -323,10 +320,8 @@ export default function CourierRegistration() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100">
-      <div className="grid min-h-screen lg:grid-cols-2">
-        <section className="max-h-screen overflow-y-auto px-6 py-10 md:px-10 lg:order-2 lg:px-16 lg:border-l lg:border-slate-200/70">
-          <div className="mx-auto w-full max-w-4xl space-y-8">
+    <div className="min-h-screen bg-slate-100 py-10 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+      <div className="mx-auto w-full max-w-4xl space-y-8 bg-white p-8 sm:p-10 rounded-xl shadow-lg border border-slate-200/60 my-auto">
             <div className="space-y-6">
               <BrandLogo className="h-14 w-auto" alt="Door2Door" />
               <div className="space-y-2">
@@ -727,42 +722,6 @@ export default function CourierRegistration() {
                 </Button>
               </div>
             </form>
-          </div>
-        </section>
-
-        <section className="relative hidden overflow-hidden lg:order-1 lg:flex lg:items-end lg:justify-center">
-          <img
-            src={bgImage}
-            alt="Courier delivery operations"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-linear-to-b from-amber-500/40 via-orange-500/45 to-amber-700/75" />
-
-          <div className="relative z-10 w-full max-w-lg p-10 text-white">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 text-sm font-medium backdrop-blur-sm">
-              <Building className="h-4 w-4" />
-              Courier Network Program
-            </div>
-            <h2 className="text-3xl font-semibold leading-tight">
-              Join Door2Door and scale your local delivery operations with
-              better visibility.
-            </h2>
-            <div className="mt-6 space-y-3 text-sm text-white/90">
-              <p className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4" />
-                Faster onboarding for your courier organization.
-              </p>
-              <p className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4" />
-                Central dashboard for dispatch and service teams.
-              </p>
-              <p className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4" />
-                Trusted workflow for document review and approval.
-              </p>
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   );
