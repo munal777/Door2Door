@@ -63,6 +63,7 @@ export default function TabsLayout() {
         name="pickup-map"
         options={{
           title: "Live Map",
+          headerShown: false,
           tabBarLabel: "Map",
           tabBarIcon: ({ color, size }) => (
             <MapPinned size={size} color={color} strokeWidth={2} />

@@ -160,17 +160,17 @@ class AssignableOnlineOrderSerializer(serializers.ModelSerializer):
 
 
 class RiderAssignedOrderListSerializer(serializers.ModelSerializer):
+    """
+    Lightweight serializer for the rider orders list view.
+    Returns only the data needed to render a compact order card.
+    Full sender/receiver details are available via the detail endpoint.
+    """
     order_number = serializers.CharField(source='order.order_number', read_only=True)
     order_status = serializers.CharField(source='order.status', read_only=True)
     sender_name = serializers.CharField(source='order.sender_name', read_only=True)
-    sender_phone = serializers.CharField(source='order.sender_phone', read_only=True)
+    sender_city = serializers.CharField(source='order.sender_city', read_only=True)
     sender_address = serializers.CharField(source='order.sender_address', read_only=True)
-    receiver_name = serializers.CharField(source='order.receiver_name', read_only=True)
-    receiver_phone = serializers.CharField(source='order.receiver_phone', read_only=True)
-    receiver_address = serializers.CharField(source='order.receiver_address', read_only=True)
     package_type = serializers.CharField(source='order.package_type', read_only=True)
-    service_type = serializers.CharField(source='order.service_type', read_only=True)
-    total_price = serializers.DecimalField(source='order.total_price', max_digits=10, decimal_places=2, read_only=True)
     assigned_at = serializers.SerializerMethodField()
 
     class Meta:
@@ -180,14 +180,9 @@ class RiderAssignedOrderListSerializer(serializers.ModelSerializer):
             'order_number',
             'order_status',
             'sender_name',
-            'sender_phone',
+            'sender_city',
             'sender_address',
-            'receiver_name',
-            'receiver_phone',
-            'receiver_address',
             'package_type',
-            'service_type',
-            'total_price',
             'notes',
             'assigned_at',
         ]

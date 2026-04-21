@@ -110,14 +110,9 @@ export interface RiderAssignedOrderSummary {
   order_number: string;
   order_status: string;
   sender_name: string;
-  sender_phone: string;
+  sender_city: string;
   sender_address: string;
-  receiver_name: string;
-  receiver_phone: string;
-  receiver_address: string;
   package_type: string;
-  service_type: string;
-  total_price: string;
   notes?: string;
   assigned_at: string;
 }
