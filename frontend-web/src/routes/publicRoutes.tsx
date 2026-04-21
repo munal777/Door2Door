@@ -11,6 +11,7 @@ import Services from "@/modules/public-site/services/pages/ServicesPage";
 import SystemAdminLogin from "@/modules/platform-admin/auth/pages/LoginPage";
 import CourierLogin from "@/modules/courier-crm/auth/pages/LoginPage";
 import CourierRegistration from "@/modules/courier-crm/auth/pages/RegistrationPage";
+import StaffInvitationRegistrationPage from "@/modules/courier-crm/auth/pages/StaffInvitationRegistrationPage";
 
 function GuestGuard() {
   const { isAuthenticated, user, isLoading } = useAuth();
@@ -69,6 +70,10 @@ export const publicRoutes: RouteObject[] = [
       {
         path: "/courier/login",
         element: <CourierLogin />,
+      },
+      {
+        path: "/staff/register",
+        element: <StaffInvitationRegistrationPage />,
       },
       {
         path: "/admin/login",

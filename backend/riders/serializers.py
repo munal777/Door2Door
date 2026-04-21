@@ -160,17 +160,17 @@ class AssignableOnlineOrderSerializer(serializers.ModelSerializer):
 
 
 class RiderAssignedOrderListSerializer(serializers.ModelSerializer):
+    """
+    Lightweight serializer for the rider orders list view.
+    Returns only the data needed to render a compact order card.
+    Full sender/receiver details are available via the detail endpoint.
+    """
     order_number = serializers.CharField(source='order.order_number', read_only=True)
     order_status = serializers.CharField(source='order.status', read_only=True)
     sender_name = serializers.CharField(source='order.sender_name', read_only=True)
-    sender_phone = serializers.CharField(source='order.sender_phone', read_only=True)
+    sender_city = serializers.CharField(source='order.sender_city', read_only=True)
     sender_address = serializers.CharField(source='order.sender_address', read_only=True)
-    receiver_name = serializers.CharField(source='order.receiver_name', read_only=True)
-    receiver_phone = serializers.CharField(source='order.receiver_phone', read_only=True)
-    receiver_address = serializers.CharField(source='order.receiver_address', read_only=True)
     package_type = serializers.CharField(source='order.package_type', read_only=True)
-    service_type = serializers.CharField(source='order.service_type', read_only=True)
-    total_price = serializers.DecimalField(source='order.total_price', max_digits=10, decimal_places=2, read_only=True)
     assigned_at = serializers.SerializerMethodField()
 
     class Meta:
@@ -180,14 +180,9 @@ class RiderAssignedOrderListSerializer(serializers.ModelSerializer):
             'order_number',
             'order_status',
             'sender_name',
-            'sender_phone',
+            'sender_city',
             'sender_address',
-            'receiver_name',
-            'receiver_phone',
-            'receiver_address',
             'package_type',
-            'service_type',
-            'total_price',
             'notes',
             'assigned_at',
         ]
@@ -308,3 +303,56 @@ class CourierRiderStatusUpdateSerializer(serializers.Serializer):
         if not attrs:
             raise serializers.ValidationError('Provide at least one status field to update.')
         return attrs
+
+
+class RiderAppProfileSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(source='user.first_name', read_only=True)
+    last_name = serializers.CharField(source='user.last_name', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone_number = serializers.CharField(source='user.phone_number', read_only=True)
+    company_name = serializers.CharField(source='company.name', read_only=True)
+    full_name = serializers.CharField(source='user.full_name', read_only=True)
+
+    class Meta:
+        model = Rider
+        fields = [
+            'id',
+            'first_name',
+            'last_name',
+            'full_name',
+            'email',
+            'phone_number',
+            'company_name',
+            'date_of_birth',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'vehicle_type',
+            'vehicle_number',
+            'vehicle_model',
+            'vehicle_color',
+            'operational_status',
+            'availability_status',
+            'current_latitude',
+            'current_longitude',
+            'last_location_update',
+        ]
+        read_only_fields = [
+            'id',
+            'first_name',
+            'last_name',
+            'full_name',
+            'email',
+            'phone_number',
+            'company_name',
+            'vehicle_type',
+            'vehicle_number',
+            'operational_status',
+            'availability_status',
+            'current_latitude',
+            'current_longitude',
+            'last_location_update',
+        ]
+
+
+class RiderAppAvailabilityUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Rider.AvailabilityStatus.choices)

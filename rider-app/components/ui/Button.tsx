@@ -4,23 +4,25 @@
 
 import React from "react";
 import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
   ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
   TouchableOpacityProps,
 } from "react-native";
-import { Colors, BorderRadius, FontSizes, Spacing } from "@/constants/theme";
+import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
 
 interface ButtonProps extends TouchableOpacityProps {
-  children: React.ReactNode;
-  variant?: "primary" | "secondary" | "outline" | "ghost";
+  title?: string;
+  children?: React.ReactNode;
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive";
   size?: "sm" | "md" | "lg";
   isLoading?: boolean;
   fullWidth?: boolean;
 }
 
 export const Button = ({
+  title,
   children,
   variant = "primary",
   size = "md",
@@ -31,13 +33,14 @@ export const Button = ({
   ...props
 }: ButtonProps) => {
   const getBackgroundColor = () => {
-    if (disabled) return Colors.muted;
-
+    if (disabled || isLoading) return Colors.muted;
     switch (variant) {
       case "primary":
         return Colors.primary;
       case "secondary":
         return Colors.secondary;
+      case "destructive":
+        return Colors.errorBg;
       case "outline":
       case "ghost":
         return "transparent";
@@ -47,17 +50,17 @@ export const Button = ({
   };
 
   const getTextColor = () => {
-    if (disabled) return Colors.mutedForeground;
-
+    if (disabled || isLoading) return Colors.mutedForeground;
     switch (variant) {
       case "primary":
         return Colors.primaryForeground;
       case "secondary":
         return Colors.secondaryForeground;
+      case "destructive":
+        return Colors.error;
       case "outline":
-        return Colors.primary;
       case "ghost":
-        return Colors.text;
+        return Colors.primary;
       default:
         return Colors.primaryForeground;
     }
@@ -66,14 +69,23 @@ export const Button = ({
   const getPadding = () => {
     switch (size) {
       case "sm":
-        return { paddingVertical: Spacing.sm, paddingHorizontal: Spacing.md };
+        return {
+          minHeight: 36,
+          paddingVertical: Spacing.sm,
+          paddingHorizontal: Spacing.md - 2,
+        };
       case "lg":
         return {
-          paddingVertical: Spacing.md + 4,
-          paddingHorizontal: Spacing.lg,
+          minHeight: 44,
+          paddingVertical: Spacing.sm + 2,
+          paddingHorizontal: Spacing.lg - 2,
         };
       default:
-        return { paddingVertical: Spacing.md, paddingHorizontal: Spacing.lg };
+        return {
+          minHeight: 40,
+          paddingVertical: Spacing.sm + 1,
+          paddingHorizontal: Spacing.md,
+        };
     }
   };
 
@@ -82,11 +94,16 @@ export const Button = ({
       case "sm":
         return FontSizes.sm;
       case "lg":
-        return FontSizes.lg;
-      default:
         return FontSizes.md;
+      default:
+        return FontSizes.sm;
     }
   };
+
+  const label =
+    typeof children === "string" || typeof children === "number"
+      ? String(children)
+      : title;
 
   return (
     <TouchableOpacity
@@ -102,22 +119,22 @@ export const Button = ({
         style,
       ]}
       disabled={disabled || isLoading}
+      activeOpacity={0.86}
       {...props}
     >
       {isLoading ? (
-        <ActivityIndicator color={getTextColor()} />
-      ) : (
+        <ActivityIndicator color={getTextColor()} size="small" />
+      ) : label ? (
         <Text
           style={[
             styles.text,
-            {
-              color: getTextColor(),
-              fontSize: getFontSize(),
-            },
+            { color: getTextColor(), fontSize: getFontSize() },
           ]}
         >
-          {children}
+          {label}
         </Text>
+      ) : (
+        children
       )}
     </TouchableOpacity>
   );
@@ -128,10 +145,11 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
+    flexDirection: "row",
   },
   text: {
     fontWeight: "600",
+    letterSpacing: 0.15,
     textAlign: "center",
   },
 });

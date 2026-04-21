@@ -15,6 +15,28 @@ interface ApiResponse<T> {
   Result: T;
 }
 
+interface ValidateStaffInvitationResponse {
+  email: string;
+  role: 'admin' | 'operations' | 'rider';
+  courier_name: string;
+  courier_city: string;
+  courier_state: string;
+  expires_at: string;
+  is_valid: boolean;
+}
+
+interface StaffInvitationRegistrationPayload {
+  invitation_token: string;
+  user: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone_number: string;
+    password: string;
+    confirm_password: string;
+  };
+}
+
 const normalizeErrorMessage = (errorMessage: unknown, fallback: string): string => {
   if (typeof errorMessage === 'string' && errorMessage.trim()) {
     return errorMessage;
@@ -59,6 +81,57 @@ const toServiceError = (error: unknown, fallback: string): Error => {
 };
 
 export const staffService = {
+  validateStaffInvitationToken: async (
+    invitationToken: string,
+  ): Promise<ValidateStaffInvitationResponse> => {
+    try {
+      const response = await api.post<ApiResponse<ValidateStaffInvitationResponse>>(
+        API_ENDPOINTS.INVITATIONS.VALIDATE,
+        {
+          invitation_token: invitationToken,
+          registration_type: 'staff',
+        },
+      );
+
+      if (!response.data.IsSuccess) {
+        throw new Error(
+          normalizeErrorMessage(
+            response.data.ErrorMessage,
+            'Invitation link is invalid or expired',
+          ),
+        );
+      }
+
+      return response.data.Result;
+    } catch (error) {
+      throw toServiceError(error, 'Invitation link is invalid or expired');
+    }
+  },
+
+  registerWithInvitation: async (
+    payload: StaffInvitationRegistrationPayload,
+  ): Promise<{ message: string }> => {
+    try {
+      const response = await api.post<ApiResponse<{ message: string }>>(
+        API_ENDPOINTS.ACCOUNTS.STAFF.REGISTER,
+        payload,
+      );
+
+      if (!response.data.IsSuccess) {
+        throw new Error(
+          normalizeErrorMessage(
+            response.data.ErrorMessage,
+            'Failed to complete staff registration',
+          ),
+        );
+      }
+
+      return response.data.Result;
+    } catch (error) {
+      throw toServiceError(error, 'Failed to complete staff registration');
+    }
+  },
+
   getStaffList: async (): Promise<CourierStaffSummary[]> => {
     try {
       const response = await api.get<ApiResponse<CourierStaffSummary[]>>(

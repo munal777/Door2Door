@@ -1,24 +1,21 @@
-/**
- * Login Screen for Rider App
- * Allows riders to login with email and password
- */
-
 import React, { useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
+  Alert,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
   TouchableOpacity,
-  Alert,
+  View,
+  Image,
 } from "react-native";
 import { router } from "expo-router";
+import { Lock, Mail } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { Colors, Spacing, BorderRadius, FontSizes } from "@/constants/theme";
+import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
 
 export default function LoginScreen() {
   const { login } = useAuth();
@@ -71,18 +68,25 @@ export default function LoginScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Welcome Back!</Text>
-          <Text style={styles.subtitle}>Sign in to continue as a rider</Text>
+          <View style={styles.logoWrap}>
+            <Image
+              source={require("@/assets/logo.png")}
+              style={styles.brandLogo}
+            />
+          </View>
+          <Text style={styles.title}>Rider Sign In</Text>
+          <Text style={styles.subtitle}>
+            Continue to your delivery workspace
+          </Text>
         </View>
 
-        {/* Login Form */}
-        <View style={styles.form}>
+        <View style={styles.card}>
           <Input
-            label="Email"
-            placeholder="Enter your email"
+            label="Email address"
+            placeholder="you@example.com"
             value={email}
             onChangeText={(text) => {
               setEmail(text);
@@ -91,6 +95,9 @@ export default function LoginScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             error={errors.email}
+            leftIcon={
+              <Mail size={16} color={Colors.mutedForeground} strokeWidth={2} />
+            }
           />
 
           <Input
@@ -102,11 +109,13 @@ export default function LoginScreen() {
               if (errors.password)
                 setErrors({ ...errors, password: undefined });
             }}
-            secureTextEntry
+            isPassword
             error={errors.password}
+            leftIcon={
+              <Lock size={16} color={Colors.mutedForeground} strokeWidth={2} />
+            }
           />
 
-          {/* Forgot Password Link */}
           <TouchableOpacity
             onPress={() => router.push("/auth/forgot-password" as any)}
             style={styles.forgotPassword}
@@ -114,24 +123,23 @@ export default function LoginScreen() {
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
 
-          {/* Login Button */}
           <Button
+            title="Sign In"
             onPress={handleLogin}
             isLoading={isLoading}
+            fullWidth
+            size="lg"
             style={styles.loginButton}
-          >
-            Sign In
-          </Button>
+          />
+        </View>
 
-          {/* Register Link */}
-          <View style={styles.registerContainer}>
-            <Text style={styles.registerText}>Don't have an account? </Text>
-            <TouchableOpacity
-              onPress={() => router.push("/auth/register" as any)}
-            >
-              <Text style={styles.registerLink}>Register Here</Text>
-            </TouchableOpacity>
-          </View>
+        <View style={styles.registerContainer}>
+          <Text style={styles.registerText}>Don't have an account? </Text>
+          <TouchableOpacity
+            onPress={() => router.push("/auth/register" as any)}
+          >
+            <Text style={styles.registerLink}>Register Here</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -145,30 +153,46 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
-    padding: Spacing.lg,
+    paddingBottom: Spacing.xxl,
   },
   header: {
     alignItems: "center",
-    marginBottom: Spacing.xl * 2,
+    paddingTop: Spacing.xxl * 1.35,
+    paddingBottom: Spacing.xl,
+    paddingHorizontal: Spacing.xl,
+  },
+  logoWrap: {
+    alignItems: "center",
+    marginBottom: Spacing.lg,
+  },
+  brandLogo: {
+    height: 48,
+    width: 200,
+    resizeMode: "contain",
   },
   title: {
-    fontSize: FontSizes["3xl"],
-    fontWeight: "bold",
+    fontSize: FontSizes["2xl"],
+    fontWeight: "800",
     color: Colors.text,
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.xs,
   },
   subtitle: {
     fontSize: FontSizes.md,
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     textAlign: "center",
   },
-  form: {
-    gap: Spacing.lg,
+  card: {
+    marginHorizontal: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
   },
   forgotPassword: {
     alignSelf: "flex-end",
-    marginTop: -Spacing.sm,
+    marginTop: -Spacing.xs,
+    marginBottom: Spacing.lg,
   },
   forgotPasswordText: {
     fontSize: FontSizes.sm,
@@ -182,15 +206,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: Spacing.md,
+    marginTop: Spacing.xl,
   },
   registerText: {
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    fontSize: FontSizes.md,
+    color: Colors.mutedForeground,
   },
   registerLink: {
-    fontSize: FontSizes.sm,
+    fontSize: FontSizes.md,
     color: Colors.primary,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });

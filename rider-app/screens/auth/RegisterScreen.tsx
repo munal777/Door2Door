@@ -7,6 +7,7 @@
 
 import React, { useState } from "react";
 import {
+  Image,
   View,
   Text,
   StyleSheet,
@@ -518,15 +519,27 @@ export default function RegisterScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
+          <View style={styles.logoWrap}>
+            <Image
+              source={require("@/assets/logo.png")}
+              style={styles.brandLogo}
+            />
+          </View>
           <Text style={styles.title}>Rider Registration</Text>
+          <Text style={styles.subtitle}>
+            Create your account in three quick steps
+          </Text>
           {renderProgressBar()}
         </View>
 
-        {currentStep === 1 && renderStep1()}
-        {currentStep === 2 && renderStep2()}
-        {currentStep === 3 && renderStep3()}
+        <View style={styles.formCard}>
+          {currentStep === 1 && renderStep1()}
+          {currentStep === 2 && renderStep2()}
+          {currentStep === 3 && renderStep3()}
+        </View>
 
         <View style={styles.loginContainer}>
           <Text style={styles.loginText}>Already have an account? </Text>
@@ -546,17 +559,41 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: Spacing.lg,
+    paddingBottom: Spacing.xxl,
   },
   header: {
     alignItems: "center",
-    marginBottom: Spacing.xl,
+    paddingTop: Spacing.xxl * 1.2,
+    paddingBottom: Spacing.xl,
+    paddingHorizontal: Spacing.xl,
+  },
+  logoWrap: {
+    alignItems: "center",
+    marginBottom: Spacing.lg,
+  },
+  brandLogo: {
+    height: 48,
+    width: 200,
+    resizeMode: "contain",
   },
   title: {
     fontSize: FontSizes["2xl"],
-    fontWeight: "bold",
+    fontWeight: "800",
     color: Colors.text,
+    marginBottom: Spacing.xs,
+  },
+  subtitle: {
+    fontSize: FontSizes.sm,
+    color: Colors.mutedForeground,
     marginBottom: Spacing.md,
+  },
+  formCard: {
+    marginHorizontal: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
   },
   progressContainer: {
     flexDirection: "row",
@@ -577,12 +614,12 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontSize: FontSizes.xl,
-    fontWeight: "600",
+    fontWeight: "700",
     color: Colors.text,
   },
   stepSubtitle: {
     fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     marginBottom: Spacing.sm,
   },
   row: {
@@ -657,12 +694,12 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xl,
   },
   loginText: {
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    fontSize: FontSizes.md,
+    color: Colors.mutedForeground,
   },
   loginLink: {
-    fontSize: FontSizes.sm,
+    fontSize: FontSizes.md,
     color: Colors.primary,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });

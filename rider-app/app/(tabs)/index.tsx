@@ -1,17 +1,23 @@
 import React, { useEffect, useState } from "react";
 import {
-  Text,
-  View,
+  RefreshControl,
   ScrollView,
   StyleSheet,
-  RefreshControl,
+  View,
+  Text,
   Alert,
-  TouchableOpacity,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useRouter } from "expo-router";
+import { Clock3, MapPinned, Route, UserRound } from "lucide-react-native";
+
 import { riderService } from "@/services/rider.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/Button";
+import { ActionCard } from "@/components/ui/ActionCard";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Colors, Spacing, BorderRadius, FontSizes } from "@/constants/theme";
 import { RiderAssignedOrderSummary, RiderProfile } from "@/types/api";
 
@@ -20,6 +26,7 @@ type AvailabilityStatus = "available" | "busy" | "offline";
 export default function RiderDashboardTab() {
   const { user } = useAuth();
   const router = useRouter();
+  const tabBarHeight = useBottomTabBarHeight();
   const [profile, setProfile] = useState<RiderProfile | null>(null);
   const [orders, setOrders] = useState<RiderAssignedOrderSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -40,7 +47,7 @@ export default function RiderDashboardTab() {
       if (ordersResponse.IsSuccess && ordersResponse.Result) {
         setOrders(ordersResponse.Result);
       }
-    } catch (error) {
+    } catch {
       Alert.alert("Error", "Failed to load rider dashboard");
     } finally {
       setIsLoading(false);
@@ -95,119 +102,121 @@ export default function RiderDashboardTab() {
   const latestOrder = orders[0];
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-    >
-      <View style={styles.heroCard}>
-        <Text style={styles.heroTitle}>
-          Welcome, {user?.first_name || "Rider"}
-        </Text>
-        <Text style={styles.heroSubtitle}>
-          Your live rider operations dashboard
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <View style={styles.topHeader}>
+        <Text style={styles.headerEyebrow}>Rider Workspace</Text>
+        <Text style={styles.headerTitle}>
+          Welcome back, {user?.first_name || "Rider"}
         </Text>
       </View>
 
-      {profile && (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Your Current Status</Text>
-          <View style={styles.row}>
-            <Text style={styles.label}>Operational</Text>
-            <Text style={styles.value}>
-              {getStatusText(profile.operational_status)}
-            </Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Availability</Text>
-            <Text style={styles.value}>
-              {getStatusText(profile.availability_status)}
-            </Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Vehicle</Text>
-            <Text style={styles.value}>
-              {getStatusText(profile.vehicle_type)} • {profile.vehicle_number}
-            </Text>
-          </View>
-
-          <Text style={styles.sectionCaption}>Quick availability update</Text>
-          <View style={styles.quickActions}>
-            <Button
-              variant={currentStatus === "available" ? "primary" : "outline"}
-              onPress={() => updateStatus("available")}
-              isLoading={isUpdatingStatus}
-              size="sm"
-              style={styles.quickButton}
-            >
-              Available
-            </Button>
-            <Button
-              variant={currentStatus === "busy" ? "primary" : "outline"}
-              onPress={() => updateStatus("busy")}
-              isLoading={isUpdatingStatus}
-              size="sm"
-              style={styles.quickButton}
-            >
-              Busy
-            </Button>
-            <Button
-              variant={currentStatus === "offline" ? "primary" : "outline"}
-              onPress={() => updateStatus("offline")}
-              isLoading={isUpdatingStatus}
-              size="sm"
-              style={styles.quickButton}
-            >
-              Offline
-            </Button>
-          </View>
-        </View>
-      )}
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Today’s Assignment Summary</Text>
-        <View style={styles.row}>
-          <Text style={styles.label}>Assigned orders</Text>
-          <Text style={styles.value}>{orders.length}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>Active orders</Text>
-          <Text style={styles.value}>{activeOrders.length}</Text>
-        </View>
-        {latestOrder ? (
-          <Text style={styles.helperText}>
-            Latest: {latestOrder.order_number} •{" "}
-            {getStatusText(latestOrder.order_status)}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: tabBarHeight + Spacing.lg },
+        ]}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroCard}>
+          <Text style={styles.heroTitle}>You are currently on shift</Text>
+          <Text style={styles.heroSubtitle}>
+            Track assignments, update your status, and keep delivery flow
+            moving.
           </Text>
-        ) : (
-          <Text style={styles.helperText}>No active assignments yet.</Text>
-        )}
-      </View>
+          {profile ? (
+            <View style={styles.badgeRow}>
+              <StatusBadge
+                status={profile.operational_status}
+                label={getStatusText(profile.operational_status)}
+              />
+              <StatusBadge
+                status={profile.availability_status}
+                label={getStatusText(profile.availability_status)}
+              />
+            </View>
+          ) : null}
+        </View>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Quick Access</Text>
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={() => router.push("/(tabs)/orders")}
-        >
-          <Text style={styles.actionButtonText}>Open assigned orders</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={() => router.push("/(tabs)/pickup-map")}
-        >
-          <Text style={styles.actionButtonText}>Open live pickup map</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={() => router.push("/(tabs)/profile")}
-        >
-          <Text style={styles.actionButtonText}>Manage profile details</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+        {profile ? (
+          <View style={styles.card}>
+            <SectionHeader title="Quick Availability" />
+            <View style={styles.quickActions}>
+              <Button
+                title="Available"
+                variant={currentStatus === "available" ? "primary" : "outline"}
+                onPress={() => updateStatus("available")}
+                isLoading={isUpdatingStatus}
+                size="sm"
+                style={styles.quickButton}
+              />
+              <Button
+                title="Busy"
+                variant={currentStatus === "busy" ? "primary" : "outline"}
+                onPress={() => updateStatus("busy")}
+                isLoading={isUpdatingStatus}
+                size="sm"
+                style={styles.quickButton}
+              />
+              <Button
+                title="Offline"
+                variant={currentStatus === "offline" ? "primary" : "outline"}
+                onPress={() => updateStatus("offline")}
+                isLoading={isUpdatingStatus}
+                size="sm"
+                style={styles.quickButton}
+              />
+            </View>
+            <Text style={styles.helperText}>
+              Vehicle: {getStatusText(profile.vehicle_type)} •{" "}
+              {profile.vehicle_number}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Clock3 size={20} color={Colors.primary} strokeWidth={2} />
+            <Text style={styles.statNumber}>{orders.length}</Text>
+            <Text style={styles.statLabel}>Assigned</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Route size={20} color={Colors.primary} strokeWidth={2} />
+            <Text style={styles.statNumber}>{activeOrders.length}</Text>
+            <Text style={styles.statLabel}>Active</Text>
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <SectionHeader title="Quick Actions" />
+          <ActionCard
+            icon={Clock3}
+            title="Open Assigned Orders"
+            subtitle={
+              latestOrder
+                ? `Latest ${latestOrder.order_number}`
+                : "Review your delivery queue"
+            }
+            onPress={() => router.push("/(tabs)/orders")}
+          />
+          <ActionCard
+            icon={MapPinned}
+            title="Open Live Map"
+            subtitle="Navigate pickup routes and share location"
+            onPress={() => router.push("/(tabs)/pickup-map")}
+          />
+          <ActionCard
+            icon={UserRound}
+            title="Manage Profile"
+            subtitle="Update emergency and vehicle details"
+            onPress={() => router.push("/(tabs)/profile")}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -216,8 +225,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  topHeader: {
+    paddingHorizontal: Spacing.md,
+    paddingBottom: Spacing.sm,
+    backgroundColor: Colors.background,
+  },
+  headerEyebrow: {
+    color: Colors.mutedForeground,
+    fontSize: FontSizes.xs,
+    fontWeight: "600",
+    letterSpacing: 0.3,
+  },
+  headerTitle: {
+    color: Colors.text,
+    fontSize: FontSizes["2xl"],
+    fontWeight: "800",
+    marginTop: 2,
+  },
+  scrollView: {
+    flex: 1,
+  },
   content: {
-    padding: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
     gap: Spacing.md,
   },
   centerContainer: {
@@ -231,19 +261,26 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   heroCard: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
     padding: Spacing.lg,
     borderRadius: BorderRadius.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    gap: Spacing.sm,
   },
   heroTitle: {
-    color: Colors.primaryForeground,
+    color: Colors.text,
     fontSize: FontSizes.xl,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   heroSubtitle: {
-    color: Colors.primaryForeground,
-    opacity: 0.9,
-    marginTop: Spacing.xs,
+    color: Colors.mutedForeground,
+    lineHeight: 20,
+  },
+  badgeRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    flexWrap: "wrap",
   },
   card: {
     backgroundColor: Colors.card,
@@ -253,54 +290,40 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: Spacing.sm,
   },
-  quickActions: {
+  statsRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: BorderRadius.lg,
+    padding: Spacing.md,
+    alignItems: "flex-start",
+    gap: 2,
+  },
+  statNumber: {
+    color: Colors.text,
+    fontSize: FontSizes.xl,
+    fontWeight: "800",
     marginTop: Spacing.xs,
+  },
+  statLabel: {
+    color: Colors.mutedForeground,
+    fontSize: FontSizes.sm,
+    fontWeight: "600",
+  },
+  quickActions: {
     flexDirection: "row",
     gap: Spacing.sm,
   },
   quickButton: {
     flex: 1,
   },
-  sectionCaption: {
-    color: Colors.textSecondary,
-    fontSize: FontSizes.xs,
-    marginTop: Spacing.xs,
-    fontWeight: "600",
-  },
-  cardTitle: {
-    fontSize: FontSizes.lg,
-    fontWeight: "600",
-    color: Colors.text,
-    marginBottom: Spacing.xs,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  label: {
-    color: Colors.textSecondary,
-    fontSize: FontSizes.sm,
-  },
-  value: {
-    color: Colors.text,
-    fontWeight: "600",
-    fontSize: FontSizes.sm,
-  },
   helperText: {
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     fontSize: FontSizes.sm,
-  },
-  actionButton: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: BorderRadius.md,
-    paddingVertical: Spacing.sm,
-    paddingHorizontal: Spacing.md,
-    backgroundColor: Colors.secondary,
-  },
-  actionButtonText: {
-    color: Colors.primary,
-    fontWeight: "600",
   },
 });

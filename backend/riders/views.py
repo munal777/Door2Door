@@ -18,6 +18,8 @@ from riders.serializers import (
     AssignableOnlineOrderSerializer,
 	AssignOnlineOrderToRiderSerializer,
 	CourierRiderStatusUpdateSerializer,
+	RiderAppAvailabilityUpdateSerializer,
+	RiderAppProfileSerializer,
 	RiderManagementDetailSerializer,
 	RiderManagementListSerializer,
 	RiderAssignedOrderDetailSerializer,
@@ -35,6 +37,84 @@ def _get_authenticated_rider(user):
 	if not user.is_authenticated or user.user_type != 'rider' or not hasattr(user, 'rider_profile'):
 		raise PermissionDenied('Only riders can access rider app order APIs.')
 	return user.rider_profile
+
+
+class RiderAppProfileAPIView(APIView):
+	"""
+	Rider app profile endpoint for authenticated rider users.
+	"""
+
+	permission_classes = [permissions.IsAuthenticated, IsRiderUser]
+
+	def get(self, request):
+		rider = _get_authenticated_rider(request.user)
+		serializer = RiderAppProfileSerializer(rider)
+		return api_response(result=serializer.data, is_success=True, status_code=status.HTTP_200_OK)
+
+	def patch(self, request):
+		rider = _get_authenticated_rider(request.user)
+		allowed_fields = {
+			'emergency_contact_name',
+			'emergency_contact_phone',
+			'vehicle_model',
+			'vehicle_color',
+		}
+		payload = {key: value for key, value in request.data.items() if key in allowed_fields}
+
+		serializer = RiderAppProfileSerializer(rider, data=payload, partial=True)
+		if not serializer.is_valid():
+			return api_response(
+				error_message=serializer.errors,
+				is_success=False,
+				status_code=status.HTTP_400_BAD_REQUEST,
+			)
+
+		serializer.save()
+		return api_response(result=serializer.data, is_success=True, status_code=status.HTTP_200_OK)
+
+
+class RiderAppAvailabilityUpdateAPIView(APIView):
+	"""
+	Update authenticated rider availability status.
+	"""
+
+	permission_classes = [permissions.IsAuthenticated, IsRiderUser]
+
+	def post(self, request):
+		return self._update(request)
+
+	def patch(self, request):
+		return self._update(request)
+
+	def _update(self, request):
+		rider = _get_authenticated_rider(request.user)
+		serializer = RiderAppAvailabilityUpdateSerializer(data=request.data)
+		if not serializer.is_valid():
+			return api_response(
+				error_message=serializer.errors,
+				is_success=False,
+				status_code=status.HTTP_400_BAD_REQUEST,
+			)
+
+		if rider.operational_status != Rider.OperationalStatus.ACTIVE:
+			return api_response(
+				error_message='Cannot update availability. Your account is not active.',
+				result={'operational_status': rider.operational_status},
+				is_success=False,
+				status_code=status.HTTP_403_FORBIDDEN,
+			)
+
+		rider.availability_status = serializer.validated_data['status']
+		rider.save(update_fields=['availability_status', 'updated_at'])
+
+		return api_response(
+			result={
+				'message': 'Availability status updated successfully',
+				'status': rider.availability_status,
+			},
+			is_success=True,
+			status_code=status.HTTP_200_OK,
+		)
 
 
 class CourierRiderListAPIView(generics.ListAPIView):

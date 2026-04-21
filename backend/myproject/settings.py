@@ -204,6 +204,11 @@ EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
 
+# Frontend app URLs used in emails
+FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5173')
+FRONTEND_STAFF_REGISTRATION_PATH = config('FRONTEND_STAFF_REGISTRATION_PATH', default='/staff/register')
+FRONTEND_RIDER_REGISTRATION_PATH = config('FRONTEND_RIDER_REGISTRATION_PATH', default='/rider/register')
+
 
 TASKS = {"default": {"BACKEND": "django.tasks.backends.immediate.ImmediateBackend"}}
 

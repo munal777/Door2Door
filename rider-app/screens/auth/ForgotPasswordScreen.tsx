@@ -7,6 +7,7 @@
 
 import React, { useState } from "react";
 import {
+  Image,
   View,
   Text,
   StyleSheet,
@@ -155,8 +156,8 @@ export default function ForgotPasswordScreen() {
     try {
       const response = await authService.changePassword({
         email: email.trim(),
-        otp: otp.trim(),
-        new_password: password,
+        password,
+        confirm_password: confirmPassword,
       });
 
       if (response.IsSuccess) {
@@ -329,15 +330,24 @@ export default function ForgotPasswordScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
+          <View style={styles.logoWrap}>
+            <Image
+              source={require("@/assets/logo.png")}
+              style={styles.brandLogo}
+            />
+          </View>
           <Text style={styles.title}>Reset Password</Text>
           {renderProgressBar()}
         </View>
 
-        {currentStep === 1 && renderStep1()}
-        {currentStep === 2 && renderStep2()}
-        {currentStep === 3 && renderStep3()}
+        <View style={styles.formCard}>
+          {currentStep === 1 && renderStep1()}
+          {currentStep === 2 && renderStep2()}
+          {currentStep === 3 && renderStep3()}
+        </View>
 
         <View style={styles.loginContainer}>
           <Text style={styles.loginText}>Remember your password? </Text>
@@ -357,18 +367,36 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: Spacing.lg,
-    justifyContent: "center",
+    paddingBottom: Spacing.xxl,
   },
   header: {
     alignItems: "center",
-    marginBottom: Spacing.xl,
+    paddingTop: Spacing.xxl * 1.2,
+    paddingBottom: Spacing.xl,
+    paddingHorizontal: Spacing.xl,
+  },
+  logoWrap: {
+    alignItems: "center",
+    marginBottom: Spacing.lg,
+  },
+  brandLogo: {
+    height: 48,
+    width: 200,
+    resizeMode: "contain",
   },
   title: {
-    fontSize: FontSizes["3xl"],
-    fontWeight: "bold",
+    fontSize: FontSizes["2xl"],
+    fontWeight: "800",
     color: Colors.text,
     marginBottom: Spacing.md,
+  },
+  formCard: {
+    marginHorizontal: Spacing.lg,
+    backgroundColor: Colors.card,
+    borderRadius: BorderRadius.xl,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: Spacing.lg,
   },
   progressContainer: {
     flexDirection: "row",
@@ -394,7 +422,7 @@ const styles = StyleSheet.create({
   },
   stepSubtitle: {
     fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     marginBottom: Spacing.sm,
   },
   resendContainer: {
@@ -405,7 +433,7 @@ const styles = StyleSheet.create({
   },
   resendText: {
     fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
   },
   resendLink: {
     fontSize: FontSizes.sm,
@@ -419,12 +447,12 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xl,
   },
   loginText: {
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    fontSize: FontSizes.md,
+    color: Colors.mutedForeground,
   },
   loginLink: {
-    fontSize: FontSizes.sm,
+    fontSize: FontSizes.md,
     color: Colors.primary,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });

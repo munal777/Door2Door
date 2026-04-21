@@ -8,10 +8,14 @@ import {
   RefreshControl,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { CircleAlert, Truck, UserRound } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { riderService } from "@/services/rider.service";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Colors, Spacing, BorderRadius, FontSizes } from "@/constants/theme";
 import { RiderProfile } from "@/types/api";
 
@@ -103,10 +107,13 @@ export default function ProfileTab() {
   if (!profile) {
     return (
       <View style={styles.centerContainer}>
-        <Text style={styles.loadingText}>Profile unavailable</Text>
-        <Button variant="outline" onPress={loadProfile}>
-          Retry
-        </Button>
+        <EmptyState
+          Icon={CircleAlert}
+          title="Profile unavailable"
+          subtitle="We could not load your rider profile right now."
+          actionLabel="Retry"
+          onAction={loadProfile}
+        />
       </View>
     );
   }
@@ -120,27 +127,35 @@ export default function ProfileTab() {
       }
     >
       <View style={styles.headerCard}>
+        <View style={styles.headerIconWrap}>
+          <UserRound size={24} color={Colors.primary} strokeWidth={2.2} />
+        </View>
         <Text style={styles.name}>
           {profile.first_name} {profile.last_name}
         </Text>
         <Text style={styles.email}>{profile.email}</Text>
-        <Text style={styles.statusText}>
-          {getStatusText(profile.operational_status)} •{" "}
-          {getStatusText(profile.availability_status)}
-        </Text>
+        <View style={styles.badgeRow}>
+          <StatusBadge
+            status={profile.operational_status}
+            label={getStatusText(profile.operational_status)}
+          />
+          <StatusBadge
+            status={profile.availability_status}
+            label={getStatusText(profile.availability_status)}
+          />
+        </View>
       </View>
 
       <View style={styles.section}>
-        <View style={styles.sectionHeader}>
+        <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Emergency Contact</Text>
           {!isEditing && (
             <Button
+              title="Edit"
               variant="outline"
               size="sm"
               onPress={() => setIsEditing(true)}
-            >
-              Edit
-            </Button>
+            />
           )}
         </View>
         {isEditing ? (
@@ -174,7 +189,13 @@ export default function ProfileTab() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Vehicle</Text>
+        <SectionHeader title="Vehicle" />
+        <View style={styles.vehicleInfoChip}>
+          <Truck size={16} color={Colors.primary} strokeWidth={2} />
+          <Text style={styles.vehicleInfoText}>
+            {getStatusText(profile.vehicle_type)}
+          </Text>
+        </View>
         <Text style={styles.itemLabel}>Type</Text>
         <Text style={styles.itemValue}>
           {getStatusText(profile.vehicle_type)}
@@ -212,42 +233,41 @@ export default function ProfileTab() {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Rider Workspace</Text>
+        <SectionHeader title="Rider Workspace" />
         <Button
+          title="Open Assigned Orders"
           variant="outline"
           onPress={() => router.push("/(tabs)/orders" as any)}
-        >
-          Open Assigned Orders
-        </Button>
+        />
         <Button
+          title="Open Live Pickup Map"
           variant="outline"
           onPress={() => router.push("/(tabs)/pickup-map" as any)}
-        >
-          Open Live Pickup Map
-        </Button>
+        />
       </View>
 
       {isEditing ? (
         <View style={styles.editActions}>
           <Button
+            title="Cancel"
             variant="outline"
             onPress={handleCancel}
             style={styles.halfButton}
-          >
-            Cancel
-          </Button>
+          />
           <Button
+            title="Save"
             onPress={handleSave}
             isLoading={isSaving}
             style={styles.halfButton}
-          >
-            Save
-          </Button>
+          />
         </View>
       ) : (
-        <Button variant="outline" onPress={logout}>
-          Logout
-        </Button>
+        <Button
+          title="Logout"
+          variant="outline"
+          onPress={logout}
+          style={styles.logoutButton}
+        />
       )}
     </ScrollView>
   );
@@ -275,24 +295,37 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.md,
   },
   headerCard: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
     borderRadius: BorderRadius.lg,
     padding: Spacing.lg,
+    alignItems: "flex-start",
+    gap: Spacing.xs,
+  },
+  headerIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.xs,
   },
   name: {
-    color: Colors.primaryForeground,
+    color: Colors.text,
     fontSize: FontSizes.xl,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   email: {
-    color: Colors.primaryForeground,
-    marginTop: Spacing.xs,
+    color: Colors.mutedForeground,
     fontSize: FontSizes.sm,
   },
-  statusText: {
-    color: Colors.primaryForeground,
-    marginTop: Spacing.sm,
-    fontSize: FontSizes.sm,
+  badgeRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    flexWrap: "wrap",
+    marginTop: Spacing.xs,
   },
   section: {
     backgroundColor: Colors.card,
@@ -303,18 +336,38 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   sectionHeader: {
+    marginBottom: Spacing.xs,
+  },
+  sectionHeaderRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: Spacing.xs,
   },
   sectionTitle: {
     color: Colors.text,
     fontSize: FontSizes.lg,
-    fontWeight: "600",
+    fontWeight: "700",
+  },
+  vehicleInfoChip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
+    marginBottom: Spacing.xs,
+  },
+  vehicleInfoText: {
+    color: Colors.primary,
+    fontSize: FontSizes.xs,
+    fontWeight: "700",
+    textTransform: "capitalize",
   },
   itemLabel: {
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     fontSize: FontSizes.xs,
     marginTop: Spacing.xs,
   },
@@ -329,5 +382,8 @@ const styles = StyleSheet.create({
   },
   halfButton: {
     flex: 1,
+  },
+  logoutButton: {
+    marginBottom: Spacing.sm,
   },
 });

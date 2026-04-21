@@ -82,6 +82,22 @@ class SendInvitationSerializer(serializers.Serializer):
         return invitation
 
 
+class InvitationTokenValidationSerializer(serializers.Serializer):
+    """
+    Serializer to validate invitation token before registration starts.
+    """
+
+    invitation_token = serializers.CharField(
+        max_length=64,
+        help_text="Invitation token received in the registration link"
+    )
+    registration_type = serializers.ChoiceField(
+        choices=[("staff", "Staff"), ("rider", "Rider")],
+        required=False,
+        help_text="Optional registration type guard for token role"
+    )
+
+
 class InvitationDetailSerializer(serializers.ModelSerializer):
     """
     Detailed serializer for provider invitation.

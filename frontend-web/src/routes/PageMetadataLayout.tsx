@@ -17,6 +17,7 @@ const routeTitles: RouteTitle[] = [
   { path: "/track", title: `Track Shipment | ${APP_NAME}` },
   { path: "/qr-track/:orderNumber", title: `Track Shipment | ${APP_NAME}` },
   { path: "/register-courier", title: `Courier Registration | ${APP_NAME}` },
+  { path: "/staff/register", title: `Staff Registration | ${APP_NAME}` },
   { path: "/courier/login", title: `Courier Login | ${APP_NAME}` },
   { path: "/admin/login", title: `Admin Login | ${APP_NAME}` },
 

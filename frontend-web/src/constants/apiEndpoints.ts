@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
       LIST: '/accounts/staff/',
       DETAIL: (id: number) => `/accounts/staff/${id}/`,
       UPDATE_PERMISSIONS: (id: number) => `/accounts/staff/${id}/permissions/`,
+      REGISTER: '/accounts/staff/register/',
     },
     AUTH: {
       COURIER_LOGIN: '/accounts/auth/login/courier/',
@@ -84,6 +85,7 @@ export const API_ENDPOINTS = {
 
   // Invitations endpoints
   INVITATIONS: {
+    VALIDATE: '/accounts/invitations/validate/',
     SEND: '/accounts/invitations/send/',
     LIST: '/accounts/invitations/',
     DETAIL: (id: number) => `/accounts/invitations/${id}/`,

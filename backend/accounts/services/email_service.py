@@ -1,687 +1,276 @@
-from django.core.mail import EmailMultiAlternatives
+from html import escape
+from urllib.parse import urlencode
+
 from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+
+
+PRIMARY_THEME_FALLBACK = "#F57C20"
+
+
+
+def _brand_primary() -> str:
+    return PRIMARY_THEME_FALLBACK
+
+
+def _support_email() -> str:
+    return "support@door2door.com"
+
+
+def _from_email() -> str:
+    return getattr(settings, "EMAIL_HOST_USER", "")
+
+
+def _frontend_base_url() -> str:
+    configured = str(getattr(settings, "FRONTEND_URL", "http://localhost:5173")).strip()
+    if not configured:
+        return "http://localhost:5173"
+    return configured.rstrip("/")
+
+
+def _frontend_url(path: str, query: dict | None = None) -> str:
+    base = _frontend_base_url()
+    normalized_path = "/" + path.lstrip("/")
+    url = f"{base}{normalized_path}"
+    if query:
+        return f"{url}?{urlencode(query)}"
+    return url
+
+
+def _render_email_shell(*, title: str, subtitle: str, body_html: str, cta_label: str | None = None, cta_url: str | None = None) -> str:
+    primary = escape(_brand_primary())
+    support = escape(_support_email())
+
+    cta_html = ""
+    if cta_label and cta_url:
+        cta_html = (
+            '<div style="text-align:center;margin:30px 0 28px 0;">'
+            f'<a href="{escape(cta_url)}" '
+            'style="display:inline-block;padding:12px 24px;border-radius:8px;'
+            f'background:{primary};color:#ffffff;text-decoration:none;font-weight:600;">'
+            f"{escape(cta_label)}</a>"
+            "</div>"
+        )
+
+    return f"""
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{escape(title)}</title>
+</head>
+<body style="margin:0;padding:24px;background:#f7f8fa;font-family:Arial,Helvetica,sans-serif;color:#1f2937;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
+    <tr>
+      <td style="background:{primary};padding:24px 24px 18px 24px;">
+        <p style="margin:0;color:#fff7ed;font-size:12px;letter-spacing:.08em;text-transform:uppercase;">Door2Door</p>
+        <h1 style="margin:8px 0 0 0;color:#ffffff;font-size:24px;line-height:1.3;">{escape(title)}</h1>
+        <p style="margin:8px 0 0 0;color:#fff7ed;font-size:14px;line-height:1.5;">{escape(subtitle)}</p>
+      </td>
+    </tr>
+    <tr>
+            <td style="padding:26px 24px 8px 24px;">{body_html}{cta_html}</td>
+    </tr>
+    <tr>
+      <td style="border-top:1px solid #f1f5f9;padding:16px 24px 22px 24px;color:#6b7280;font-size:12px;line-height:1.6;">
+        <p style="margin:0;">Need help? Contact <a href="mailto:{support}" style="color:{primary};text-decoration:none;">{support}</a>.</p>
+                <p style="margin:6px 0 0 0;">This is an automated message from Door2Door.</p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+"""
+
+
+def _send_email(subject: str, to: list[str], plain_message: str, html_message: str) -> bool:
+    try:
+        email = EmailMultiAlternatives(
+            subject=subject,
+            body=plain_message,
+            from_email=_from_email(),
+            to=to,
+        )
+        email.attach_alternative(html_message, "text/html")
+        email.send(fail_silently=False)
+        return True
+    except Exception as exc:
+        print(f"Error sending email: {str(exc)}")
+        return False
 
 
 def send_provider_approval_email(courier_provider, admin_email, admin_password):
     """
     Send approval email to courier provider with admin credentials.
     """
-    subject = f'Congratulations! Your {courier_provider.name} Registration is Approved'
-    
-    # HTML email template
-    html_message = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <style>
-            body {{
-                font-family: Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-            }}
-            .header {{
-                background-color: #4CAF50;
-                color: white;
-                padding: 20px;
-                text-align: center;
-                border-radius: 5px 5px 0 0;
-            }}
-            .content {{
-                background-color: #f9f9f9;
-                padding: 30px;
-                border: 1px solid #ddd;
-            }}
-            .credentials {{
-                background-color: #fff;
-                padding: 20px;
-                margin: 20px 0;
-                border-left: 4px solid #4CAF50;
-                border-radius: 4px;
-            }}
-            .credential-item {{
-                margin: 10px 0;
-            }}
-            .credential-label {{
-                font-weight: bold;
-                color: #555;
-            }}
-            .credential-value {{
-                font-family: monospace;
-                background-color: #f4f4f4;
-                padding: 5px 10px;
-                border-radius: 3px;
-                display: inline-block;
-                margin-top: 5px;
-            }}
-            .warning {{
-                background-color: #fff3cd;
-                border-left: 4px solid #ffc107;
-                padding: 15px;
-                margin: 20px 0;
-                border-radius: 4px;
-            }}
-            .footer {{
-                text-align: center;
-                padding: 20px;
-                color: #777;
-                font-size: 12px;
-            }}
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h1>Registration Approved!</h1>
-        </div>
-        <div class="content">
-            <p>Dear {courier_provider.name} Team,</p>
-            
-            <p>We are pleased to inform you that your courier provider registration for 
-            <strong>{courier_provider.name}</strong> has been approved!</p>
-            
-            <p>You can now access your courier admin dashboard and start managing your delivery operations.</p>
-            
-            <div class="credentials">
-                <h3>Your Admin Login Credentials</h3>
-                <div class="credential-item">
-                    <div class="credential-label">Email:</div>
-                    <div class="credential-value">{admin_email}</div>
-                </div>
-                <div class="credential-item">
-                    <div class="credential-label">Temporary Password:</div>
-                    <div class="credential-value">{admin_password}</div>
-                </div>
-            </div>
-            
-            <div class="warning">
-                <strong>Important Security Notice:</strong>
-                <ul>
-                    <li>Please change your password immediately after your first login</li>
-                    <li>Do not share your credentials with anyone</li>
-                    <li>Keep your credentials secure</li>
-                </ul>
-            </div>
-            
-            <h3>Next Steps:</h3>
-            <ol>
-                <li>Log in to your admin dashboard using the credentials above</li>
-            </ol>
-            
-            <p style="margin-top: 30px;">If you have any questions or need assistance, please contact our support team.</p>
-            
-            <p>Welcome to Door2Door! We look forward to a successful partnership.</p>
-            
-            <p>Best regards,<br>
-            <strong>Door2Door Team</strong></p>
-        </div>
-        <div class="footer">
-            <p>This is an automated message from Door2Door.</p>
-            <p>&copy; 2026 Door2Door. All rights reserved.</p>
-        </div>
-    </body>
-    </html>
-    """
-    
-    # Plain text version (fallback)
-    plain_message = f"""
-    Congratulations! Your {courier_provider.name} Registration is Approved
-    
-    Dear {courier_provider.name} Team,
-    
-    We are pleased to inform you that your courier provider registration for {courier_provider.name} has been approved!
-    
-    Your Admin Login Credentials:
-    Email: {admin_email}
-    Temporary Password: {admin_password}
-    
-    IMPORTANT SECURITY NOTICE:
-    - Please change your password immediately after your first login
-    - Do not share your credentials with anyone
-    - Keep your credentials secure
-    
-    Next Steps:
-    1. Log in to your admin dashboard using the credentials above
-    2. Complete your company profile
-    3. Generate registration keys for your riders
-    4. Start onboarding your delivery riders
-    
-    If you have any questions or need assistance, please contact our support team.
-    
-    Welcome to Door2Door! We look forward to a successful partnership.
-    
-    Best regards,
-    Door2Door Team
-    
-    ---
-    This is an automated message from Door2Door.
-    """
-    
-    try:
-        email = EmailMultiAlternatives(
-            subject=subject,
-            body=plain_message,
-            from_email=settings.EMAIL_HOST_USER,
-            to=[courier_provider.company_email],
-        )
-        email.attach_alternative(html_message, "text/html")
-        email.send(fail_silently=False)
-        return True
-    except Exception as e:
-        # Log the error (you can add proper logging here)
-        print(f"Error sending approval email: {str(e)}")
-        return False
+    company_name = courier_provider.name
+    login_url = _frontend_url("/courier/login")
+
+    subject = f"Your {company_name} registration has been approved"
+
+    body_html = f"""
+<p style="margin:0 0 14px 0;">Dear {escape(company_name)} Team,</p>
+<p style="margin:0 0 14px 0;">Your courier provider registration has been approved. You can now access your dashboard and start operations.</p>
+<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:14px 16px;margin:18px 0;">
+  <p style="margin:0 0 8px 0;font-weight:700;color:#9a3412;">Admin Login Credentials</p>
+  <p style="margin:0 0 6px 0;"><strong>Email:</strong> {escape(admin_email)}</p>
+  <p style="margin:0;"><strong>Temporary Password:</strong> {escape(admin_password)}</p>
+</div>
+<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:12px 14px;margin:16px 0 8px 0;">
+    <p style="margin:0;font-size:14px;color:#9a3412;"><strong>Security reminder:</strong> Change this password immediately after first login and do not share credentials.</p>
+</div>
+"""
+
+    plain_message = (
+        f"Your {company_name} registration has been approved.\n\n"
+        f"Admin email: {admin_email}\n"
+        f"Temporary password: {admin_password}\n\n"
+        "Please change the temporary password after first login.\n"
+        f"Login: {login_url}\n"
+    )
+
+    html_message = _render_email_shell(
+        title="Registration Approved",
+        subtitle="Your courier dashboard is now ready.",
+        body_html=body_html,
+        cta_label="Open Courier Login",
+        cta_url=login_url,
+    )
+
+    return _send_email(subject, [courier_provider.company_email], plain_message, html_message)
 
 
 def send_provider_rejection_email(courier_provider, rejection_reason):
     """
     Send rejection email to courier provider with reason.
     """
-    subject = f'Update on Your {courier_provider.name} Registration'
-    
-    # HTML email template
-    html_message = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <style>
-            body {{
-                font-family: Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-            }}
-            .header {{
-                background-color: #dc3545;
-                color: white;
-                padding: 20px;
-                text-align: center;
-                border-radius: 5px 5px 0 0;
-            }}
-            .content {{
-                background-color: #f9f9f9;
-                padding: 30px;
-                border: 1px solid #ddd;
-            }}
-            .reason-box {{
-                background-color: #fff;
-                padding: 20px;
-                margin: 20px 0;
-                border-left: 4px solid #dc3545;
-                border-radius: 4px;
-            }}
-            .info-box {{
-                background-color: #d1ecf1;
-                border-left: 4px solid #17a2b8;
-                padding: 15px;
-                margin: 20px 0;
-                border-radius: 4px;
-            }}
-            .footer {{
-                text-align: center;
-                padding: 20px;
-                color: #777;
-                font-size: 12px;
-            }}
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h1>Registration Status Update</h1>
-        </div>
-        <div class="content">
-            <p>Dear {courier_provider.name} Team,</p>
-            
-            <p>Thank you for your interest in joining Door2Door as a courier provider.</p>
-            
-            <p>After careful review of your application for <strong>{courier_provider.name}</strong>, 
-            we regret to inform you that we are unable to approve your registration at this time.</p>
-            
-            <div class="reason-box">
-                <h3>Reason for Rejection:</h3>
-                <p>{rejection_reason}</p>
-            </div>
-            
-            <div class="info-box">
-                <h3>What You Can Do:</h3>
-                <ul>
-                    <li>Review the rejection reason carefully</li>
-                    <li>Address the mentioned issues</li>
-                    <li>Reapply once you've made the necessary improvements</li>
-                    <li>Contact our support team if you need clarification</li>
-                </ul>
-            </div>
-            
-            <p>We appreciate your understanding and encourage you to reapply once you've addressed the concerns mentioned above.</p>
-            
-            <p style="margin-top: 30px;">If you have any questions or would like to discuss this decision, 
-            please contact our support team at support@door2door.com</p>
-            
-            <p>Thank you for your interest in Door2Door.</p>
-            
-            <p>Best regards,<br>
-            <strong>Door2Door Team</strong></p>
-        </div>
-        <div class="footer">
-            <p>This is an automated message from Door2Door.</p>
-            <p>Support: support@door2door.com</p>
-            <p>&copy; 2026 Door2Door. All rights reserved.</p>
-        </div>
-    </body>
-    </html>
-    """
-    
-    # Plain text version (fallback)
-    plain_message = f"""
-    Registration Status Update
-    
-    Dear {courier_provider.name} Team,
-    
-    Thank you for your interest in joining Door2Door as a courier provider.
-    
-    After careful review of your application for {courier_provider.name}, we regret to inform you that we are unable to approve your registration at this time.
-    
-    Reason for Rejection:
-    {rejection_reason}
-    
-    What You Can Do:
-    - Review the rejection reason carefully
-    - Address the mentioned issues
-    - Reapply once you've made the necessary improvements
-    - Contact our support team if you need clarification
-    
-    We appreciate your understanding and encourage you to reapply once you've addressed the concerns mentioned above.
-    
-    If you have any questions or would like to discuss this decision, please contact our support team at support@door2door.com
-    
-    Thank you for your interest in Door2Door.
-    
-    Best regards,
-    Door2Door Team
-    
-    ---
-    This is an automated message from Door2Door.
-    Support: support@door2door.com
-    """
-    
-    try:
-        email = EmailMultiAlternatives(
-            subject=subject,
-            body=plain_message,
-            from_email=settings.EMAIL_HOST_USER,
-            to=[courier_provider.company_email],
-        )
-        email.attach_alternative(html_message, "text/html")
-        email.send(fail_silently=False)
-        return True
-    except Exception as e:
-        # Log the error (you can add proper logging here)
-        print(f"Error sending rejection email: {str(e)}")
-        return False
+    company_name = courier_provider.name
+    support_email = _support_email()
+    support_mailto = f"mailto:{support_email}"
+
+    subject = f"Update on {company_name} registration"
+
+    body_html = f"""
+<p style="margin:0 0 14px 0;">Dear {escape(company_name)} Team,</p>
+<p style="margin:0 0 14px 0;">Thank you for applying to Door2Door. After review, we are unable to approve your registration at this time.</p>
+<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:14px 16px;margin:18px 0;">
+    <p style="margin:0 0 6px 0;font-weight:700;color:#9a3412;">Reason</p>
+  <p style="margin:0;">{escape(rejection_reason)}</p>
+</div>
+<p style="margin:0 0 12px 0;">You may address the issues and reapply. If anything is unclear, contact support.</p>
+"""
+
+    plain_message = (
+        f"Update on {company_name} registration\n\n"
+        "We are unable to approve the registration at this time.\n\n"
+        f"Reason: {rejection_reason}\n\n"
+        f"Contact support: {support_email}\n"
+    )
+
+    html_message = _render_email_shell(
+        title="Registration Status Update",
+        subtitle="Your application needs revisions before approval.",
+        body_html=body_html,
+        cta_label="Contact Support",
+        cta_url=support_mailto,
+    )
+
+    return _send_email(subject, [courier_provider.company_email], plain_message, html_message)
 
 
 def send_otp_email_service(email, otp_code):
     """
     Send OTP email for password reset or verification.
     """
-    subject = 'Your Door2Door Verification Code'
-    
-    # HTML email template
-    html_message = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <style>
-            body {{
-                font-family: Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-            }}
-            .header {{
-                background-color: #007bff;
-                color: white;
-                padding: 20px;
-                text-align: center;
-                border-radius: 5px 5px 0 0;
-            }}
-            .content {{
-                background-color: #f9f9f9;
-                padding: 30px;
-                border: 1px solid #ddd;
-            }}
-            .otp-box {{
-                background-color: #fff;
-                padding: 30px;
-                margin: 20px 0;
-                text-align: center;
-                border: 2px dashed #007bff;
-                border-radius: 8px;
-            }}
-            .otp-code {{
-                font-size: 36px;
-                font-weight: bold;
-                color: #007bff;
-                letter-spacing: 10px;
-                font-family: monospace;
-            }}
-            .warning {{
-                background-color: #fff3cd;
-                border-left: 4px solid #ffc107;
-                padding: 15px;
-                margin: 20px 0;
-                border-radius: 4px;
-            }}
-            .footer {{
-                text-align: center;
-                padding: 20px;
-                color: #777;
-                font-size: 12px;
-            }}
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h1>Verification OTP Code</h1>
-        </div>
-        <div class="content">
-            <p>Hello,</p>
-            
-            <p>You have requested a verification code for your Door2Door account.</p>
-            
-            <div class="otp-box">
-                <p style="margin: 0; color: #666;">Your verification code is:</p>
-                <div class="otp-code">{otp_code}</div>
-                <p style="margin: 10px 0 0 0; color: #666; font-size: 14px;">Valid for 10 minutes</p>
-            </div>
-            
-            <p>Please enter this code to complete your verification process.</p>
-            
-            <div class="warning">
-                <strong>Security Notice:</strong>
-                <ul style="margin: 10px 0;">
-                    <li>Never share this code with anyone</li>
-                    <li>Door2Door staff will never ask for your OTP</li>
-                    <li>This code expires in 5 minutes</li>
-                </ul>
-            </div>
+    subject = "Your Door2Door verification code"
 
-            <p>If you didn't request this code, please ignore this email or contact our support team.</p>
-            
-            <p>Best regards,<br>
-            <strong>Door2Door Team</strong></p>
-        </div>
-        <div class="footer">
-            <p>This is an automated message from Door2Door.</p>
-            <p>&copy; 2026 Door2Door. All rights reserved.</p>
-        </div>
-    </body>
-    </html>
-    """
-    
-    # Plain text version (fallback)
-    plain_message = f"""
-    Door2Door - Verification Code
-    
-    Hello,
-    
-    You have requested a verification code for your Door2Door account.
-    
-    Your verification code is: {otp_code}
-    
-    This code is valid for 10 minutes.
-    
-    Please enter this code to complete your verification process.
-    
-    SECURITY NOTICE:
-    - Never share this code with anyone
-    - Door2Door staff will never ask for your OTP
-    - This code expires in 5 minutes
-    
-    If you didn't request this code, please ignore this email or contact our support team.
-    
-    Best regards,
-    Door2Door Team
-    
-    ---
-    This is an automated message from Door2Door.
-    """
-    
-    try:
-        email_message = EmailMultiAlternatives(
-            subject=subject,
-            body=plain_message,
-            from_email=settings.EMAIL_HOST_USER,
-            to=[email],
-        )
-        email_message.attach_alternative(html_message, "text/html")
-        email_message.send(fail_silently=False)
-        return True
-    except Exception as e:
-        # Log the error (you can add proper logging here)
-        print(f"Error sending OTP email: {str(e)}")
-        return False
+    body_html = f"""
+<p style="margin:0 0 14px 0;">Use the code below to complete your verification.</p>
+<div style="border:1px dashed #fdba74;background:#fff7ed;border-radius:10px;padding:18px 14px;text-align:center;margin:18px 0;">
+  <p style="margin:0 0 8px 0;font-size:13px;color:#9a3412;">Verification Code</p>
+  <p style="margin:0;font-size:34px;letter-spacing:8px;font-weight:700;color:#9a3412;font-family:monospace;">{escape(str(otp_code))}</p>
+</div>
+<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:12px 14px;margin:16px 0 8px 0;">
+    <p style="margin:0;font-size:14px;color:#9a3412;"><strong>Security reminder:</strong> This code expires in 10 minutes. Never share your OTP.</p>
+</div>
+"""
+
+    plain_message = (
+        "Door2Door verification code\n\n"
+        f"Your OTP is: {otp_code}\n"
+        "This code expires in 10 minutes.\n"
+    )
+
+    html_message = _render_email_shell(
+        title="Verification Code",
+        subtitle="Use this one-time code to continue securely.",
+        body_html=body_html,
+    )
+
+    return _send_email(subject, [email], plain_message, html_message)
 
 
 def send_provider_invitation_email(invitation):
     """
     Send invitation email to rider or staff with registration link.
-    The invitation is valid for 72 hours.
-    
-    Args:
-        invitation: ProviderInvitation model instance
-    
-    Returns:
-        bool: True if email sent successfully, False otherwise
     """
-    frontend_url = getattr(settings, 'FRONTEND_URL', 'http://localhost:3000')
-    
-    if invitation.role == 'rider':
-        role_title = 'a Rider'
-        role_display = 'a delivery rider'
-        registration_url = f"{frontend_url}/rider/register?token={invitation.invitation_token}"
-    else:
-        role_title = 'Courier Staff'
-        role_display = 'courier staff'
-        registration_url = f"{frontend_url}/staff/register?token={invitation.invitation_token}"
-    
-    subject = f'Invitation to Join {invitation.courier_provider.name} as {role_title}'
-    
-    time_remaining_hours = 72
-    
-    # HTML email template
-    html_message = f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <style>
-            body {{
-                font-family: Arial, sans-serif;
-                line-height: 1.6;
-                color: #333;
-                max-width: 600px;
-                margin: 0 auto;
-                padding: 20px;
-            }}
-            .header {{
-                background-color: #2196F3;
-                color: white;
-                padding: 20px;
-                text-align: center;
-                border-radius: 5px 5px 0 0;
-            }}
-            .content {{
-                background-color: #f9f9f9;
-                padding: 30px;
-                border: 1px solid #ddd;
-            }}
-            .invitation-box {{
-                background-color: #fff;
-                padding: 20px;
-                margin: 20px 0;
-                border-left: 4px solid #2196F3;
-                border-radius: 4px;
-            }}
-            .button {{
-                display: inline-block;
-                padding: 15px 30px;
-                background-color: #2196F3;
-                color: white;
-                text-decoration: none;
-                border-radius: 5px;
-                margin: 20px 0;
-                font-weight: bold;
-            }}
-            .button:hover {{
-                background-color: #1976D2;
-            }}
-            .info-box {{
-                background-color: #E3F2FD;
-                border-left: 4px solid #2196F3;
-                padding: 15px;
-                margin: 20px 0;
-                border-radius: 4px;
-            }}
-            .warning {{
-                background-color: #FFF3CD;
-                border-left: 4px solid #FFC107;
-                padding: 15px;
-                margin: 20px 0;
-                border-radius: 4px;
-            }}
-            .footer {{
-                text-align: center;
-                padding: 20px;
-                color: #777;
-                font-size: 12px;
-            }}
-            .company-info {{
-                margin: 15px 0;
-            }}
-            .company-name {{
-                font-size: 20px;
-                font-weight: bold;
-                color: #2196F3;
-            }}
-        </style>
-    </head>
-    <body>
-        <div class="header">
-            <h1>🚀 You're Invited!</h1>
-        </div>
-        <div class="content">
-            <p>Hello,</p>
-            
-            <div class="invitation-box">
-                <p>You have been invited to join <span class="company-name">{invitation.courier_provider.name}</span> 
-                as {role_display} on the Door2Door platform!</p>
-                
-                <div class="company-info">
-                    <strong>Company Details:</strong><br>
-                    <strong>Name:</strong> {invitation.courier_provider.name}<br>
-                    <strong>Location:</strong> {invitation.courier_provider.city}, {invitation.courier_provider.state}
-                </div>
-            </div>
-            
-            <div class="info-box">
-                <strong>⏰ Time Sensitive:</strong><br>
-                This invitation is valid for <strong>{time_remaining_hours} hours</strong>.<br>
-                Expires at: <strong>{invitation.expires_at.strftime('%B %d, %Y at %I:%M %p')}</strong>
-            </div>
-            
-            <p>To accept this invitation and complete your registration, click the button below:</p>
-            
-            <div style="text-align: center;">
-                <a href="{registration_url}" class="button">Complete Registration</a>
-            </div>
-            
-            <p style="font-size: 12px; color: #666;">
-                Or copy and paste this link into your browser:<br>
-                <a href="{registration_url}">{registration_url}</a>
-            </p>
-            
-            <div class="warning">
-                <strong>Important Information:</strong>
-                <ul>
-                    <li>This invitation link is unique to you and should not be shared</li>
-                    <li>You'll need to provide your details.</li>
-                    <li>Your registration will be reviewed.</li>
-                </ul>
-            </div>
-            
-            <p style="margin-top: 30px;">If you did not expect this invitation or have any questions, 
-            please contact {invitation.courier_provider.name} directly at 
-            <a href="mailto:{invitation.courier_provider.company_email}">{invitation.courier_provider.company_email}</a> 
-            or call {invitation.courier_provider.company_phone}.</p>
-            
-            <p>We look forward to having you on board!</p>
-            
-            <p>Best regards,<br>
-            <strong>Door2Door Team</strong><br>
-            on behalf of <strong>{invitation.courier_provider.name}</strong></p>
-        </div>
-        <div class="footer">
-            <p>This is an automated invitation from Door2Door.</p>
-            <p>&copy; 2026 Door2Door. All rights reserved.</p>
-        </div>
-    </body>
-    </html>
-    """
-    
-    # Plain text version (fallback)
-    plain_message = f"""
-    You're Invited to Join {invitation.courier_provider.name}!
-    
-    Hello,
-    
-    You have been invited to join {invitation.courier_provider.name} as {role_display} on the Door2Door platform!
-    
-    Company Details:
-    Name: {invitation.courier_provider.name}
-    Location: {invitation.courier_provider.city}, {invitation.courier_provider.state}
-    
-    TIME SENSITIVE:
-    This invitation is valid for {time_remaining_hours} hours.
-    Expires at: {invitation.expires_at.strftime('%B %d, %Y at %I:%M %p')}
-    
-    To accept this invitation and complete your registration, visit:
-    {registration_url}
-    
-    Important Information:
-    - This invitation link is unique to you and should not be shared
-    - You'll need to provide your details.
-    - Your registration will be reviewed.
-    
-    If you did not expect this invitation or have any questions, please contact 
-    {invitation.courier_provider.name} directly at {invitation.courier_provider.company_email} 
-    or call {invitation.courier_provider.company_phone}.
-    
-    We look forward to having you on board!
-    
-    Best regards,
-    Door2Door Team
-    on behalf of {invitation.courier_provider.name}
-    
-    ---
-    This is an automated invitation from Door2Door.
-    """
-    
-    try:
-        email = EmailMultiAlternatives(
-            subject=subject,
-            body=plain_message,
-            from_email=settings.EMAIL_HOST_USER,
-            to=[invitation.email],
+    role = invitation.role
+    if role == "rider":
+        role_title = "Rider"
+        role_display = "delivery rider"
+        registration_path = getattr(
+            settings, "FRONTEND_RIDER_REGISTRATION_PATH", "/rider/register"
         )
-        email.attach_alternative(html_message, "text/html")
-        email.send(fail_silently=False)
-        return True
-    except Exception as e:
-        # Log the error (you can add proper logging here)
-        print(f"Error sending invitation email: {str(e)}")
-        return False
+    elif role == "admin":
+        role_title = "Courier Admin"
+        role_display = "courier admin"
+        registration_path = getattr(
+            settings, "FRONTEND_STAFF_REGISTRATION_PATH", "/staff/register"
+        )
+    else:
+        role_title = "Operations Staff"
+        role_display = "operations staff"
+        registration_path = getattr(
+            settings, "FRONTEND_STAFF_REGISTRATION_PATH", "/staff/register"
+        )
+
+    registration_url = _frontend_url(
+        registration_path,
+        query={"token": invitation.invitation_token},
+    )
+
+    company_name = invitation.courier_provider.name
+    expires_at = invitation.expires_at.strftime("%B %d, %Y at %I:%M %p")
+
+    subject = f"Invitation to join {company_name} as {role_title}"
+
+    body_html = f"""
+<p style="margin:0 0 14px 0;">Hello,</p>
+<p style="margin:0 0 14px 0;">You have been invited to join <strong>{escape(company_name)}</strong> as {escape(role_display)} on Door2Door.</p>
+<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:14px 16px;margin:18px 0;">
+  <p style="margin:0 0 6px 0;"><strong>Invited email:</strong> {escape(invitation.email)}</p>
+  <p style="margin:0 0 6px 0;"><strong>Location:</strong> {escape(invitation.courier_provider.city)}, {escape(invitation.courier_provider.state)}</p>
+  <p style="margin:0;"><strong>Expires:</strong> {escape(expires_at)}</p>
+</div>
+<div style="border:1px solid #fed7aa;background:#fff7ed;border-radius:10px;padding:12px 14px;margin:16px 0 8px 0;">
+    <p style="margin:0;font-size:14px;color:#9a3412;"><strong>Important:</strong> This invitation link is unique to you and should not be shared.</p>
+</div>
+"""
+
+    plain_message = (
+        f"Invitation to join {company_name} as {role_title}\n\n"
+        f"You were invited as {role_display}.\n"
+        f"Expires: {expires_at}\n"
+        f"Register: {registration_url}\n"
+    )
+
+    html_message = _render_email_shell(
+        title="You are invited",
+        subtitle="Complete your registration to join the courier team.",
+        body_html=body_html,
+        cta_label="Register Now",
+        cta_url=registration_url,
+    )
+
+    return _send_email(subject, [invitation.email], plain_message, html_message)

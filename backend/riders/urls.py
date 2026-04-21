@@ -10,10 +10,14 @@ from riders.views import (
     RiderAssignedOrderDetailAPIView,
     RiderAssignedOrderListAPIView,
     RiderAssignedOrderStatusUpdateAPIView,
+    RiderAppAvailabilityUpdateAPIView,
+    RiderAppProfileAPIView,
     RiderOrderLiveLocationUpdateAPIView,
 )
 
 urlpatterns = [
+    path('app/profile/', RiderAppProfileAPIView.as_view(), name='rider-app-profile'),
+    path('app/availability/', RiderAppAvailabilityUpdateAPIView.as_view(), name='rider-app-availability'),
     path('app/orders/', RiderAssignedOrderListAPIView.as_view(), name='rider-assigned-order-list'),
     path('app/orders/<str:order_number>/', RiderAssignedOrderDetailAPIView.as_view(), name='rider-assigned-order-detail'),
     path('app/orders/<str:order_number>/status/', RiderAssignedOrderStatusUpdateAPIView.as_view(), name='rider-assigned-order-status-update'),

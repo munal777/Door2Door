@@ -73,7 +73,7 @@ class CourierStaffRegistrationSerializer(serializers.Serializer):
         invitation = self.context.get('invitation')
         if invitation:
             user_email = data['user'].get("email")
-            if user_email != invitation.email:
+            if user_email.lower() != invitation.email.lower():
                 raise serializers.ValidationError({
                     'user': {
                         'email': f"Email must match the invitation email: {invitation.email}"
@@ -85,14 +85,35 @@ class CourierStaffRegistrationSerializer(serializers.Serializer):
     @transaction.atomic
     def create(self, validated_data):
         """Create user account and staff profile"""
-        
+        invitation_token = validated_data.pop('invitation_token', None)
         user_data = validated_data.pop('user')
 
-        # Get invitation from context (already validated)
-        invitation = self.context.get('invitation')
-        
-        if not invitation:
-            raise serializers.ValidationError("Invitation not found in context.")
+        if not invitation_token:
+            raise serializers.ValidationError("Invitation token is required.")
+
+        # Re-read with DB lock to prevent token reuse races.
+        try:
+            invitation = ProviderInvitation.objects.select_for_update().select_related(
+                'courier_provider'
+            ).get(invitation_token=invitation_token)
+        except ProviderInvitation.DoesNotExist:
+            raise serializers.ValidationError("Invalid invitation token.")
+
+        if not invitation.is_valid():
+            raise serializers.ValidationError("This invitation is no longer valid.")
+
+        if invitation.role not in [
+            ProviderInvitation.InvitationRole.ADMIN,
+            ProviderInvitation.InvitationRole.OPERATIONS,
+        ]:
+            raise serializers.ValidationError(
+                "This invitation token is not authorized for staff registration."
+            )
+
+        if user_data.get('email', '').lower() != invitation.email.lower():
+            raise serializers.ValidationError(
+                f"Email must match the invitation email: {invitation.email}"
+            )
         
         # Get courier company from invitation
         courier = invitation.courier_provider
