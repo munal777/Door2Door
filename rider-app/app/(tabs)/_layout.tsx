@@ -1,26 +1,50 @@
+import React from "react";
 import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Home, ListChecks, MapPinned, UserRound } from "lucide-react-native";
 import { Colors } from "@/constants/theme";
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
-        headerStyle: {
-          backgroundColor: Colors.primary,
-        },
-        headerTintColor: "#fff",
-        tabBarActiveTintColor: Colors.tabIconSelected,
+        tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.tabIconDefault,
+        headerShown: true,
+        headerStyle: {
+          backgroundColor: Colors.background,
+        },
+        headerTintColor: Colors.text,
+        headerShadowVisible: false,
+        headerTitleStyle: {
+          fontWeight: "700",
+          fontSize: 18,
+        },
+        tabBarStyle: {
+          backgroundColor: Colors.background,
+          borderTopColor: Colors.border,
+          borderTopWidth: 1,
+          height: 56 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 8),
+          paddingTop: 6,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: "600",
+          marginTop: 2,
+        },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Dashboard",
+          headerShown: false,
           tabBarLabel: "Home",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" size={size} color={color} />
+            <Home size={size} color={color} strokeWidth={2} />
           ),
         }}
       />
@@ -31,17 +55,17 @@ export default function TabsLayout() {
           title: "Assigned Orders",
           tabBarLabel: "Orders",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list-outline" size={size} color={color} />
+            <ListChecks size={size} color={color} strokeWidth={2} />
           ),
         }}
       />
       <Tabs.Screen
         name="pickup-map"
         options={{
-          title: "Pickup Map",
+          title: "Live Map",
           tabBarLabel: "Map",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="map-outline" size={size} color={color} />
+            <MapPinned size={size} color={color} strokeWidth={2} />
           ),
         }}
       />
@@ -51,7 +75,7 @@ export default function TabsLayout() {
           title: "Profile",
           tabBarLabel: "Profile",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color} />
+            <UserRound size={size} color={color} strokeWidth={2} />
           ),
         }}
       />

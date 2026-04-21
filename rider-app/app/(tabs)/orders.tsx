@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   RefreshControl,
@@ -9,8 +9,12 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { Boxes, History, MapPinned } from "lucide-react-native";
 
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
 import { riderService } from "@/services/rider.service";
 import {
@@ -18,14 +22,6 @@ import {
   RiderAssignedOrderSummary,
   RiderOrderStatusUpdateRequest,
 } from "@/types/api";
-
-type RiderOrderStatus =
-  | "pickup_assigned"
-  | "picked_up"
-  | "in_transit"
-  | "out_for_delivery"
-  | "delivered"
-  | string;
 
 const STATUS_TRANSITION_MAP: Record<
   string,
@@ -79,13 +75,15 @@ export default function OrdersTab() {
     return STATUS_TRANSITION_MAP[status] || [];
   }, [selectedOrder?.order_status]);
 
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     try {
       const response = await riderService.getAssignedOrders();
       if (response.IsSuccess && response.Result) {
         setOrders(response.Result);
-        if (!selectedOrderNumber && response.Result.length > 0) {
-          setSelectedOrderNumber(response.Result[0].order_number);
+        if (response.Result.length > 0) {
+          setSelectedOrderNumber(
+            (prev) => prev || response.Result[0].order_number,
+          );
         }
         if (response.Result.length === 0) {
           setSelectedOrderNumber(null);
@@ -95,9 +93,9 @@ export default function OrdersTab() {
     } catch {
       Alert.alert("Error", "Failed to load assigned orders.");
     }
-  };
+  }, []);
 
-  const loadOrderDetail = async (orderNumber: string) => {
+  const loadOrderDetail = useCallback(async (orderNumber: string) => {
     try {
       const response = await riderService.getAssignedOrderDetail(orderNumber);
       if (response.IsSuccess && response.Result) {
@@ -106,18 +104,18 @@ export default function OrdersTab() {
     } catch {
       Alert.alert("Error", "Failed to load order details.");
     }
-  };
+  }, []);
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     setIsLoading(true);
     await loadOrders();
     setIsLoading(false);
     setRefreshing(false);
-  };
+  }, [loadOrders]);
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [loadAll]);
 
   useEffect(() => {
     if (!selectedOrderNumber) {
@@ -126,7 +124,7 @@ export default function OrdersTab() {
     }
 
     loadOrderDetail(selectedOrderNumber);
-  }, [selectedOrderNumber]);
+  }, [loadOrderDetail, selectedOrderNumber]);
 
   const updateStatus = async (
     nextStatus: RiderOrderStatusUpdateRequest["status"],
@@ -186,9 +184,13 @@ export default function OrdersTab() {
       }
     >
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Assigned Orders</Text>
+        <SectionHeader title="Assigned Orders" />
         {orders.length === 0 ? (
-          <Text style={styles.helperText}>No active orders assigned yet.</Text>
+          <EmptyState
+            Icon={Boxes}
+            title="No Active Orders"
+            subtitle="New assignments will appear here once your dispatcher assigns a delivery."
+          />
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <View style={styles.chipRow}>
@@ -221,10 +223,12 @@ export default function OrdersTab() {
       {selectedOrder && (
         <>
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Order Summary</Text>
-            <Text style={styles.valueText}>
-              Status: {getStatusText(selectedOrder.order_status)}
-            </Text>
+            <SectionHeader title="Order Summary" />
+            <StatusBadge
+              status={selectedOrder.order_status}
+              label={getStatusText(selectedOrder.order_status)}
+              size="md"
+            />
             <Text style={styles.helperText}>
               Package: {selectedOrder.package_type}
             </Text>
@@ -240,7 +244,7 @@ export default function OrdersTab() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Pickup & Delivery</Text>
+            <SectionHeader title="Pickup and Delivery" />
             <Text style={styles.sectionLabel}>Pickup</Text>
             <Text style={styles.valueText}>{selectedOrder.sender_name}</Text>
             <Text style={styles.helperText}>{selectedOrder.sender_phone}</Text>
@@ -265,8 +269,9 @@ export default function OrdersTab() {
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Order Actions</Text>
+            <SectionHeader title="Order Actions" />
             <Button
+              title="Open Pickup Route on Map"
               variant="outline"
               onPress={() =>
                 router.push({
@@ -274,9 +279,7 @@ export default function OrdersTab() {
                   params: { orderNumber: selectedOrder.order_number },
                 } as any)
               }
-            >
-              Open Pickup Route on Map
-            </Button>
+            />
             {availableTransitions.length === 0 ? (
               <Text style={styles.helperText}>
                 No next action available for current status.
@@ -286,20 +289,23 @@ export default function OrdersTab() {
                 {availableTransitions.map((status) => (
                   <Button
                     key={status}
+                    title={`Mark ${getStatusText(status)}`}
                     onPress={() => updateStatus(status)}
                     isLoading={isUpdatingStatus}
-                  >
-                    Mark {getStatusText(status)}
-                  </Button>
+                  />
                 ))}
               </View>
             )}
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Tracking History</Text>
+            <SectionHeader title="Tracking History" />
             {selectedOrder.tracking_history.length === 0 ? (
-              <Text style={styles.helperText}>No tracking updates yet.</Text>
+              <EmptyState
+                Icon={History}
+                title="No Tracking Updates"
+                subtitle="Status timeline updates will appear once you start processing the delivery."
+              />
             ) : (
               selectedOrder.tracking_history.map((item, index) => (
                 <View
@@ -325,9 +331,11 @@ export default function OrdersTab() {
 
       {!selectedOrder && orders.length > 0 && selectedOrderSummary && (
         <View style={styles.card}>
-          <Text style={styles.helperText}>
-            Loading details for {selectedOrderSummary.order_number}...
-          </Text>
+          <EmptyState
+            Icon={MapPinned}
+            title="Loading Order Details"
+            subtitle={`Fetching order ${selectedOrderSummary.order_number}...`}
+          />
         </View>
       )}
     </ScrollView>
@@ -360,11 +368,6 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.lg,
     padding: Spacing.md,
     gap: Spacing.sm,
-  },
-  cardTitle: {
-    color: Colors.text,
-    fontSize: FontSizes.lg,
-    fontWeight: "700",
   },
   chipRow: {
     flexDirection: "row",
@@ -402,7 +405,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   helperText: {
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     fontSize: FontSizes.sm,
   },
   actionsContainer: {

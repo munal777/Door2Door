@@ -308,3 +308,56 @@ class CourierRiderStatusUpdateSerializer(serializers.Serializer):
         if not attrs:
             raise serializers.ValidationError('Provide at least one status field to update.')
         return attrs
+
+
+class RiderAppProfileSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(source='user.first_name', read_only=True)
+    last_name = serializers.CharField(source='user.last_name', read_only=True)
+    email = serializers.EmailField(source='user.email', read_only=True)
+    phone_number = serializers.CharField(source='user.phone_number', read_only=True)
+    company_name = serializers.CharField(source='company.name', read_only=True)
+    full_name = serializers.CharField(source='user.full_name', read_only=True)
+
+    class Meta:
+        model = Rider
+        fields = [
+            'id',
+            'first_name',
+            'last_name',
+            'full_name',
+            'email',
+            'phone_number',
+            'company_name',
+            'date_of_birth',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'vehicle_type',
+            'vehicle_number',
+            'vehicle_model',
+            'vehicle_color',
+            'operational_status',
+            'availability_status',
+            'current_latitude',
+            'current_longitude',
+            'last_location_update',
+        ]
+        read_only_fields = [
+            'id',
+            'first_name',
+            'last_name',
+            'full_name',
+            'email',
+            'phone_number',
+            'company_name',
+            'vehicle_type',
+            'vehicle_number',
+            'operational_status',
+            'availability_status',
+            'current_latitude',
+            'current_longitude',
+            'last_location_update',
+        ]
+
+
+class RiderAppAvailabilityUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Rider.AvailabilityStatus.choices)

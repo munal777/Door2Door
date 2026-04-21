@@ -9,6 +9,8 @@ import {
 } from "react-native";
 import { riderService } from "@/services/rider.service";
 import { Button } from "@/components/ui/Button";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Colors, Spacing, BorderRadius, FontSizes } from "@/constants/theme";
 import { RiderProfile } from "@/types/api";
 
@@ -81,42 +83,43 @@ export default function AvailabilityTab() {
       }
     >
       <View style={styles.card}>
-        <Text style={styles.title}>Availability Control</Text>
-        <Text style={styles.subtitle}>
-          Current status: {getStatusText(currentStatus)}
-        </Text>
+        <SectionHeader title="Availability Control" />
+        <StatusBadge
+          status={currentStatus}
+          label={getStatusText(currentStatus)}
+          size="md"
+        />
 
         <View style={styles.buttonGroup}>
           <Button
+            title="Available"
             variant={currentStatus === "available" ? "primary" : "outline"}
             onPress={() => updateStatus("available")}
             isLoading={isUpdating}
-          >
-            Available
-          </Button>
+          />
           <Button
+            title="Busy"
             variant={currentStatus === "busy" ? "primary" : "outline"}
             onPress={() => updateStatus("busy")}
             isLoading={isUpdating}
-          >
-            Busy
-          </Button>
+          />
           <Button
+            title="Offline"
             variant={currentStatus === "offline" ? "primary" : "outline"}
             onPress={() => updateStatus("offline")}
             isLoading={isUpdating}
-          >
-            Offline
-          </Button>
+          />
         </View>
       </View>
 
       {profile && (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Operational State</Text>
-          <Text style={styles.value}>
-            {getStatusText(profile.operational_status)}
-          </Text>
+          <SectionHeader title="Operational State" />
+          <StatusBadge
+            status={profile.operational_status}
+            label={getStatusText(profile.operational_status)}
+            size="md"
+          />
           <Text style={styles.helperText}>
             You can only receive assignments while operational status is active.
           </Text>
@@ -154,27 +157,14 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   title: {
-    fontSize: FontSizes.xl,
-    color: Colors.text,
-    fontWeight: "700",
+    display: "none",
   },
   subtitle: {
-    fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
-  },
-  sectionTitle: {
-    fontSize: FontSizes.lg,
-    color: Colors.text,
-    fontWeight: "600",
-  },
-  value: {
-    fontSize: FontSizes.md,
-    color: Colors.text,
-    fontWeight: "600",
+    display: "none",
   },
   helperText: {
     fontSize: FontSizes.sm,
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
   },
   buttonGroup: {
     gap: Spacing.sm,

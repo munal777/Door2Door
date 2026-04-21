@@ -40,8 +40,8 @@ export const API_CONFIG = {
     
     // Rider endpoints
     RIDER_REGISTER: '/accounts/riders/register/',
-    RIDER_PROFILE: '/accounts/riders/profile/',
-    RIDER_AVAILABILITY: '/accounts/riders/availability/',
+    RIDER_PROFILE: '/riders/app/profile/',
+    RIDER_AVAILABILITY: '/riders/app/availability/',
     RIDER_ASSIGNED_ORDERS: '/riders/app/orders/',
     RIDER_ASSIGNED_ORDER_DETAIL: (orderNumber: string) =>
       `/riders/app/orders/${orderNumber}/`,

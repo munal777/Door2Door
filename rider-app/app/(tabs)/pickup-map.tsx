@@ -1,6 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Alert,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,12 +17,14 @@ import {
 import { useLocalSearchParams } from "expo-router";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import * as Location from "expo-location";
+import { Layers3, LocateFixed, Route } from "lucide-react-native";
 
 import { Button } from "@/components/ui/Button";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { BorderRadius, Colors, FontSizes, Spacing } from "@/constants/theme";
 import { riderService } from "@/services/rider.service";
 import { storage } from "@/services/storage.service";
-import { API_CONFIG } from "@/services/api.config";
 import {
   RiderAssignedOrderDetail,
   RiderAssignedOrderSummary,
@@ -107,6 +116,7 @@ export default function PickupMapTab() {
   const [routePoints, setRoutePoints] = useState<LatLng[]>([]);
   const [routeSummary, setRouteSummary] = useState<string>("");
   const [routeStatusMessage, setRouteStatusMessage] = useState<string>("");
+  const [mapType, setMapType] = useState<"standard" | "satellite">("standard");
 
   const socketRef = useRef<WebSocket | null>(null);
   const locationWatchRef = useRef<Location.LocationSubscription | null>(null);
@@ -295,28 +305,29 @@ export default function PickupMapTab() {
     }
   };
 
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     try {
       const response = await riderService.getAssignedOrders();
       if (response.IsSuccess && response.Result) {
         setOrders(response.Result);
-        if (!selectedOrderNumber && response.Result.length > 0) {
+        setSelectedOrderNumber((prev) => {
+          if (prev || response.Result.length === 0) return prev;
           const requestedSelection = requestedOrderNumber
             ? response.Result.find(
                 (item) => item.order_number === requestedOrderNumber,
               )
             : null;
-          setSelectedOrderNumber(
-            requestedSelection?.order_number || response.Result[0].order_number,
+          return (
+            requestedSelection?.order_number || response.Result[0].order_number
           );
-        }
+        });
       }
     } catch {
       Alert.alert("Error", "Failed to load assigned orders.");
     }
-  };
+  }, [requestedOrderNumber]);
 
-  const loadOrderDetail = async (orderNumber: string) => {
+  const loadOrderDetail = useCallback(async (orderNumber: string) => {
     try {
       const response = await riderService.getAssignedOrderDetail(orderNumber);
       if (response.IsSuccess && response.Result) {
@@ -325,21 +336,21 @@ export default function PickupMapTab() {
     } catch {
       Alert.alert("Error", "Failed to load order details.");
     }
-  };
+  }, []);
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     setIsLoading(true);
     await loadOrders();
     setIsLoading(false);
     setRefreshing(false);
-  };
+  }, [loadOrders]);
 
   useEffect(() => {
     loadAll();
     return () => {
       stopRealtimeTracking();
     };
-  }, []);
+  }, [loadAll]);
 
   useEffect(() => {
     if (!selectedOrderNumber) {
@@ -348,7 +359,7 @@ export default function PickupMapTab() {
     }
 
     loadOrderDetail(selectedOrderNumber);
-  }, [selectedOrderNumber]);
+  }, [loadOrderDetail, selectedOrderNumber]);
 
   useEffect(() => {
     if (!requestedOrderNumber || orders.length === 0) return;
@@ -375,6 +386,8 @@ export default function PickupMapTab() {
     };
 
     run();
+    // Status-driven tracking start/stop is intentionally controlled by selected order changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderDetail?.order_status, selectedOrderNumber]);
 
   useEffect(() => {
@@ -419,6 +432,31 @@ export default function PickupMapTab() {
     }
   };
 
+  const handleRecenter = () => {
+    if (!mapRef.current) return;
+
+    if (routePoints.length > 1) {
+      mapRef.current.fitToCoordinates(routePoints, {
+        edgePadding: { top: 100, right: 56, bottom: 120, left: 56 },
+        animated: true,
+      });
+      return;
+    }
+
+    const anchor = riderLocation || pickupLocation;
+    if (!anchor) return;
+
+    mapRef.current.animateToRegion(
+      {
+        latitude: anchor.latitude,
+        longitude: anchor.longitude,
+        latitudeDelta: 0.035,
+        longitudeDelta: 0.035,
+      },
+      400,
+    );
+  };
+
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -435,6 +473,7 @@ export default function PickupMapTab() {
             ref={mapRef}
             provider={PROVIDER_GOOGLE}
             style={styles.map}
+            mapType={mapType}
             initialRegion={{
               latitude: pickupLocation.latitude,
               longitude: pickupLocation.longitude,
@@ -472,6 +511,26 @@ export default function PickupMapTab() {
             </Text>
           </View>
         )}
+      </View>
+
+      <View style={styles.mapControls}>
+        <Pressable
+          style={styles.controlButton}
+          onPress={() =>
+            setMapType((prev) =>
+              prev === "standard" ? "satellite" : "standard",
+            )
+          }
+        >
+          <Layers3 size={18} color={Colors.primary} strokeWidth={2.1} />
+          <Text style={styles.controlButtonText}>
+            {mapType === "standard" ? "Satellite" : "Standard"}
+          </Text>
+        </Pressable>
+        <Pressable style={styles.controlButton} onPress={handleRecenter}>
+          <LocateFixed size={18} color={Colors.primary} strokeWidth={2.1} />
+          <Text style={styles.controlButtonText}>Recenter</Text>
+        </Pressable>
       </View>
 
       <View style={styles.topOverlayCard}>
@@ -522,10 +581,21 @@ export default function PickupMapTab() {
       </View>
 
       <View style={styles.bottomOverlayCard}>
-        <Text style={styles.sectionTitle}>Live Pickup Navigation</Text>
-        <Text style={styles.metaText}>
-          Route to pickup using Google Directions API
-        </Text>
+        <SectionHeader title="Live Pickup Navigation" />
+        {orderDetail ? (
+          <StatusBadge
+            status={orderDetail.order_status}
+            label={orderDetail.order_status.replace(/_/g, " ")}
+            size="md"
+          />
+        ) : null}
+
+        <View style={styles.routeLineInfo}>
+          <Route size={16} color={Colors.primary} strokeWidth={2} />
+          <Text style={styles.metaText}>
+            Route to pickup using Google Directions API
+          </Text>
+        </View>
         {routeSummary ? (
           <Text style={styles.metaText}>Route: {routeSummary}</Text>
         ) : null}
@@ -535,7 +605,7 @@ export default function PickupMapTab() {
         ) : null}
 
         {orderDetail?.order_status === "pickup_assigned" && (
-          <Button onPress={handleMarkPickedUp}>Mark as Picked Up</Button>
+          <Button title="Mark as Picked Up" onPress={handleMarkPickedUp} />
         )}
       </View>
     </View>
@@ -574,6 +644,29 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: Spacing.sm,
+  },
+  mapControls: {
+    position: "absolute",
+    right: Spacing.md,
+    top: Spacing.xl * 2,
+    gap: Spacing.sm,
+  },
+  controlButton: {
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: BorderRadius.full,
+    paddingVertical: Spacing.xs + 2,
+    paddingHorizontal: Spacing.sm + 2,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  controlButtonText: {
+    color: Colors.primary,
+    fontSize: FontSizes.xs,
+    fontWeight: "700",
   },
   refreshChip: {
     paddingHorizontal: Spacing.sm,
@@ -603,6 +696,11 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontSize: FontSizes.lg,
     fontWeight: "700",
+  },
+  routeLineInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
   },
   chipRow: {
     flexDirection: "row",
@@ -642,7 +740,7 @@ const styles = StyleSheet.create({
     fontSize: FontSizes.sm,
   },
   routeStatusText: {
-    color: Colors.textSecondary,
+    color: Colors.mutedForeground,
     fontSize: FontSizes.xs,
   },
 });

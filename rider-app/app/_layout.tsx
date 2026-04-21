@@ -21,7 +21,7 @@ function RootLayoutNav() {
       // Redirect to home if authenticated and in auth routes
       router.replace("/(tabs)" as any);
     }
-  }, [isAuthenticated, isLoading, segments]);
+  }, [isAuthenticated, isLoading, router, segments]);
 
   if (isLoading) {
     return (
@@ -42,11 +42,12 @@ function RootLayoutNav() {
     <Stack
       screenOptions={{
         headerStyle: {
-          backgroundColor: "#4F46E5",
+          backgroundColor: Colors.background,
         },
-        headerTintColor: "#fff",
+        headerTintColor: Colors.text,
+        headerShadowVisible: false,
         headerTitleStyle: {
-          fontWeight: "bold",
+          fontWeight: "700",
         },
       }}
     >
@@ -76,6 +77,7 @@ function RootLayoutNav() {
         name="auth/forgot-password"
         options={{
           title: "Forgot Password",
+          headerShown: false,
         }}
       />
     </Stack>
