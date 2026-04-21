@@ -38,6 +38,7 @@ from accounts.views.invitation import (
     SendInvitationView,
     InvitationListView,
     InvitationDetailView,
+    InvitationTokenValidationView,
     revoke_invitation,
 )
 from accounts.views.consumer import (
@@ -77,6 +78,7 @@ urlpatterns = [
     path('admin/riders/<int:rider_id>/approve/', ApproveCourierRiderView.as_view(), name='admin-rider-approve'),
     
     # Provider Invitation URLs
+    path('invitations/validate/', InvitationTokenValidationView.as_view(), name='invitation-validate'),
     path('invitations/send/', SendInvitationView.as_view(), name='send-invitation'),
     path('invitations/', InvitationListView.as_view(), name='invitation-list'),
     path('invitations/<int:pk>/', InvitationDetailView.as_view(), name='invitation-detail'),
