@@ -125,14 +125,23 @@ export interface RiderOrderTrackingItem {
 }
 
 export interface RiderAssignedOrderDetail extends RiderAssignedOrderSummary {
+  // Full sender info (detail only)
+  sender_phone: string;
   sender_city: string;
   sender_state: string;
   sender_latitude: string | null;
   sender_longitude: string | null;
+  // Full receiver info (detail only — not exposed in list)
+  receiver_name: string;
+  receiver_phone: string;
+  receiver_address: string;
   receiver_city: string;
   receiver_state: string;
   receiver_latitude: string | null;
   receiver_longitude: string | null;
+  // Package details
+  service_type: string;
+  total_price: string;
   package_description?: string;
   weight: string;
   last_location_update_at?: string | null;
